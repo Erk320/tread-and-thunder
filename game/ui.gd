@@ -30,6 +30,7 @@ static func box(colour: Color, corner := 6, border := Color.TRANSPARENT, width :
 
 static func theme() -> Theme:
 	if _theme: return _theme
+	for f in [bold, medium, title]: f.set_cache_capacity(400, 64) # remembers the shape of texts that are drawn again and again
 	var t := Theme.new()
 	t.default_font = bold
 	t.default_font_size = 20

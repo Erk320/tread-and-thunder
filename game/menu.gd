@@ -373,13 +373,15 @@ func _pause() -> void:
 
 func _events() -> void:
 	_shade(0.55)
-	var body := _sheet(tr("Test: battlefield events"), 560, 380)
+	var body := _sheet(tr("Test: battlefield events"), 560, 430)
 	body.add_child(_text(tr("Starts an event now. Only events that this battle has can start.")))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	for i in EVENT_NAMES.size(): grid.add_child(Ui.wide(Ui.button(tr(EVENT_NAMES[i]), func(): event_test.emit(i))))
 	body.add_child(grid)
 	body.add_child(Ui.button(tr("All of them"), func(): event_test.emit(-1), "Primary"))
+	var all := Settings.events == 63
+	body.add_child(Ui.row([Ui.wide(Ui.label(tr("All six events in the next battle"))), Ui.button(tr("On") if all else tr("Off"), func(): Settings.events = -1 if all else 63; show_page("events"), "Primary" if all else "", Vector2(84, 46))], 10))
 
 # Frontline: both sides next to each other, and what the player did
 func _result_front(view: BattleView, res: PackedFloat32Array, body: BoxContainer) -> void:

@@ -177,13 +177,13 @@ func _circle(at: Vector2, r: float, i: int, st: PackedFloat32Array) -> void:
 	var o := view.at_zones + i * S.PER_ZONE
 	var owner := int(st[o + S.Z_OWNER])
 	var fight := st[o + S.Z_CONTESTED] > 0
-	hud.draw_circle(at, r + 4, Color(0.055, 0.05, 0.04, 0.72))
-	if fight or st[o + S.Z_FLASH] > 0: hud.draw_circle(at, r + 4, Color(1, 1, 1, 0.4 + 0.35 * sin(hud._t * 10) if fight else st[o + S.Z_FLASH]))
-	hud.draw_circle(at, r, _paint(owner))
+	hud.dot(at, r + 4, Color(0.055, 0.05, 0.04, 0.72))
+	if fight or st[o + S.Z_FLASH] > 0: hud.dot(at, r + 4, Color(1, 1, 1, 0.4 + 0.35 * sin(hud._t * 10) if fight else st[o + S.Z_FLASH]))
+	hud.dot(at, r, _paint(owner))
 	var part := absf(st[o + S.Z_PROG])
 	if part < 0.995 and part > 0.02: hud.ring(at, r + 2, part, Ui.TEAM[0 if st[o + S.Z_PROG] >= 0 else 1], 3.6)
 	hud.write(_letters[i], at + Vector2(0, r * 0.45), int(r * 1.25), Color("2a271f") if owner < 0 else Color.WHITE, 1, 0, Ui.title)
-	if holding() and int(view.front(S.F_SQUAD_ZONE)) == i: hud.draw_arc(at, r + 5, 0, TAU, 32, SQUAD, 2.2, true)
+	if holding() and int(view.front(S.F_SQUAD_ZONE)) == i: hud.hoop(at, r + 7, SQUAD)
 
 func draw_panel(st: PackedFloat32Array) -> void:
 	var c := Vector2(hud.room.get_center().x, hud.room.position.y)
@@ -327,7 +327,7 @@ func _draw_repairs(st: PackedFloat32Array, me: Vector2, alive: bool) -> void:
 		hud.write(hud.tr("Repairs"), q[0] + Vector2(0, 25), 14, Color("c9ffd9"), 1)
 
 func _cross(p: Vector2) -> void:
-	hud.draw_circle(p, 11, Color("2f9a58"))
+	hud.dot(p, 11, Color("2f9a58"))
 	hud.draw_rect(Rect2(p - Vector2(6.5, 2.2), Vector2(13, 4.4)), Color.WHITE)
 	hud.draw_rect(Rect2(p - Vector2(2.2, 6.5), Vector2(4.4, 13)), Color.WHITE)
 
@@ -373,13 +373,9 @@ func draw_map(r: Rect2, large: bool) -> void:
 		var o := view.at_zones + i * S.PER_ZONE
 		var at := r.position + zone_at(i) * k
 		var c := _paint(_owner(i))
-		hud.draw_circle(at, st[o + S.Z_R] * k, Color(c, 0.3))
-		hud.draw_arc(at, st[o + S.Z_R] * k, 0, TAU, 24, Color(c, 0.9), 1.4 * q, true)
-		var b := 6.5 * q
-		var fight := st[o + S.Z_CONTESTED] > 0 and sin(hud._t * 10) > 0
-		hud.draw_rect(Rect2(at - Vector2(b, b), Vector2(b, b) * 2), Color.WHITE if fight else c)
-		if int(view.front(S.F_SQUAD_ZONE)) == i: hud.draw_rect(Rect2(at - Vector2(b, b), Vector2(b, b) * 2).grow(1), SQUAD, false, 1.6 * q)
-		hud.write(_letters[i], at + Vector2(0, b * 0.62), int(b * 1.75), Color("2a271f") if _owner(i) < 0 or fight else Color.WHITE, 1, 0, Ui.title)
+		hud.dot(at, st[o + S.Z_R] * k, Color(c, 0.3))
+		hud.hoop(at, st[o + S.Z_R] * k, Color(c, 0.9))
+	if holding() and not large: _draw_letters(r.position, k, q)
 	for i in int(view.front(S.F_SITES)):
 		var o := view.at_sites + i * S.PER_SITE
 		var state := int(st[o + S.P_STATE])
@@ -392,25 +388,35 @@ func draw_map(r: Rect2, large: bool) -> void:
 		hud.draw_rect(Rect2(at - Vector2(2.6, 2.6) * q, Vector2(5.2, 5.2) * q), Color.WHITE)
 	for i in int(view.front(S.F_STRIKES)):
 		var o := view.at_strikes + i * S.PER_STRIKE
-		hud.draw_arc(r.position + Vector2(st[o], st[o + 1]) * k, 3.4 * q, 0, TAU, 10, Color(DANGER if st[o + 2] > 0 else Ui.BLUE_TEXT, 0.7), 1.4, true)
+		hud.hoop(r.position + Vector2(st[o], st[o + 1]) * k, 4 * q, Color(DANGER if st[o + 2] > 0 else Ui.BLUE_TEXT, 0.7))
 	for i in int(view.front(S.F_INTEL)): # heard over the radio
 		var o := view.at_intel + i * S.PER_INTEL
-		hud.draw_circle(r.position + Vector2(st[o], st[o + 1]) * k, 2.4 * q, Color(DANGER, 1 - st[o + 2] / 2.2))
+		hud.dot(r.position + Vector2(st[o], st[o + 1]) * k, 2.4 * q, Color(DANGER, 1 - st[o + 2] / 2.2))
 	for i in view.names.size():
 		var t := S.HEAD + i * S.PER_TANK
 		if i == view.player or st[t + S.ALIVE] <= 0 or st[t + S.SEEN] <= 0: continue
 		var p := r.position + Vector2(st[t], st[t + 1]) * k
 		var turret := view.roster[i * S.PER_ROSTER + S.R_TURRET_OF] >= 0
-		hud.draw_circle(p, (2.2 if turret else 3.2) * q, Color(0, 0, 0, 0.7))
-		hud.draw_circle(p, (1.5 if turret else 2.5) * q, SQUAD if is_mate(i) else hud.name_colour(i))
+		hud.dot(p, (2.2 if turret else 3.2) * q, Color(0, 0, 0, 0.7))
+		hud.dot(p, (1.5 if turret else 2.5) * q, SQUAD if is_mate(i) else hud.name_colour(i))
 	if view.front(S.F_RADAR) > 0:
 		var left := view.front(S.F_RADAR)
 		hud.draw_arc(r.get_center(), minf((1.6 - left) * r.size.x * 0.45, r.size.y / 2), 0, TAU, 32, Color(0.75, 0.88, 1, minf(1, left) * 0.6), 1.5, true)
+	if holding() and large: _draw_letters(r.position, k, q) # on top of the tanks, so they can always be read
 	var me := S.HEAD + view.player * S.PER_TANK
 	if st[me + S.ALIVE] > 0:
 		var p := r.position + Vector2(st[me], st[me + 1]) * k
 		var n := Vector2.from_angle(st[me + S.ANGLE]) * q
 		hud.draw_colored_polygon([p + n * 7, p + n.orthogonal() * 4.5 - n * 4, p - n.orthogonal() * 4.5 - n * 4], Color.WHITE)
+
+func _draw_letters(from: Vector2, k: float, q: float) -> void:
+	for i in _letters.size():
+		var at := from + zone_at(i) * k
+		var b := 6.5 * q
+		var fight: bool = view.state[view.at_zones + i * S.PER_ZONE + S.Z_CONTESTED] > 0 and sin(hud._t * 10) > 0
+		hud.draw_rect(Rect2(at - Vector2(b, b), Vector2(b, b) * 2), Color.WHITE if fight else _paint(_owner(i)))
+		if int(view.front(S.F_SQUAD_ZONE)) == i: hud.draw_rect(Rect2(at - Vector2(b, b), Vector2(b, b) * 2).grow(1), SQUAD, false, 1.6 * q)
+		hud.write(_letters[i], at + Vector2(0, b * 0.62), int(b * 1.75), Color("2a271f") if _owner(i) < 0 or fight else Color.WHITE, 1, 0, Ui.title)
 
 func _close() -> void:
 	big = false

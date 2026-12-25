@@ -8,11 +8,12 @@ Setup, then six steps. Every step ends with an app on the phone. Tick the boxes 
 |---|---|
 | Web version | Finished. FFA and TDM on 4 maps, Survival, Frontline 8v8 / 12v12 with 7 tank roles |
 | Art and data for Godot | Exported: 7 tanks x 6 skins, 10 enemies and 3 helper guns, 32 buildings, 6 themes, 6 maps, icons, effects, all numbers |
-| Godot starter | Runs on Linux: every map draws correctly, any tank drives by touch or keyboard, live light, night map with headlight |
-| App export | Works on Linux: 65 MB, signed, passes Android's packaging checks. **This starter has not been run on a phone yet** (only the earlier speed test has) |
+| Godot starter (history) | Runs on Linux: every map draws correctly, any tank drives by touch or keyboard, live light, night map with headlight |
+| App export | Works on Windows: 99 MB, signed, passes Android's packaging checks |
 | C++ core | Map, collision, line of sight, driving. Matches the web version exactly over 12 one-minute drives and 480 sight lines |
 | Phone speed | Measured on the Pixel 8 Pro with 12 lights and smoke: 24 tanks 118 fps (94 at worst), 48 tanks 79 (53), 96 tanks 60 (59) |
-| Combat, bots, modes, HUD, menus, sound in Godot | Not started |
+| FFA and TDM in Godot (step 1) | Finished, played by the owner on the phone at a solid 60 fps |
+| Frontline in Godot (step 2) | Built and tested on the computer, version 0.3.0. Waiting for the owner to play it on the phone |
 
 ---
 
@@ -59,12 +60,13 @@ Goal: FFA and TDM on the four existing maps, at least as good to play as the web
 ## Step 2: Frontline
 Goal: 8v8 and 12v12 on Kestrel Crossing with all seven roles, plus battlefield events.
 
-- [ ] Core: sectors, tickets, squads, orders, reinforcements, artillery, radar (`08c_frontline.js`)
-- [ ] Core: all roles and bot role play (`08d_roles.js`, numbers in `data/tanks.json` and `data/frontline.json`)
-- [ ] Deploy screen, squad orders, big map, scoreboard
-- [ ] Headless match runner in C++: aim for 100+ matches a minute; print win rates and per-role numbers
-- [ ] Balance repeated and compared with the table below
-- [ ] Battlefield events from `docs/DESIGN.md`, starting with the fuel truck
+- [x] Core: sectors, tickets, squads, orders, reinforcements, artillery, radar (`08c_frontline.js`)
+- [x] Core: all roles and bot role play (`08d_roles.js`, numbers in `data/tanks.json` and `data/frontline.json`)
+- [x] Deploy screen, squad orders, big map, scoreboard
+- [x] Headless match runner in C++ (`core/tests/front_sim.cpp`): about 900 matches a minute; prints win rates and per-role numbers
+- [x] Balance repeated and compared with the table below
+- [x] Battlefield events from `docs/DESIGN.md`: fuel truck, church tower, logs, silos, third bridge, rain front
+- [ ] Played by the owner on the phone: 12v12 at 60 fps (Settings > Show pictures per second)
 
 Web version results to match (Veteran bots, 12v12):
 
@@ -76,6 +78,26 @@ Web version results to match (Veteran bots, 12v12):
 | All Strikers | 29 | 86% |
 | All Titans | 15 | 93% |
 | All Guardians | 14 | 71% |
+
+**Results on the computer (2026-12-25)**, C++ with events drawn by chance, 200 matches per line, sides swapped:
+
+| Mixed team against | Web | C++ |
+|---|---|---|
+| Old three-tank line-up | 74% | 65% |
+| Old three-tank line-up, Elite bots | 57% | 59% |
+| All Scouts | 93% | 94% |
+| All Strikers | 86% | 86% |
+| All Titans | 93% | 94% |
+| All Guardians | 71% | 66% |
+| All Sappers / Longbows / Howitzers | - | 89% / 100% / 100% |
+
+Fairness of the events, 12v12 with sectors, 400 matches per line: blue wins 51% without events, truck 52, tower 49, logs 52, silos 52, bridge 50, rain 52. Drawn by chance, 1500 matches: 51%. The side that is behind at half time still wins 24% without events and 22 to 26% with them. 8v8 deathmatch, 200 per line: blue 50 to 54%.
+
+Checks: 49 rule checks for Frontline and its roles, 29 for events (every spawn, sector and item spot reachable in every state of the map). `game/tests/front.gd` plays whole matches with pretend fingers; done with all seven tanks.
+
+A frame of 12v12 takes about 2.5 times as long as one of FFA (2.6 against 1.1 ms on the computer, before the display was made cheaper). Not yet measured on the phone.
+
+**Changed from the web version and from the design:** all events warn at least 5 seconds (the truck 3, as planned); a yellow arrow marks what can be set off; the bots walk around new rubble and use new gaps; the big map is a real picture of the battlefield; events can be started by hand on a hidden page (pause a Frontline battle, tap five times on the right half of the heading "Paused").
 
 Matches last about 6 minutes. These samples are small, so differences under roughly 15 points mean little. The faster C++ runner should use 200 or more matches per row.
 

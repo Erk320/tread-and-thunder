@@ -43,6 +43,12 @@ static func lamp() -> Texture2D:
 static func dashes() -> Texture2D:
 	return _paint("dashes", 32, 4, func(p: Vector2): return Color(1, 1, 1, 1.0 if p.x < 16 else 0.0))
 
+static func dot() -> Texture2D: # one small picture for all dots, much cheaper than drawing circles
+	return _paint("dot", 64, 64, func(p: Vector2): return Color(1, 1, 1, clampf(31.5 - p.distance_to(Vector2(32, 32)), 0, 1)))
+
+static func hoop() -> Texture2D:
+	return _paint("hoop", 64, 64, func(p: Vector2): var r := p.distance_to(Vector2(32, 32)); return Color(1, 1, 1, clampf(minf(31.5 - r, r - 25.5), 0, 1)))
+
 static func white(w: int, h: int) -> Texture2D:
 	return _paint("white%d %d" % [w, h], w, h, func(_p): return Color.WHITE)
 

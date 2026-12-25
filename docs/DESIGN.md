@@ -13,7 +13,9 @@ Numbers here are starting points to test, not final values. The owner asked for 
 | Battlefield 6 scaled such events back and kept destruction that serves a purpose ([PC Gamer](https://www.pcgamer.com/games/fps/battlefield-6-has-done-away-with-levolution-events-in-favour-of-tactical-destruction-because-all-out-annihilation-wouldnt-be-fun)) | Each event must open or close a route, or move a sector fight. No event is only a show |
 | Mech Arena keeps maps readable: safe areas, danger and extra paths must be recognisable ([Plarium](https://company.plarium.com/en/articles/interactive-moving-objects-for-pvp-shooter-mech-arena-maps)) | Same colours everywhere: amber = you can use it, red = it hurts, and at least 1 second of warning |
 
-The Everspace article was read directly. The others come from search summaries, because those sites were blocked in the earlier session. **Read them, and look for newer ones, before building events.**
+The Everspace article was read directly. The others come from search summaries, because those sites were blocked in the earlier session.
+
+**Looked up again on 2026-12-25, before building the Frontline events.** Newer articles: [EA on destruction in Battlefield 6](https://www.ea.com/en/news/how-battlefield-6-redefined-destruction), [Plarium on moving objects in arena maps](https://company.plarium.com/en/articles/interactive-moving-objects-for-pvp-shooter-mech-arena-maps), [Game Developer on multiplayer maps](https://www.gamedeveloper.com/design/multiplayer-level-design-in-depth-part-1-the-specific-constraints-of-multiplayer-level-design). Of the PC Gamer and GamesRadar pages only the headline could be read; Valve's wiki refused. What was used: players cause the events, damage shows before something falls, what falls stays and changes cover, and every event has a clear use.
 
 ## Rules every map change follows
 1. **Warn first.** Sound, a marker on the ground and a line of text. Survival 10 to 20 seconds, Frontline 5 or more, FFA/TDM at least 1.
@@ -60,6 +62,8 @@ Each match draws **2 or 3** of these. The map is a mirror image for both sides, 
 | **Weather front** | Whole map, second half of the match | Clear | Rain or dust. Sight 25% shorter for both sides, which helps Scouts and hurts Longbows |
 
 **Fairness test:** 200 mirror matches per event. Each side wins 45 to 55%, and the side that is behind when it triggers does not lose more often than without it.
+
+**As built (step 2):** all six, numbers in `game/data/events.json`. The rain front comes in the second half and cannot be set off by shooting. Bots set off towers, logs, silos and bridges themselves, but hardly ever the truck (0.1 per match), so the truck is mostly a tool for the player. Results of the fairness test: `docs/PLAN.md`, step 2.
 
 ---
 

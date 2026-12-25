@@ -129,7 +129,9 @@ func run() -> void:
 				tap(main.controls.taps[-1][0].get_center())
 				var wait_ := 1.0
 				while me(S.ALIVE) <= 0 and wait_ > 0: await process_frame; wait_ -= root.get_process_delta_time() / Engine.time_scale
+				if int(v.state[S.STATE]) == S.ENDED: print("  the match ended during the wait"); continue
 				check(me(S.ALIVE) > 0 and int(me(S.CLASS)) == want, "and the button brings the player back in it")
+				if me(S.ALIVE) <= 0 or int(me(S.CLASS)) != want: print("  state ", v.state[S.STATE], ", alive ", me(S.ALIVE), ", type ", me(S.CLASS), " wanted ", want, ", wait ", me(S.RESPAWN), ", screen ", main.hud.front.deploying)
 				await picture("back")
 			continue
 		if me(S.ALIVE) <= 0:

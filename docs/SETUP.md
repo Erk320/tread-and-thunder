@@ -77,6 +77,14 @@ core/tests/out/sim.exe game/data 100          # balance: bot matches per line, s
 godot --headless --path game --import         # after new files; the first time takes a few minutes
 godot --windowed --resolution 1344x605 --path game -s res://tests/smoke.gd -- <folder for pictures> [map] [ffa or tdm]
 godot --windowed --path game -s res://tests/look.gd -- <folder> <map> <seconds>      # bots only, with timing
+
+# Frontline
+core/tests/out/front_test.exe game/data       # sectors, tickets, squads, seven roles
+core/tests/out/event_test.exe game/data       # battlefield events, everything reachable in every state
+core/tests/out/front_sim.exe game/data 200 table=1        # balance table; events=0..63 picks events, each=1 tests each one, rule=kills, size=8
+godot --windowed --path game -s res://tests/front.gd -- <folder> [zones or kills] [8 or 12] [tank]   # plays a whole match with pretend fingers, about 40 s
+godot --windowed --path game -s res://tests/events.gd -- <folder> [0 to 5]                           # films the events up close
+godot --windowed --disable-vsync --resolution 2244x1008 --path game -s res://tests/speed.gd -- <ffa or front>   # milliseconds per frame
 ```
 
 Made by scripts, run them again after a change:
@@ -86,6 +94,8 @@ python tools/make_effects.py                  # effect sheet, light on water, cl
 python tools/make_sounds.py                   # every sound and both music loops
 python tools/collect_text.py                  # new texts into game/text/strings.csv; --check only looks
 godot --path game -s res://tests/previews.gd  # small map pictures for the menu
+godot --windowed --resolution 1120x504 --path game -s res://tests/map_picture.gd -- frontline   # the big map
+python tools/export_events.py                 # pictures of the battlefield events, made by web-version/tools/events-art.js
 ```
 
 ## 5. App on the phone

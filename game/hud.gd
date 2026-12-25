@@ -9,6 +9,8 @@ var show_scores := false
 var room := Rect2()
 var front: FrontHud # only in Frontline
 var map_height := 0.0 # of the small map
+var _dot := Pictures.dot()
+var _hoop := Pictures.hoop()
 var _t := 0.0
 var _news: Array[Dictionary] = []
 var _feed: Array[Dictionary] = []
@@ -178,6 +180,12 @@ func panel(r: Rect2, colour := Color(0.08, 0.075, 0.06, 0.6), corner := 7) -> vo
 		_boxes[key] = Ui.box(colour, corner)
 	draw_style_box(_boxes[key], r)
 
+func dot(at: Vector2, r: float, colour: Color) -> void:
+	draw_texture_rect(_dot, Rect2(at.x - r, at.y - r, r * 2, r * 2), false, colour)
+
+func hoop(at: Vector2, r: float, colour: Color) -> void: # a thin circle
+	draw_texture_rect(_hoop, Rect2(at.x - r, at.y - r, r * 2, r * 2), false, colour)
+
 func ring(at: Vector2, r: float, part: float, colour: Color, width := 3.0) -> void:
 	if part > 0: draw_arc(at, r, -PI / 2, -PI / 2 + TAU * minf(part, 1), 32, colour, width, true)
 
@@ -272,7 +280,7 @@ func _draw_map(st: PackedFloat32Array) -> void:
 		return
 	draw_texture_rect(_map_pic, r, false)
 	var o := S.HEAD + int(st[S.TANKS]) * S.PER_TANK + int(st[S.BULLETS]) * S.PER_BULLET + int(st[S.MINES]) * S.PER_MINE
-	for i in int(st[S.ITEMS]): draw_circle(r.position + Vector2(st[o + i * S.PER_ITEM], st[o + i * S.PER_ITEM + 1]) * k, 2.4, Color("fff1c0"))
+	for i in int(st[S.ITEMS]): dot(r.position + Vector2(st[o + i * S.PER_ITEM], st[o + i * S.PER_ITEM + 1]) * k, 2.4, Color("fff1c0"))
 	for i in view.names.size():
 		var t := S.HEAD + i * S.PER_TANK
 		if st[t + S.ALIVE] <= 0 or (i != view.player and st[t + S.SEEN] <= 0): continue
@@ -281,8 +289,8 @@ func _draw_map(st: PackedFloat32Array) -> void:
 			var n := Vector2.from_angle(st[t + S.ANGLE])
 			draw_colored_polygon([p + n * 7, p + n.orthogonal() * 4.5 - n * 4, p - n.orthogonal() * 4.5 - n * 4], Color.WHITE)
 		else:
-			draw_circle(p, 3.6, Color(0, 0, 0, 0.7))
-			draw_circle(p, 2.8, name_colour(i))
+			dot(p, 3.6, Color(0, 0, 0, 0.7))
+			dot(p, 2.8, name_colour(i))
 
 static func clock(s: float) -> String:
 	var n := maxi(0, int(ceil(s)))
@@ -345,8 +353,8 @@ func _feed_icon(kind: int, p: Vector2, a: float) -> void:
 			draw_colored_polygon([p + Vector2(-7, -2.5), p + Vector2(4, -2.5), p + Vector2(9, 0), p + Vector2(4, 2.5), p + Vector2(-7, 2.5)], Color("d59cff", a))
 			draw_rect(Rect2(p + Vector2(-9, -5), Vector2(4, 10)), Color("d59cff", a))
 		S.KIND_MINE:
-			draw_circle(p, 6, Color(Ui.CREAM, a))
-			draw_circle(p, 2.5, Color("ff3b2e", a))
+			dot(p, 6, Color(Ui.CREAM, a))
+			dot(p, 2.5, Color("ff3b2e", a))
 		S.KIND_LAVA: draw_colored_polygon([p + Vector2(0, -8), p + Vector2(5, 1), p + Vector2(3, 6), p + Vector2(-3, 6), p + Vector2(-5, 1)], Color("ff7a1a", a))
 		S.KIND_BARREL, S.KIND_STRIKE, S.KIND_EVENT:
 			var star := PackedVector2Array()
@@ -382,7 +390,7 @@ func _draw_status(st: PackedFloat32Array, me: int) -> void:
 	for p in on:
 		var at := Vector2(x, c.y - 54)
 		var info: Dictionary = _items[p[0]]
-		draw_circle(at, 19, Color(0.08, 0.075, 0.06, 0.65))
+		dot(at, 19, Color(0.08, 0.075, 0.06, 0.65))
 		if p[1] > 3 or fmod(_t, 0.4) < 0.26: draw_texture_rect(Art.icon("item_" + p[0]), Rect2(at - Vector2(14, 14), Vector2(28, 28)), false)
 		ring(at, 19, p[1] / maxf(info.dur, 0.1), Color(info.color), 3.5)
 		x += 46
