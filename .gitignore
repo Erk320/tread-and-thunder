@@ -3,6 +3,7 @@ game/bin/
 game/android/
 core/godot-cpp/
 core/world_test*
+core/tests/out/
 *.o
 *.os
 *.obj
