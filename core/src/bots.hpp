@@ -16,7 +16,7 @@ inline void Bot::reset(Battle &g) {
 	for (Memory &m : mem) m = Memory();
 	goal = Goal(); has_path = false; target = -1; attacking = false;
 	has_retreat = has_roam = has_heard = has_cover = has_bank = false;
-	dodge_t = unstick_t = 0;
+	dodge_t = unstick_t = 0; ward = zone_pt_of = -1; has_lob = false;
 	last_x = g.tanks[me].x; last_y = g.tanks[me].y;
 	think_t = g.rng.range(0.05, 0.25);
 }
@@ -103,6 +103,7 @@ inline void Bot::on_teleport() {
 // ---------- choosing what to do ----------
 inline double Bot::item_value(const Unit &t, int type) const {
 	const double hp = t.hp / t.max_hp;
+	if (t.def->lob_r > 0 && type < P_COUNT && power_weapon(type) != W_NONE && type != P_TRIPLE) return 0;
 	switch (type) {
 		case P_REPAIR: return hp > 0.95 ? 0 : (1 - hp) * 2.4 + 0.1;
 		case P_SCRAP: return hp > 0.97 ? 0 : (1 - hp) * 1.4;
@@ -117,13 +118,8 @@ inline double Bot::item_value(const Unit &t, int type) const {
 inline void Bot::decide(Battle &g) {
 	const Unit &t = g.tanks[me];
 	const double now = g.time, hp = t.hp / t.max_hp;
-	Goal best;
-	double best_eff = -1;
-	auto offer = [&](const Goal &o) {
-		const bool same = o.type == goal.type && (o.type != G_ITEM || o.item == goal.item);
-		const double s = o.score * (same ? 1.18 : 1); // sticking to a plan beats changing it all the time
-		if (s > best_eff) { best_eff = s; best = o; }
-	};
+	options.clear();
+	auto offer = [&](const Goal &o) { options.push_back(o); };
 	int foe = -1, threats = 0;
 	double foe_s = 0;
 	for (const Unit &o : g.tanks) {
@@ -138,6 +134,7 @@ inline void Bot::decide(Battle &g) {
 		if (o.player) s *= skill.player_bias;
 		if (g.team_mode()) s *= 1 + 0.22 * g.focus_count(t.team, o.id, me);
 		if (hp < 0.3) s *= 0.6;
+		s *= g.target_bias(t, o);
 		if (s > foe_s) { foe_s = s; foe = o.id; }
 	}
 	if (foe >= 0) { Goal a; a.type = G_ATTACK; a.score = foe_s; a.target = foe; offer(a); }
@@ -159,9 +156,17 @@ inline void Bot::decide(Battle &g) {
 		Goal r; Point c;
 		if (g.team_centre(t.team, me, c) && dist(t.x, t.y, c.x, c.y) > 650) { r.type = G_REGROUP; r.score = 30 * pers.team; r.x = c.x; r.y = c.y; offer(r); }
 	}
+	g.mode_goals(*this, options, foe);
 	Goal roam;
 	roam.type = G_ROAM; roam.score = 18;
 	offer(roam);
+	Goal best;
+	double best_eff = -1;
+	for (const Goal &o : options) {
+		const bool same = o.type == goal.type && (o.type != G_ITEM || o.item == goal.item);
+		const double s = o.score * (same ? 1.18 : 1); // sticking to a plan beats changing it all the time
+		if (s > best_eff) { best_eff = s; best = o; }
+	}
 	set_goal(g, best);
 }
 inline void Bot::set_goal(Battle &g, const Goal &o) {
@@ -298,6 +303,8 @@ inline void Bot::act(Battle &g, double dt) {
 		case G_ITEM: if (g.pickup_there(goal.item)) mv = move_to(g, goal.x, goal.y, dt, 8); else think_t = 0; break;
 		case G_INVESTIGATE: mv = move_to(g, goal.x, goal.y, dt, 60); if (mv.x == 0 && mv.y == 0) { has_heard = false; think_t = 0; } break;
 		case G_REGROUP: mv = move_to(g, goal.x, goal.y, dt, 140); break;
+		case G_ZONE: mv = goal.hold ? move_to(g, goal.x, goal.y, dt, 70) : zone_move(g, dt); break;
+		case G_SUPPORT: mv = g.support_move(*this, dt); break;
 		case G_RETREAT:
 			if (!has_retreat) { retreat_pt = pick_retreat(g); has_retreat = true; }
 			mv = move_to(g, retreat_pt.x, retreat_pt.y, dt, 40);
@@ -313,6 +320,11 @@ inline void Bot::act(Battle &g, double dt) {
 		const double dx = t.x - o.x, dy = t.y - o.y, rr = t.r() + o.r() + 20, d2 = dx * dx + dy * dy;
 		if (d2 < rr * rr && d2 > 1) { const double d = std::sqrt(d2), f = (rr - d) / rr * 1.3; mv.x += dx / d * f; mv.y += dy / d * f; }
 	}
+	for (const Lob &l : g.lobs) { // step out from under shells that come down here
+		if (l.team == t.team || l.smoke || (me * 31 + l.id * 17) % 100 > skill.dodge * 100) continue;
+		const double dx = t.x - l.x1, dy = t.y - l.y1, len = std::hypot(dx, dy), d = len > 0 ? len : 1;
+		if (d < l.r + t.r()) { mv.x += dx / d * 1.6; mv.y += dy / d * 1.6; }
+	}
 	for (const Mine &m : g.mines) {
 		if (!m.alive || m.owner == me || !g.tanks[m.owner].enemy_of(t)) continue;
 		const double dx = t.x - m.x, dy = t.y - m.y, l = std::hypot(dx, dy), d = l > 0 ? l : 1;
@@ -325,12 +337,30 @@ inline void Bot::act(Battle &g, double dt) {
 	aim_and_fire(g, shoot, dt);
 	use_abilities(g, shoot, dt);
 }
+// head for the sector, then keep moving inside it instead of parking
+inline Point Bot::zone_move(Battle &g, double dt) {
+	const Unit &t = g.tanks[me];
+	double zx, zy, zr;
+	if (!g.zone_circle(goal.zone, zx, zy, zr)) return { 0, 0 };
+	if (zone_pt_of != goal.zone || dist(t.x, t.y, zone_pt.x, zone_pt.y) < 46 || (zone_pt_t -= dt) <= 0) {
+		zone_pt_t = g.rng.range(3.5, 6);
+		bool found = false;
+		for (int k = 0; k < 8 && !found; k++) {
+			const double a = g.rng.range(0, TAU), r = std::sqrt(g.rng.next()) * zr * 0.72, x = zx + std::cos(a) * r, y = zy + std::sin(a) * r;
+			if (g.world.walkable(g.world.index_at(x, y))) { zone_pt = { x, y }; zone_pt_of = goal.zone; found = true; }
+		}
+		if (zone_pt_of != goal.zone) { zone_pt = { zx, zy }; zone_pt_of = goal.zone; }
+	}
+	const Point mv = move_to(g, zone_pt.x, zone_pt.y, dt, 30);
+	const double k = dist(t.x, t.y, zx, zy) < zr * 0.8 ? 0.7 : 1;
+	return { mv.x * k, mv.y * k };
+}
 inline Point Bot::combat_move(Battle &g, int foe, double dt) {
 	const Unit &t = g.tanks[me];
 	Memory &m = mem[foe];
 	if (!g.tanks[foe].alive) { think_t = 0; return { 0, 0 }; }
 	const double d = dist(t.x, t.y, m.x, m.y), now = g.time;
-	if (!m.visible) {
+	if (!m.visible && t.def->lob_r <= 0) {
 		if (d < 70) { m.seen -= 3; think_t = 0; return { 0, 0 }; }
 		return move_to(g, m.x, m.y, dt, 50);
 	}
@@ -422,6 +452,15 @@ inline void Bot::aim_and_fire(Battle &g, int foe, double dt) {
 	Input &in = t.input;
 	const double now = g.time;
 	aim_phase += dt * (0.9 + skill.aim_err * 6);
+	if (t.def->lob_r > 0) { // a Howitzer shoots at places, not along its barrel
+		in.fire = false;
+		if (t.fire_t < 0.4) { if ((lob_t -= dt) <= 0) { lob_t = 0.2; has_lob = g.bot_lob(t, skill, lob_pt); } } else has_lob = false;
+		if (has_lob) {
+			in.aim = std::atan2(lob_pt.y - t.y, lob_pt.x - t.x);
+			if (std::fabs(ang_diff(t.turret, in.aim)) < 0.12) { t.has_lob_aim = true; t.lob_x = lob_pt.x; t.lob_y = lob_pt.y; in.fire = true; }
+		} else if (std::hypot(in.mx, in.my) > 0.2) in.aim = std::atan2(in.my, in.mx);
+		return;
+	}
 	const int barrel = find_barrel_shot(g);
 	if (barrel >= 0) {
 		const Prop &p = g.world.props[size_t(barrel)];
@@ -477,6 +516,7 @@ inline void Bot::use_abilities(Battle &g, int foe, double dt) {
 	if (t.ability_t > 0 || skill.abil <= 0 || (abil_check -= dt) > 0) return;
 	abil_check = 0.3;
 	if (!g.rng.chance(skill.abil)) return;
+	if (g.bot_ability(*this, foe)) { in.ability = true; return; }
 	const Memory *m = foe >= 0 ? &mem[foe] : nullptr;
 	const double d = m ? dist(t.x, t.y, m->x, m->y) : 0;
 	if (t.def->ability == A_BARRAGE) in.ability = m && d < 470 && std::fabs(ang_diff(t.turret, in.aim)) < 0.14;
