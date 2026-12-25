@@ -1,0 +1,188 @@
+{
+ "difficulty": {
+  "easy": {
+   "id": "easy",
+   "name": "Recruit",
+   "react": 0.7,
+   "aimErr": 0.17,
+   "lead": 0.15,
+   "turret": 3.2,
+   "think": 0.45,
+   "dodge": 0.08,
+   "vision": 0.82,
+   "abil": 0.25,
+   "fireTol": 0.22,
+   "pickup": 0.6,
+   "cover": 0.15,
+   "bank": 0,
+   "strafe": 0.4,
+   "playerBias": 0.85
+  },
+  "normal": {
+   "id": "normal",
+   "name": "Veteran",
+   "react": 0.42,
+   "aimErr": 0.09,
+   "lead": 0.55,
+   "turret": 4.6,
+   "think": 0.3,
+   "dodge": 0.3,
+   "vision": 0.92,
+   "abil": 0.6,
+   "fireTol": 0.14,
+   "pickup": 0.85,
+   "cover": 0.45,
+   "bank": 0,
+   "strafe": 0.7,
+   "playerBias": 1
+  },
+  "hard": {
+   "id": "hard",
+   "name": "Elite",
+   "react": 0.24,
+   "aimErr": 0.045,
+   "lead": 0.88,
+   "turret": 6.5,
+   "think": 0.2,
+   "dodge": 0.6,
+   "vision": 1,
+   "abil": 0.85,
+   "fireTol": 0.09,
+   "pickup": 1,
+   "cover": 0.75,
+   "bank": 0.6,
+   "strafe": 0.9,
+   "playerBias": 1
+  },
+  "insane": {
+   "id": "insane",
+   "name": "Legend",
+   "react": 0.12,
+   "aimErr": 0.018,
+   "lead": 1,
+   "turret": 9.5,
+   "think": 0.13,
+   "dodge": 0.88,
+   "vision": 1.08,
+   "abil": 1,
+   "fireTol": 0.06,
+   "pickup": 1.1,
+   "cover": 1,
+   "bank": 1,
+   "strafe": 1,
+   "playerBias": 1
+  }
+ },
+ "personalities": {
+  "aggressive": {
+   "id": "aggressive",
+   "name": "Aggressive",
+   "aggro": 1.35,
+   "caution": 0.65,
+   "range": 0.78,
+   "greed": 0.85,
+   "team": 0.8
+  },
+  "tactician": {
+   "id": "tactician",
+   "name": "Tactician",
+   "aggro": 1,
+   "caution": 1.15,
+   "range": 1,
+   "greed": 1,
+   "team": 1.35
+  },
+  "sniper": {
+   "id": "sniper",
+   "name": "Sniper",
+   "aggro": 0.9,
+   "caution": 1.1,
+   "range": 1.4,
+   "greed": 0.9,
+   "team": 1
+  },
+  "scavenger": {
+   "id": "scavenger",
+   "name": "Scavenger",
+   "aggro": 0.85,
+   "caution": 1,
+   "range": 1,
+   "greed": 1.55,
+   "team": 0.9
+  }
+ },
+ "names": [
+  "Ironclad",
+  "Rustbucket",
+  "Viper",
+  "Havoc",
+  "Bulldozer",
+  "Sgt. Boom",
+  "Tread Lightly",
+  "Kaboom",
+  "Blitz",
+  "Rhino",
+  "Maverick",
+  "Wolfhound",
+  "Cobra",
+  "Nova",
+  "Scrapper",
+  "Echo",
+  "Ghost",
+  "Titanium",
+  "Gearhead",
+  "Shellshock",
+  "Boomer",
+  "Turbo",
+  "Mortar Mike",
+  "Crankshaft",
+  "Dozer",
+  "Pistonhead",
+  "Warthog",
+  "Flak Jack"
+ ],
+ "lines": {
+  "kill": [
+   "Gotcha!",
+   "Boom!",
+   "Too slow!",
+   "Scrap metal!",
+   "Next!",
+   "Ka-blam!",
+   "Outplayed.",
+   "Nice try",
+   "Who's next?",
+   "Clean hit"
+  ],
+  "death": [
+   "Argh!",
+   "Lucky shot!",
+   "I'll be back",
+   "Not again...",
+   "Ouch!",
+   "Medic!",
+   "Rematch!"
+  ],
+  "revenge": [
+   "Payback!",
+   "Remember me?",
+   "Revenge!"
+  ],
+  "streak": [
+   "On fire!",
+   "Unstoppable!",
+   "Who can stop me?"
+  ],
+  "pickup": {
+   "shield": "Shields up!",
+   "speed": "Nitro!",
+   "railgun": "Charging rail...",
+   "homing": "Locking on!",
+   "damage": "Overcharged!",
+   "triple": "Triple trouble",
+   "cloak": "Now you see me...",
+   "rapid": "Bullet hose!",
+   "ricochet": "Bank shots!"
+  }
+ }
+}

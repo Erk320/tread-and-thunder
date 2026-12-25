@@ -1,0 +1,962 @@
+{
+ "machines": {
+  "skitter": {
+   "id": "skitter",
+   "name": "Skitter",
+   "accel": 7,
+   "turn": 10,
+   "fireCd": 1,
+   "dmg": 15,
+   "bulletSpeed": 560,
+   "bulletR": 3.2,
+   "bulletLife": 1.2,
+   "mass": 0.35,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_scout",
+   "recoil": 4,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 0,
+   "scrap": 1,
+   "cost": 1,
+   "abilityCd": 9,
+   "hp": 18,
+   "speed": 200,
+   "radius": 12,
+   "tip": "Runs at you and blows up. Shoot it before it lands."
+  },
+  "raider": {
+   "id": "raider",
+   "name": "Raider",
+   "accel": 7,
+   "turn": 4.6,
+   "fireCd": 0.15,
+   "dmg": 5,
+   "bulletSpeed": 560,
+   "bulletR": 3.2,
+   "bulletLife": 1.2,
+   "mass": 0.8,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_scout",
+   "recoil": 4,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 0,
+   "scrap": 3,
+   "cost": 2,
+   "abilityCd": 9,
+   "hp": 44,
+   "speed": 150,
+   "radius": 17,
+   "tip": "Fast gun buggy. Fires bursts, then has to reload."
+  },
+  "lancer": {
+   "id": "lancer",
+   "name": "Lancer",
+   "accel": 7,
+   "turn": 4.6,
+   "fireCd": 1,
+   "dmg": 27,
+   "bulletSpeed": 560,
+   "bulletR": 3.2,
+   "bulletLife": 1.2,
+   "mass": 0.8,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_scout",
+   "recoil": 4,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 0,
+   "scrap": 5,
+   "cost": 4,
+   "abilityCd": 9,
+   "hp": 40,
+   "speed": 108,
+   "radius": 17,
+   "tip": "Rail sniper. Break its line of sight when the laser locks."
+  },
+  "brute": {
+   "id": "brute",
+   "name": "Brute",
+   "accel": 7,
+   "turn": 2.3,
+   "fireCd": 1,
+   "dmg": 22,
+   "bulletSpeed": 560,
+   "bulletR": 3.2,
+   "bulletLife": 1.2,
+   "mass": 3,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_titan",
+   "recoil": 4,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 20,
+   "scrap": 8,
+   "cost": 6,
+   "abilityCd": 9,
+   "hp": 165,
+   "speed": 92,
+   "radius": 26,
+   "dashSpeed": 470,
+   "front": 0.24,
+   "tip": "Armored front. Dodge the charge and hit it from behind."
+  },
+  "mortar": {
+   "id": "mortar",
+   "name": "Mortar",
+   "accel": 7,
+   "turn": 3,
+   "fireCd": 1,
+   "dmg": 22,
+   "bulletSpeed": 560,
+   "bulletR": 3.2,
+   "bulletLife": 1.2,
+   "mass": 1.6,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_titan",
+   "recoil": 8,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 0,
+   "scrap": 6,
+   "cost": 5,
+   "abilityCd": 9,
+   "hp": 62,
+   "speed": 80,
+   "radius": 21,
+   "tip": "Shells the red circles. Keep moving, then hunt it down."
+  },
+  "mender": {
+   "id": "mender",
+   "name": "Mender",
+   "accel": 7,
+   "turn": 4.6,
+   "fireCd": 1,
+   "dmg": 6,
+   "bulletSpeed": 560,
+   "bulletR": 3.2,
+   "bulletLife": 1.2,
+   "mass": 0.8,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_scout",
+   "recoil": 4,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 0,
+   "scrap": 7,
+   "cost": 5,
+   "abilityCd": 9,
+   "hp": 54,
+   "speed": 124,
+   "radius": 17,
+   "tip": "Repairs machines around it. Take it out first."
+  },
+  "carrier": {
+   "id": "carrier",
+   "name": "Carrier",
+   "accel": 7,
+   "turn": 1.8,
+   "fireCd": 0.18,
+   "dmg": 5,
+   "bulletSpeed": 560,
+   "bulletR": 3.2,
+   "bulletLife": 1.2,
+   "mass": 5,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_scout",
+   "recoil": 4,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 14,
+   "scrap": 16,
+   "cost": 11,
+   "abilityCd": 9,
+   "hp": 250,
+   "speed": 64,
+   "radius": 32,
+   "tip": "Hatches Skitters until you crack it open."
+  },
+  "jugg": {
+   "id": "jugg",
+   "name": "Juggernaut",
+   "accel": 7,
+   "turn": 1.7,
+   "fireCd": 1,
+   "dmg": 17,
+   "bulletSpeed": 430,
+   "bulletR": 7,
+   "bulletLife": 1.2,
+   "mass": 30,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_titan",
+   "recoil": 16,
+   "flash": 2,
+   "kick": 4,
+   "contact": 30,
+   "scrap": 70,
+   "cost": 2,
+   "abilityCd": 9,
+   "hp": 1150,
+   "speed": 92,
+   "radius": 46,
+   "dashSpeed": 560,
+   "front": 0.6,
+   "boss": true,
+   "tip": "Lure its charge into a wall and it stalls."
+  },
+  "overseer": {
+   "id": "overseer",
+   "name": "Overseer",
+   "accel": 7,
+   "turn": 3,
+   "fireCd": 1,
+   "dmg": 10,
+   "bulletSpeed": 300,
+   "bulletR": 6,
+   "bulletLife": 2.6,
+   "mass": 30,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_scout",
+   "recoil": 6,
+   "flash": 0.8,
+   "kick": 4,
+   "contact": 22,
+   "scrap": 100,
+   "cost": 2,
+   "abilityCd": 9,
+   "hp": 1700,
+   "speed": 84,
+   "radius": 42,
+   "boss": true,
+   "tip": "Weave through the spiral and hit it between volleys."
+  },
+  "goliath": {
+   "id": "goliath",
+   "name": "Goliath",
+   "accel": 7,
+   "turn": 1.4,
+   "fireCd": 1,
+   "dmg": 22,
+   "bulletSpeed": 460,
+   "bulletR": 8,
+   "bulletLife": 1.2,
+   "mass": 50,
+   "splash": 60,
+   "shake": 0,
+   "sound": "shoot_titan",
+   "recoil": 18,
+   "flash": 2.4,
+   "kick": 4,
+   "contact": 34,
+   "scrap": 150,
+   "cost": 2,
+   "abilityCd": 9,
+   "hp": 2700,
+   "speed": 72,
+   "radius": 52,
+   "dashSpeed": 520,
+   "front": 0.65,
+   "boss": true,
+   "tip": "Every weapon the machines have, on one hull."
+  },
+  "sentry": {
+   "id": "sentry",
+   "name": "Sentry",
+   "accel": 7,
+   "turn": 4.6,
+   "fireCd": 0.19,
+   "dmg": 7.5,
+   "bulletSpeed": 780,
+   "bulletR": 3.2,
+   "bulletLife": 0.6,
+   "mass": 40,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_scout",
+   "recoil": 4,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 0,
+   "scrap": 2,
+   "cost": 2,
+   "abilityCd": 9,
+   "hp": 90,
+   "speed": 0,
+   "radius": 16
+  },
+  "drone": {
+   "id": "drone",
+   "name": "Drone",
+   "accel": 5,
+   "turn": 8,
+   "fireCd": 0.34,
+   "dmg": 7,
+   "bulletSpeed": 780,
+   "bulletR": 3.2,
+   "bulletLife": 0.6,
+   "mass": 0.1,
+   "splash": 0,
+   "shake": 0,
+   "sound": "shoot_scout",
+   "recoil": 4,
+   "flash": 0.6,
+   "kick": 4,
+   "contact": 0,
+   "scrap": 2,
+   "cost": 2,
+   "abilityCd": 9,
+   "hp": 1,
+   "speed": 330,
+   "radius": 11
+  }
+ },
+ "waves": [
+  {
+   "n": "First contact",
+   "g": [
+    [
+     "skitter",
+     7
+    ]
+   ]
+  },
+  {
+   "n": "Gun buggies",
+   "g": [
+    [
+     "skitter",
+     6
+    ],
+    [
+     "raider",
+     3
+    ]
+   ]
+  },
+  {
+   "n": "Raiding party",
+   "g": [
+    [
+     "raider",
+     5
+    ],
+    [
+     "skitter",
+     8
+    ]
+   ]
+  },
+  {
+   "n": "Long guns",
+   "g": [
+    [
+     "raider",
+     4
+    ],
+    [
+     "lancer",
+     2
+    ],
+    [
+     "skitter",
+     7
+    ]
+   ]
+  },
+  {
+   "n": "Juggernaut",
+   "g": [
+    [
+     "jugg",
+     1
+    ],
+    [
+     "skitter",
+     8
+    ],
+    [
+     "raider",
+     3
+    ]
+   ]
+  },
+  {
+   "n": "Shield wall",
+   "g": [
+    [
+     "brute",
+     2
+    ],
+    [
+     "raider",
+     5
+    ],
+    [
+     "skitter",
+     8
+    ]
+   ]
+  },
+  {
+   "n": "Incoming",
+   "g": [
+    [
+     "mortar",
+     2
+    ],
+    [
+     "raider",
+     6
+    ],
+    [
+     "lancer",
+     2
+    ],
+    [
+     "skitter",
+     8
+    ]
+   ]
+  },
+  {
+   "n": "Field medics",
+   "g": [
+    [
+     "mender",
+     2
+    ],
+    [
+     "brute",
+     3
+    ],
+    [
+     "raider",
+     6
+    ],
+    [
+     "lancer",
+     2
+    ]
+   ]
+  },
+  {
+   "n": "The hive",
+   "g": [
+    [
+     "carrier",
+     2
+    ],
+    [
+     "mortar",
+     2
+    ],
+    [
+     "raider",
+     6
+    ],
+    [
+     "lancer",
+     3
+    ]
+   ]
+  },
+  {
+   "n": "Overseer",
+   "g": [
+    [
+     "overseer",
+     1
+    ],
+    [
+     "skitter",
+     12
+    ],
+    [
+     "raider",
+     5
+    ]
+   ]
+  }
+ ],
+ "late_wave_themes": [
+  {
+   "n": "Swarm",
+   "w": {
+    "skitter": 6,
+    "raider": 2,
+    "carrier": 1.2
+   }
+  },
+  {
+   "n": "Armor column",
+   "w": {
+    "brute": 4,
+    "mender": 1.4,
+    "raider": 2
+   }
+  },
+  {
+   "n": "Artillery night",
+   "w": {
+    "mortar": 3,
+    "lancer": 3,
+    "raider": 2,
+    "brute": 1
+   }
+  },
+  {
+   "n": "Combined arms",
+   "w": {
+    "skitter": 2,
+    "raider": 3,
+    "lancer": 2,
+    "brute": 2,
+    "mortar": 1.6,
+    "mender": 1.2,
+    "carrier": 0.7
+   }
+  }
+ ],
+ "boss_order": [
+  "jugg",
+  "overseer",
+  "goliath"
+ ],
+ "modules": {
+  "heavy": {
+   "name": "Heavy shells",
+   "rarity": "common",
+   "max": 5,
+   "text": [
+    "+18% shell damage",
+    "+18% shell damage",
+    "+18% shell damage",
+    "+18% shell damage",
+    "+18% shell damage"
+   ]
+  },
+  "auto": {
+   "name": "Autoloader",
+   "rarity": "common",
+   "max": 5,
+   "text": [
+    "12% faster reload",
+    "12% faster reload",
+    "12% faster reload",
+    "12% faster reload",
+    "12% faster reload"
+   ]
+  },
+  "velocity": {
+   "name": "Long barrel",
+   "rarity": "common",
+   "max": 3,
+   "text": [
+    "+20% shell speed and range, +6% damage",
+    "+20% shell speed and range, +6% damage",
+    "+20% shell speed and range, +6% damage"
+   ]
+  },
+  "crit": {
+   "name": "Weak-spot optics",
+   "rarity": "common",
+   "max": 3,
+   "text": [
+    "10% of hits deal triple damage",
+    "20% of hits deal triple damage",
+    "30% of hits deal triple damage"
+   ]
+  },
+  "cryo": {
+   "name": "Cryo shells",
+   "rarity": "common",
+   "max": 3,
+   "text": [
+    "Hits slow machines by 30% for 2 s",
+    "Hits slow machines by 40% for 2 s",
+    "Hits slow machines by 50% for 2 s"
+   ]
+  },
+  "plate": {
+   "name": "Armor plating",
+   "rarity": "common",
+   "max": 5,
+   "text": [
+    "+25 maximum armor, filled right away",
+    "+25 maximum armor, filled right away",
+    "+25 maximum armor, filled right away",
+    "+25 maximum armor, filled right away",
+    "+25 maximum armor, filled right away"
+   ]
+  },
+  "mech": {
+   "name": "Field mechanic",
+   "rarity": "common",
+   "max": 3,
+   "text": [
+    "Armor repairs itself faster and sooner",
+    "Armor repairs itself faster and sooner",
+    "Armor repairs itself faster and sooner"
+   ]
+  },
+  "turbo": {
+   "name": "Turbocharger",
+   "rarity": "common",
+   "max": 4,
+   "text": [
+    "+10% driving speed",
+    "+10% driving speed",
+    "+10% driving speed",
+    "+10% driving speed"
+   ]
+  },
+  "over": {
+   "name": "Overclock",
+   "rarity": "common",
+   "max": 3,
+   "text": [
+    "Tank ability recharges 18% faster",
+    "Tank ability recharges 18% faster",
+    "Tank ability recharges 18% faster"
+   ]
+  },
+  "magnet": {
+   "name": "Scrap magnet",
+   "rarity": "common",
+   "max": 3,
+   "text": [
+    "+70% pickup range, +12% scrap",
+    "+70% pickup range, +12% scrap",
+    "+70% pickup range, +12% scrap"
+   ]
+  },
+  "twin": {
+   "name": "Twin barrels",
+   "rarity": "rare",
+   "max": 2,
+   "text": [
+    "Fire two shells side by side at 66% damage each",
+    "Fire two shells side by side at 76% damage each"
+   ]
+  },
+  "pierce": {
+   "name": "Tungsten core",
+   "rarity": "rare",
+   "max": 3,
+   "text": [
+    "Shells pass through 1 machine",
+    "Shells pass through 2 machines",
+    "Shells pass through 3 machines"
+   ]
+  },
+  "frag": {
+   "name": "Shrapnel",
+   "rarity": "rare",
+   "max": 3,
+   "text": [
+    "Destroyed machines burst into 5 fragments",
+    "Destroyed machines burst into 7 fragments",
+    "Destroyed machines burst into 9 fragments"
+   ]
+  },
+  "fire": {
+   "name": "Incendiary",
+   "rarity": "rare",
+   "max": 3,
+   "text": [
+    "Hits burn for 8 damage a second",
+    "Hits burn for 12 damage a second",
+    "Hits burn for 16 damage a second"
+   ]
+  },
+  "arc": {
+   "name": "Arc coil",
+   "rarity": "rare",
+   "max": 3,
+   "text": [
+    "Hits jump to 2 nearby machines",
+    "Hits jump to 3 nearby machines",
+    "Hits jump to 4 nearby machines"
+   ]
+  },
+  "react": {
+   "name": "Reactive armor",
+   "rarity": "rare",
+   "max": 3,
+   "text": [
+    "Being hit sets off a blast around you (5 s recharge)",
+    "Being hit sets off a blast around you (5 s recharge)",
+    "Being hit sets off a blast around you (5 s recharge)"
+   ]
+  },
+  "ram": {
+   "name": "Ram plate",
+   "rarity": "rare",
+   "max": 2,
+   "text": [
+    "Driving into machines hurts them, and them less you",
+    "Driving into machines hurts them, and them less you"
+   ]
+  },
+  "cargo": {
+   "name": "Cargo rack",
+   "rarity": "rare",
+   "max": 1,
+   "text": [
+    "One more gear slot, and stacks hold one more"
+   ]
+  },
+  "barrier": {
+   "name": "Barrier",
+   "rarity": "epic",
+   "max": 3,
+   "text": [
+    "A 22-point shield that recharges after 5 s",
+    "A 44-point shield that recharges after 5 s",
+    "A 66-point shield that recharges after 5 s"
+   ]
+  },
+  "drone": {
+   "name": "Escort drone",
+   "rarity": "epic",
+   "max": 2,
+   "text": [
+    "A drone that flies with you and shoots",
+    "A drone that flies with you and shoots"
+   ]
+  },
+  "wind": {
+   "name": "Second wind",
+   "rarity": "epic",
+   "max": 2,
+   "text": [
+    "Once: survive a fatal hit with 60% armor",
+    "Once: survive a fatal hit with 60% armor"
+   ]
+  }
+ },
+ "max_modules": 8,
+ "rarity": {
+  "common": {
+   "n": "Common",
+   "c": "#c9c2a8",
+   "w": 60
+  },
+  "rare": {
+   "n": "Rare",
+   "c": "#5fb0ff",
+   "w": 30
+  },
+  "epic": {
+   "n": "Epic",
+   "c": "#ffb03a",
+   "w": 10
+  }
+ },
+ "synergies": [
+  {
+   "id": "firestorm",
+   "n": "Firestorm",
+   "need": [
+    "fire",
+    "frag"
+   ],
+   "d": "Burning machines explode when destroyed"
+  },
+  {
+   "id": "shatter",
+   "n": "Shatter",
+   "need": [
+    "cryo",
+    "pierce"
+   ],
+   "d": "Slowed machines take 35% more damage"
+  },
+  {
+   "id": "conduct",
+   "n": "Conductor",
+   "need": [
+    "arc",
+    "cryo"
+   ],
+   "d": "Arcs jump to two more machines"
+  },
+  {
+   "id": "aegis",
+   "n": "Aegis",
+   "need": [
+    "barrier",
+    "react"
+   ],
+   "d": "A broken barrier releases a shockwave"
+  },
+  {
+   "id": "wreckball",
+   "n": "Wrecking ball",
+   "need": [
+    "ram",
+    "turbo"
+   ],
+   "d": "Ramming hits twice as hard"
+  }
+ ],
+ "armory": {
+  "hull": {
+   "n": "Hull reinforcement",
+   "d": "+6% armor",
+   "max": 5,
+   "cost": [
+    4,
+    7,
+    11,
+    16,
+    22
+   ]
+  },
+  "gun": {
+   "n": "Gun works",
+   "d": "+5% damage",
+   "max": 5,
+   "cost": [
+    4,
+    7,
+    11,
+    16,
+    22
+   ]
+  },
+  "engine": {
+   "n": "Engine tuning",
+   "d": "+4% speed",
+   "max": 3,
+   "cost": [
+    5,
+    9,
+    14
+   ]
+  },
+  "pockets": {
+   "n": "Field kit",
+   "d": "Start with more gear",
+   "max": 3,
+   "cost": [
+    4,
+    9,
+    16
+   ],
+   "lv": [
+    "a repair kit",
+    "a repair kit and an airstrike",
+    "a repair kit, an airstrike and a sentry gun"
+   ]
+  },
+  "funds": {
+   "n": "War chest",
+   "d": "+30 starting scrap",
+   "max": 4,
+   "cost": [
+    3,
+    6,
+    10,
+    15
+   ]
+  },
+  "luck": {
+   "n": "Quartermaster",
+   "d": "Rare modules show up more often",
+   "max": 3,
+   "cost": [
+    8,
+    14,
+    22
+   ]
+  },
+  "reroll": {
+   "n": "Second opinion",
+   "d": "+1 free reroll per run",
+   "max": 3,
+   "cost": [
+    5,
+    9,
+    14
+   ]
+  },
+  "scav": {
+   "n": "Scavenger",
+   "d": "Caches hold 20% more",
+   "max": 3,
+   "cost": [
+    4,
+    8,
+    13
+   ]
+  },
+  "reserve": {
+   "n": "Reserve crew",
+   "d": "Survive one fatal hit per run",
+   "max": 1,
+   "cost": [
+    40
+   ]
+  }
+ },
+ "shop": [
+  [
+   "repair",
+   16
+  ],
+  [
+   "shield",
+   20
+  ],
+  [
+   "mines",
+   18
+  ],
+  [
+   "emp",
+   28
+  ],
+  [
+   "sentry",
+   34
+  ],
+  [
+   "airstrike",
+   42
+  ],
+  [
+   "homing",
+   24
+  ],
+  [
+   "railgun",
+   28
+  ]
+ ],
+ "loot": {
+  "repair": 24,
+  "shield": 10,
+  "speed": 5,
+  "triple": 7,
+  "rapid": 8,
+  "homing": 8,
+  "ricochet": 5,
+  "damage": 8,
+  "railgun": 6,
+  "airstrike": 9,
+  "sentry": 9,
+  "emp": 8,
+  "mines": 8
+ }
+}

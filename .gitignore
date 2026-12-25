@@ -1,0 +1,14 @@
+game/.godot/
+game/bin/
+game/android/
+core/godot-cpp/
+core/world_test*
+*.o
+*.os
+*.obj
+.sconsign*
+builds/
+*.keystore
+*.jks
+node_modules/
+.env

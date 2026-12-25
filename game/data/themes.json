@@ -1,0 +1,693 @@
+{
+ "desert": {
+  "id": "desert",
+  "void": "#3a2814",
+  "ground": "#d4b27a",
+  "groundHi": "#f0d39c",
+  "groundLo": "#a97f48",
+  "speck": "#a37f4c",
+  "wallStyle": "sandstone",
+  "brickStyle": "mudbrick",
+  "bushStyle": "scrub",
+  "treeStyle": "palm",
+  "wallRound": 7,
+  "wallTop": "#d2a466",
+  "wallHi": "#fbe2ae",
+  "wallLo": "#a97e45",
+  "wallSide": "#84592c",
+  "wallLine": "#a27843",
+  "wallEdge": "#4d3216",
+  "brickTop": "#c0704a",
+  "brickHi": "#f0aa7e",
+  "brickSide": "#7c3d23",
+  "brickLine": "#8c4829",
+  "mats": {
+   "base": [
+    "sand",
+    [
+     "#c79a5c",
+     "#e9c88f",
+     "#a27a45"
+    ]
+   ],
+   "layers": [
+    [
+     "dirt",
+     [
+      "#a57a47",
+      "#c49a62",
+      "#8a6842"
+     ],
+     null
+    ],
+    [
+     "dirt",
+     [
+      "#9c7446",
+      "#bb9460",
+      "#7d5d39"
+     ],
+     null
+    ]
+   ]
+  },
+  "road": [
+   "dirt",
+   [
+    "#b08a56",
+    "#cda671",
+    "#937049"
+   ]
+  ],
+  "rock": "#b98d57",
+  "rocks": 95,
+  "shadowCol": [
+   58,
+   26,
+   34
+  ],
+  "shadowA": 0.5,
+  "water": "#1f93a8",
+  "waterDeep": "#0f6379",
+  "waterHi": "#7fdcd6",
+  "shore": "#a9824c",
+  "foam": "#f4f6e4",
+  "bush": [
+   "#7d8a35",
+   "#a3ae4c",
+   "#4c5a20"
+  ],
+  "tree": [
+   "#5f8a2c",
+   "#8fb043",
+   "#33511a"
+  ],
+  "crate": "#b98445",
+  "crateDark": "#734a22",
+  "crateLight": "#dca866",
+  "barrel": "#cf3f2b",
+  "barrelDark": "#7f2617",
+  "barrelBand": "#2f2a26",
+  "ice": "#bfe3f2",
+  "iceLine": "#ffffff",
+  "lava": "#ff6a00",
+  "track": [
+   70,
+   45,
+   20
+  ],
+  "trackAlpha": 0.17,
+  "scorch": [
+   42,
+   26,
+   12
+  ],
+  "dustColor": "#e7cf9a",
+  "ambient": "dust",
+  "night": false,
+  "clouds": 0.12,
+  "sunTint": "rgba(255,196,110,0.09)"
+ },
+ "snow": {
+  "id": "snow",
+  "void": "#1c2733",
+  "ground": "#e4ecf4",
+  "groundHi": "#ffffff",
+  "groundLo": "#b4c6d9",
+  "speck": "#aebdcc",
+  "wallStyle": "snowrock",
+  "brickStyle": "iceblock",
+  "bushStyle": "snowbush",
+  "treeStyle": "pine",
+  "wallRound": 14,
+  "wallTop": "#dfe9f2",
+  "wallHi": "#ffffff",
+  "wallLo": "#c9d6e2",
+  "wallSide": "#5a6c80",
+  "wallLine": "#7b8ea1",
+  "wallEdge": "#33404e",
+  "brickTop": "#a9d2e8",
+  "brickHi": "#f4fcff",
+  "brickSide": "#4f86a6",
+  "brickLine": "#9fb8cc",
+  "mats": {
+   "base": [
+    "snow",
+    [
+     "#c6d5e4",
+     "#fafcff"
+    ]
+   ],
+   "layers": [
+    [
+     "dirt",
+     [
+      "#8794a1",
+      "#b3bfca",
+      "#5e6a76"
+     ],
+     null
+    ],
+    [
+     "dirt",
+     [
+      "#7d8a97",
+      "#a3b0bc",
+      "#56626e"
+     ],
+     null
+    ]
+   ]
+  },
+  "road": [
+   "dirt",
+   [
+    "#93a0ad",
+    "#c1ccd6",
+    "#6d7985"
+   ]
+  ],
+  "rock": "#7c8995",
+  "rocks": 80,
+  "shadowCol": [
+   28,
+   44,
+   96
+  ],
+  "shadowA": 0.42,
+  "water": "#1d5f86",
+  "waterDeep": "#0e3a57",
+  "waterHi": "#79bede",
+  "shore": "#cfdde9",
+  "foam": "#ffffff",
+  "bush": [
+   "#33604a",
+   "#4a7f60",
+   "#1c3a2b"
+  ],
+  "tree": [
+   "#28583c",
+   "#3f7a56",
+   "#143222"
+  ],
+  "crate": "#9b6a3a",
+  "crateDark": "#62401f",
+  "crateLight": "#c89158",
+  "barrel": "#d0442f",
+  "barrelDark": "#842a1b",
+  "barrelBand": "#2a2d33",
+  "ice": "#9fd3ee",
+  "iceLine": "#f2fbff",
+  "lava": "#ff6a00",
+  "track": [
+   84,
+   108,
+   138
+  ],
+  "trackAlpha": 0.17,
+  "scorch": [
+   40,
+   44,
+   52
+  ],
+  "dustColor": "#ffffff",
+  "ambient": "snow",
+  "night": false,
+  "clouds": 0.1,
+  "sunTint": "rgba(150,196,255,0.07)"
+ },
+ "foundry": {
+  "id": "foundry",
+  "void": "#0d0f13",
+  "ground": "#3b4049",
+  "groundHi": "#59606c",
+  "groundLo": "#22262d",
+  "speck": "#23272e",
+  "wallStyle": "steel",
+  "brickStyle": "rustplate",
+  "bushStyle": "leafy",
+  "treeStyle": "round",
+  "wallRound": 4,
+  "wallTop": "#6c7787",
+  "wallHi": "#b4c0d2",
+  "wallLo": "#4a525e",
+  "wallSide": "#2c323c",
+  "wallLine": "#3d4550",
+  "wallEdge": "#0f1216",
+  "brickTop": "#a35d35",
+  "brickHi": "#e09a66",
+  "brickSide": "#5a3119",
+  "brickLine": "#6b3a20",
+  "mats": {
+   "base": [
+    "plates",
+    [
+     "#3f454f",
+     "#5b636f",
+     "#14171b"
+    ]
+   ],
+   "layers": [
+    [
+     "dirt",
+     [
+      "#2b2a2b",
+      "#454141",
+      "#5c5450"
+     ],
+     null
+    ]
+   ]
+  },
+  "rock": "#565b63",
+  "rocks": 40,
+  "shadowCol": [
+   4,
+   6,
+   16
+  ],
+  "shadowA": 0.5,
+  "water": "#1b3b4f",
+  "waterDeep": "#10283a",
+  "waterHi": "#3f7a96",
+  "shore": "#2a3038",
+  "foam": "#6f8796",
+  "bush": [
+   "#35552f",
+   "#4c7343",
+   "#1b2f1a"
+  ],
+  "tree": [
+   "#2e4a2b",
+   "#3d5f37",
+   "#1f341d"
+  ],
+  "crate": "#86623b",
+  "crateDark": "#4b351d",
+  "crateLight": "#ab7f4f",
+  "barrel": "#dca61e",
+  "barrelDark": "#7a5a0a",
+  "barrelBand": "#1d1d1d",
+  "ice": "#9cc9dd",
+  "iceLine": "#e8f6ff",
+  "lava": "#ff6a00",
+  "lavaWob": 0,
+  "track": [
+   8,
+   8,
+   10
+  ],
+  "trackAlpha": 0.2,
+  "scorch": [
+   8,
+   8,
+   10
+  ],
+  "dustColor": "#b08a6a",
+  "ambient": "embers",
+  "night": true,
+  "darkness": 0.68,
+  "clouds": 0
+ },
+ "jungle": {
+  "id": "jungle",
+  "void": "#0e1a10",
+  "ground": "#5c6b36",
+  "groundHi": "#8c9a4a",
+  "groundLo": "#2f3c1f",
+  "speck": "#3d4826",
+  "wallStyle": "mossruin",
+  "brickStyle": "logs",
+  "bushStyle": "fern",
+  "treeStyle": "jungle",
+  "wallRound": 6,
+  "wallTop": "#9b9a86",
+  "wallHi": "#e3e2c4",
+  "wallLo": "#7a7967",
+  "wallSide": "#55563f",
+  "wallLine": "#6c6d57",
+  "wallEdge": "#20240f",
+  "brickTop": "#8a5d33",
+  "brickHi": "#d3a066",
+  "brickSide": "#4e3219",
+  "brickLine": "#6a4524",
+  "mats": {
+   "base": [
+    "litter",
+    [
+     "#5b4a2c",
+     "#7a6640",
+     "#8d6b34"
+    ]
+   ],
+   "layers": [
+    [
+     "grass",
+     [
+      "#4c6a2a",
+      "#76963d",
+      "#a9bd58"
+     ],
+     null
+    ],
+    [
+     "mud",
+     [
+      "#4a3a24",
+      "#69543a",
+      "#2c3c38"
+     ],
+     null
+    ],
+    [
+     "cobble",
+     [
+      "#7d7c69",
+      "#a3a28a",
+      "#4a4b33"
+     ],
+     null
+    ]
+   ]
+  },
+  "road": [
+   "cobble",
+   [
+    "#77765f",
+    "#a09f86",
+    "#45482f"
+   ]
+  ],
+  "rock": "#83836f",
+  "rocks": 90,
+  "shadowCol": [
+   10,
+   26,
+   30
+  ],
+  "shadowA": 0.5,
+  "water": "#2f7d6c",
+  "waterDeep": "#174f4a",
+  "waterHi": "#8fd0a4",
+  "shore": "#6d5b39",
+  "foam": "#dcebd0",
+  "bush": [
+   "#4f8a35",
+   "#85b84a",
+   "#1f4a1f"
+  ],
+  "tree": [
+   "#3f7a30",
+   "#7aae44",
+   "#173d1c"
+  ],
+  "crate": "#94693a",
+  "crateDark": "#583a1c",
+  "crateLight": "#bd8d52",
+  "barrel": "#d0502b",
+  "barrelDark": "#7a2c14",
+  "barrelBand": "#2a2621",
+  "ice": "#bfe3f2",
+  "iceLine": "#ffffff",
+  "lava": "#ff6a00",
+  "track": [
+   38,
+   28,
+   14
+  ],
+  "trackAlpha": 0.17,
+  "scorch": [
+   22,
+   18,
+   12
+  ],
+  "dustColor": "#8f8258",
+  "ambient": "rain",
+  "night": false,
+  "clouds": 0.2,
+  "sunTint": "rgba(36,80,84,0.17)",
+  "wet": true
+ },
+ "valley": {
+  "id": "valley",
+  "void": "#0b0f14",
+  "ground": "#556040",
+  "groundHi": "#84905a",
+  "groundLo": "#2c3426",
+  "speck": "#3a4029",
+  "wallStyle": "rock",
+  "brickStyle": "planks",
+  "bushStyle": "tallgrass",
+  "treeStyle": "mixed",
+  "wallRound": 14,
+  "wallGrass": [
+   "#41552c",
+   "#6f8544"
+  ],
+  "wallTop": "#81807a",
+  "wallHi": "#d6dbd6",
+  "wallLo": "#66665f",
+  "wallSide": "#4b4a49",
+  "wallLine": "#5c5c58",
+  "wallEdge": "#17191a",
+  "brickTop": "#8d6a48",
+  "brickHi": "#d8b286",
+  "brickSide": "#50381f",
+  "brickLine": "#6b4c2d",
+  "mats": {
+   "base": [
+    "grass",
+    [
+     "#485a2f",
+     "#6c8142",
+     "#93a35a"
+    ]
+   ],
+   "layers": [
+    [
+     "dirt",
+     [
+      "#5d4f38",
+      "#7d6b4c",
+      "#8d8068"
+     ],
+     null
+    ],
+    [
+     "dirt",
+     [
+      "#565048",
+      "#7a7265",
+      "#8b857a"
+     ],
+     null
+    ],
+    [
+     "mud",
+     [
+      "#453a29",
+      "#60523b",
+      "#2b3a3a"
+     ],
+     null
+    ]
+   ]
+  },
+  "road": [
+   "dirt",
+   [
+    "#73624a",
+    "#93805f",
+    "#5a4d3a"
+   ]
+  ],
+  "rock": "#7a7a74",
+  "rocks": 85,
+  "shadowCol": [
+   8,
+   10,
+   32
+  ],
+  "shadowA": 0.52,
+  "water": "#26566b",
+  "waterDeep": "#122f42",
+  "waterHi": "#6fa3ad",
+  "shore": "#5d5138",
+  "foam": "#c9dcdc",
+  "bush": [
+   "#5f7c38",
+   "#8fa850",
+   "#2c421e"
+  ],
+  "tree": [
+   "#33592f",
+   "#54803f",
+   "#162f1a"
+  ],
+  "crate": "#94693a",
+  "crateDark": "#583a1c",
+  "crateLight": "#bd8d52",
+  "barrel": "#d0502b",
+  "barrelDark": "#7a2c14",
+  "barrelBand": "#2a2621",
+  "ice": "#bfe3f2",
+  "iceLine": "#ffffff",
+  "lava": "#ff6a00",
+  "track": [
+   34,
+   26,
+   16
+  ],
+  "trackAlpha": 0.2,
+  "scorch": [
+   20,
+   16,
+   12
+  ],
+  "dustColor": "#9c8c68",
+  "ambient": "fireflies",
+  "night": true,
+  "darkness": 0.5,
+  "clouds": 0.1
+ },
+ "steppe": {
+  "id": "steppe",
+  "void": "#2b2c18",
+  "ground": "#93954f",
+  "groundHi": "#c9c272",
+  "groundLo": "#5d6a34",
+  "speck": "#6c6f38",
+  "wallStyle": "rock",
+  "brickStyle": "planks",
+  "bushStyle": "wheat",
+  "treeStyle": "round",
+  "wallRound": 14,
+  "wallGrass": [
+   "#66803a",
+   "#a0ab55"
+  ],
+  "wallTop": "#a59c86",
+  "wallHi": "#f2ead0",
+  "wallLo": "#7f7765",
+  "wallSide": "#665d4b",
+  "wallLine": "#7b7260",
+  "wallEdge": "#2c2718",
+  "brickTop": "#b07b4a",
+  "brickHi": "#f0c795",
+  "brickSide": "#6b4526",
+  "brickLine": "#8a5d35",
+  "mats": {
+   "base": [
+    "grass",
+    [
+     "#76863a",
+     "#a3a852",
+     "#cdc574"
+    ]
+   ],
+   "layers": [
+    [
+     "grass",
+     [
+      "#5f7a34",
+      "#83994a",
+      "#b1bd62"
+     ],
+     null
+    ],
+    [
+     "farm",
+     [
+      "#7a5a38",
+      "#a07a4e",
+      "#a9a552"
+     ],
+     null
+    ],
+    [
+     "dirt",
+     [
+      "#8b7449",
+      "#ab9262",
+      "#8f8366"
+     ],
+     null
+    ],
+    [
+     "dirt",
+     [
+      "#7f7257",
+      "#a0927a",
+      "#8c8573"
+     ],
+     null
+    ],
+    [
+     "mud",
+     [
+      "#64543a",
+      "#83704f",
+      "#3e4c42"
+     ],
+     null
+    ]
+   ]
+  },
+  "road": [
+   "dirt",
+   [
+    "#9a8258",
+    "#bba275",
+    "#7d6a48"
+   ]
+  ],
+  "rock": "#96907f",
+  "rocks": 60,
+  "shadowCol": [
+   30,
+   24,
+   56
+  ],
+  "shadowA": 0.48,
+  "water": "#3b8098",
+  "waterDeep": "#1f5570",
+  "waterHi": "#a3d0ce",
+  "shore": "#8a7549",
+  "foam": "#eef4e6",
+  "bush": [
+   "#d2ab4a",
+   "#efcf74",
+   "#8f6c26"
+  ],
+  "tree": [
+   "#55803a",
+   "#8bab4c",
+   "#29481f"
+  ],
+  "crate": "#a8753f",
+  "crateDark": "#694321",
+  "crateLight": "#d09c5d",
+  "barrel": "#d0442f",
+  "barrelDark": "#842a1b",
+  "barrelBand": "#2a2621",
+  "ice": "#bfe3f2",
+  "iceLine": "#ffffff",
+  "lava": "#ff6a00",
+  "track": [
+   58,
+   44,
+   22
+  ],
+  "trackAlpha": 0.18,
+  "scorch": [
+   30,
+   22,
+   12
+  ],
+  "dustColor": "#d8c890",
+  "ambient": "pollen",
+  "night": false,
+  "clouds": 0.17,
+  "sunTint": "rgba(255,214,130,0.08)"
+ }
+}

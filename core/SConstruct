@@ -1,0 +1,8 @@
+# Builds the C++ battle core into game/bin. See docs/SETUP.md for the commands.
+env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=["src/"])
+if env["platform"] == "macos":
+    lib = env.SharedLibrary("../game/bin/libcore.{}.{}.framework/libcore.{}.{}".format(env["platform"], env["target"], env["platform"], env["target"]), source=Glob("src/*.cpp"))
+else:
+    lib = env.SharedLibrary("../game/bin/libcore{}{}".format(env["suffix"], env["SHLIBSUFFIX"]), source=Glob("src/*.cpp"))
+Default(lib)

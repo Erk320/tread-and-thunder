@@ -1,0 +1,80 @@
+# Setup
+
+Checked on Linux with exactly these versions. **Not tried on Windows or macOS yet**, so fix this file if a step differs there.
+
+## 1. Tools
+
+| Tool | Version used | Where |
+|---|---|---|
+| Godot, standard build (not .NET) | 4.8-stable | [release page](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable) |
+| Godot export templates | 4.8-stable | same page, the `.tpz` file, installed through Editor > Manage Export Templates |
+| Python + SCons | Python 3.13, SCons 4.11 | `pip install scons` |
+| C++ compiler | GCC on Linux | Windows: Visual Studio Build Tools, "Desktop development with C++" (or MinGW with `use_mingw=yes`). macOS: `xcode-select --install` |
+| Java | JDK 17 | any OpenJDK 17 |
+| Android SDK | platform 36, build-tools **36.1.0**, NDK **28.2.13676358**, platform-tools | [command line tools](https://developer.android.com/studio#command-line-tools-only) |
+| Node (only to export art again or run the web tests) | 22 | nodejs.org |
+
+Unity's Android module includes its own SDK, NDK and JDK. They may be reused if the versions match; Godot 4.8 refused to export here until build-tools 36.1.0 was installed.
+
+```
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" "ndk;28.2.13676358"
+```
+
+Set `ANDROID_HOME` to the SDK folder. In Godot: Editor Settings > Export > Android, set the SDK path, the Java path and the debug keystore.
+
+## 2. C++ bindings
+
+```
+cd core
+git clone --depth 1 -b godot-4.5-stable https://github.com/godotengine/godot-cpp
+```
+
+There was no 4.8 tag when this was set up. The 4.5 bindings load in Godot 4.8 (tested).
+
+## 3. Build the core
+
+```
+cd core
+scons platform=windows target=template_debug build_profile=build_profile.json          # or platform=linux / platform=macos
+scons platform=android arch=arm64 target=template_debug build_profile=build_profile.json ndk_version=28.2.13676358
+```
+
+Each build takes well under a minute after the first. For a release app, build again with `target=template_release`. If a new Godot class is missing at compile time, add it to `build_profile.json`.
+
+## 4. Check it
+
+```
+# rules against the web version, no engine needed
+cd core && g++ -std=c++17 -O2 -Isrc tests/world_test.cpp -o world_test && ./world_test tests/drive_key.txt
+# Visual Studio: cl /std:c++17 /O2 /EHsc /Isrc tests\world_test.cpp
+
+# the Godot project: first import (about 40 s), then drive on every map and save pictures
+godot --headless --path game --import
+godot --path game -s res://tests/smoke.gd -- <folder for pictures>
+```
+
+## 5. App on the phone
+
+1. On the phone: Settings > About phone > tap Build number seven times, then Settings > System > Developer options > USB debugging.
+2. Make one signing key for the project and keep a backup outside git. If the key changes, Android refuses the update and the old app, with its saves, must be uninstalled first.
+
+```
+keytool -genkeypair -v -keystore tread-debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Tread and Thunder"
+mkdir builds
+godot --headless --path game --export-debug Android ../builds/tread-and-thunder.apk
+adb install -r builds/tread-and-thunder.apk
+adb logcat -s godot
+```
+
+Known good result: arm64 only, target API 36, 16 KB page alignment (`zipalign -c -P 16 4 app.apk`), no permissions requested. Vibration needs the Vibrate permission switched on in the export settings.
+
+## 6. GitHub
+
+The repository is https://github.com/Erk320/tread-and-thunder.git. Sign in on this computer (GitHub Desktop, or `gh auth login`), then:
+
+```
+git init -b main && git add . && git commit -m "Native version: starter, art, data and plan"
+git remote add origin https://github.com/Erk320/tread-and-thunder.git
+git fetch origin          # look at what is there before pushing; never overwrite existing work
+git push -u origin main
+```

@@ -1,0 +1,108 @@
+{
+ "powerups": {
+  "repair": {
+   "name": "Repair kit",
+   "color": "#3ddc84",
+   "dur": 0,
+   "desc": "Restores 55 armor instantly."
+  },
+  "shield": {
+   "name": "Shield",
+   "color": "#4fb3ff",
+   "dur": 15,
+   "desc": "Absorbs 60 damage."
+  },
+  "speed": {
+   "name": "Nitro",
+   "color": "#ffd23a",
+   "dur": 10,
+   "desc": "+40% speed and faster turning."
+  },
+  "triple": {
+   "name": "Triple shot",
+   "color": "#ff9a2e",
+   "dur": 12,
+   "weapon": true,
+   "desc": "Fires a spread of three shells."
+  },
+  "rapid": {
+   "name": "Rapid fire",
+   "color": "#ff5a4e",
+   "dur": 10,
+   "desc": "Doubles your rate of fire."
+  },
+  "homing": {
+   "name": "Homing",
+   "color": "#c77dff",
+   "dur": 11,
+   "weapon": true,
+   "desc": "Missiles that hunt the nearest enemy."
+  },
+  "ricochet": {
+   "name": "Ricochet",
+   "color": "#3ef0d8",
+   "dur": 14,
+   "weapon": true,
+   "desc": "Shells bounce off walls three times."
+  },
+  "damage": {
+   "name": "Overcharge",
+   "color": "#ff4fa3",
+   "dur": 10,
+   "desc": "+75% damage on every shot."
+  },
+  "cloak": {
+   "name": "Cloak",
+   "color": "#c9d3e3",
+   "dur": 9,
+   "desc": "Invisible unless close or firing."
+  },
+  "railgun": {
+   "name": "Railgun",
+   "color": "#7df9ff",
+   "dur": 10,
+   "weapon": true,
+   "desc": "Instant piercing beam."
+  },
+  "airstrike": {
+   "name": "Airstrike",
+   "color": "#ff7a3a",
+   "dur": 0,
+   "gear": true,
+   "desc": "A bombing run on the thickest crowd near you."
+  },
+  "sentry": {
+   "name": "Sentry gun",
+   "color": "#a9bf6a",
+   "dur": 0,
+   "gear": true,
+   "desc": "Drops an automatic turret for 45 seconds."
+  },
+  "emp": {
+   "name": "EMP burst",
+   "color": "#8ad8ff",
+   "dur": 0,
+   "gear": true,
+   "desc": "Stuns every machine nearby for 3.5 seconds."
+  },
+  "mines": {
+   "name": "Mine cluster",
+   "color": "#d8a03a",
+   "dur": 0,
+   "gear": true,
+   "desc": "Scatters six proximity mines around you."
+  }
+ },
+ "weights": {
+  "repair": 17,
+  "shield": 12,
+  "speed": 9,
+  "triple": 10,
+  "rapid": 10,
+  "homing": 9,
+  "ricochet": 8,
+  "damage": 9,
+  "cloak": 6,
+  "railgun": 7
+ }
+}

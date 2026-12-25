@@ -1,0 +1,123 @@
+# Development plan
+
+Setup, then six steps. Every step ends with an app on the phone. Tick the boxes as they are finished.
+
+## Where things stand
+
+| Part | State |
+|---|---|
+| Web version | Finished. FFA and TDM on 4 maps, Survival, Frontline 8v8 / 12v12 with 7 tank roles |
+| Art and data for Godot | Exported: 7 tanks x 6 skins, 10 enemies and 3 helper guns, 32 buildings, 6 themes, 6 maps, icons, effects, all numbers |
+| Godot starter | Runs on Linux: every map draws correctly, any tank drives by touch or keyboard, live light, night map with headlight |
+| App export | Works on Linux: 65 MB, signed, passes Android's packaging checks. **This starter has not been run on a phone yet** (only the earlier speed test has) |
+| C++ core | Map, collision, line of sight, driving. Matches the web version exactly over 12 one-minute drives and 480 sight lines |
+| Phone speed | Measured on the Pixel 8 Pro with 12 lights and smoke: 24 tanks 118 fps (94 at worst), 48 tanks 79 (53), 96 tanks 60 (59) |
+| Combat, bots, modes, HUD, menus, sound in Godot | Not started |
+
+---
+
+## Step 0: Running on this computer
+- [ ] Tools installed (`docs/SETUP.md`), core built for this computer and for Android
+- [ ] `world_test` reports 0 failures, `smoke.gd` reports ok, pictures looked at
+- [ ] Starter app installed on the phone and driven by the owner
+- [ ] Project pushed to the GitHub repository
+
+**Done when** the owner has driven a tank on their phone.
+
+## Step 1: A battle that feels right
+Goal: FFA and TDM on the four existing maps, at least as good to play as the web version.
+
+- [ ] Core: shells, splash, ricochet, homing, rail, mines, crates, barrels, bricks, power-ups, tank-to-tank bumps, damage, respawn (`06_entities.js`, `08_game.js`)
+- [ ] Core: bots. Port `07_ai.js` whole: seeing and hearing, choosing goals, A* paths, dodging, cover, bank shots, 4 difficulties, 4 personalities
+- [ ] Core: random seed per match, event list for drawing and sound
+- [ ] Controls: two thumb sticks with aim help, ability and gear buttons, adjustable size and position, left-handed layout, game controller, vibration
+- [ ] Drawing: bullets, muzzle light, explosions, smoke, tread marks, wrecks, shadows under tanks and props, animated water and lava, trees that fade over tanks, camera shake
+- [ ] HUD: health, ammo and ability timers, minimap, kill feed, damage direction, scores
+- [ ] Menu: mode, map, tank, difficulty, settings, results
+- [ ] Basic sounds for shooting, hits, explosions, engine
+- [ ] Ground and wall pictures switched to compressed textures (Godot unpacks them in memory now: about 160 MB for Frontline)
+
+**Tests:** drive every bridge both ways; 16 bot-only matches (4 maps x 2 modes x 2 difficulties) finish normally with no tank stuck for more than 5 seconds; win rate per difficulty close to the web version; frame time on the phone.
+**Done when** the owner plays FFA and TDM on the phone at 60 fps and says it feels as good as the web version.
+
+## Step 2: Frontline
+Goal: 8v8 and 12v12 on Kestrel Crossing with all seven roles, plus battlefield events.
+
+- [ ] Core: sectors, tickets, squads, orders, reinforcements, artillery, radar (`08c_frontline.js`)
+- [ ] Core: all roles and bot role play (`08d_roles.js`, numbers in `data/tanks.json` and `data/frontline.json`)
+- [ ] Deploy screen, squad orders, big map, scoreboard
+- [ ] Headless match runner in C++: aim for 100+ matches a minute; print win rates and per-role numbers
+- [ ] Balance repeated and compared with the table below
+- [ ] Battlefield events from `docs/DESIGN.md`, starting with the fuel truck
+
+Web version results to match (Veteran bots, 12v12):
+
+| Mixed team against | Matches | Wins |
+|---|---|---|
+| Old three-tank line-up | 34 | 74% |
+| Old three-tank line-up, Elite bots | 28 | 57% |
+| All Scouts | 28 | 93% |
+| All Strikers | 29 | 86% |
+| All Titans | 15 | 93% |
+| All Guardians | 14 | 71% |
+
+Matches last about 6 minutes. These samples are small, so differences under roughly 15 points mean little. The faster C++ runner should use 200 or more matches per row.
+
+**Tests:** port the 30 role checks in `web-version/tests/rules.js`; same side wins 45 to 55% of mirror matches with events on; every sector reachable from both bases in every event state.
+**Done when** the table holds, events are fair in simulation, and 12v12 keeps 60 fps on the phone.
+
+## Step 3: Survival with random events
+Goal: the web Survival on the same map, where each run plays out differently.
+
+- [ ] Core: waves, 7 enemy machines, 3 bosses, sentry gun and drone, shared path map, day and night, landmarks, power cells, caches (`08b_survival.js`)
+- [ ] Modules, combinations, shop, armory, quick slots, evacuation
+- [ ] Event director and event deck
+- [ ] Six run events with their exclusive enemies and rewards (`docs/DESIGN.md`)
+- [ ] New enemy art, made with the same sculpt tools as the rest
+
+**Tests:** 100 simulated runs with a test bot: events never land on a boss wave, never two at once, no unreachable landmark, no enemy stuck; compare average wave reached with and without events (within 1.5 waves).
+**Done when** two runs in a row feel clearly different to the owner.
+
+## Step 4: Sound, music and effects
+- [ ] Engine loops that follow speed, one weapon sound per tank, distance and direction, hit confirmation
+- [ ] Music: menu, battle, boss, victory, with layers that rise with the fight
+- [ ] Weather: rain, lightning, dust, snow, fog, wind in trees
+- [ ] Effects pass: fire that lights its surroundings, water splashes, scorch marks, falling debris
+- [ ] `CREDITS.md` complete, credits screen in the app
+
+**Done when** the game sounds complete on phone speakers and headphones, and still runs at 60 fps in the heaviest scene.
+
+## Step 5: New content
+- [ ] Four existing FFA/TDM maps improved, each with one interactive feature
+- [ ] Three new maps with their own feature
+- [ ] Bots know how to use every interactive object
+- [ ] Campaign of 8 missions
+- [ ] Levels 1 to 30, unlocks, new skins, tank customisation
+- [ ] First-time tutorial
+
+**Tests:** 20 bot matches per map per mode; heat map of deaths to find bad corners; both spawns win 45 to 55%; every campaign mission finished by a test bot or by hand.
+**Done when** the owner has finished the campaign's first act and unlocked something.
+
+## Step 6: Ready for friends
+- [ ] 60 fps check in every mode on the phone, 120 fps mode, 30-minute heat and battery check
+- [ ] Saves survive an app update, a kill from the task list and a phone restart
+- [ ] Pause on call, screen off and app switch
+- [ ] Small screens and tall screens, notch, text size, colour-blind team colours
+- [ ] Release build signed with the project's own key, version number, icon, start screen
+- [ ] Optional: a GitHub workflow that builds the app on every push
+- [ ] Short install guide for friends
+
+**Done when** a friend installs it without help and plays a match.
+
+---
+
+## Order and scope
+Step 1 matters most: all other modes reuse it, so do not start step 2 before the battle feels right. If something has to shrink, cut in this order: third new map, last two campaign missions, last two Survival events. Do not cut tests, touch controls or frame rate.
+
+## Risks
+| Risk | How it is handled |
+|---|---|
+| The rewrite feels worse than the web version | Same numbers, compared step by step with the web version, as `world_test.cpp` already does for driving |
+| Events break paths or trap tanks | Every map change goes through one function; automated reachability test for each state |
+| Phone gets hot or slow | Speed measured on the real phone at the end of every step, not at the end of the project |
+| Installing outside the Play Store gets harder (Android's developer checks are due to widen in 2027) | Installing over USB should keep working; check the current rules in step 6 |

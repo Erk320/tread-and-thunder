@@ -1,0 +1,85 @@
+{
+ "squad_plan": {
+  "8": [
+   [
+    "striker",
+    "guardian",
+    "titan",
+    "scout"
+   ],
+   [
+    "guardian",
+    "sapper",
+    "longbow",
+    "howitzer"
+   ]
+  ],
+  "12": [
+   [
+    "striker",
+    "guardian",
+    "titan",
+    "scout"
+   ],
+   [
+    "striker",
+    "guardian",
+    "sapper",
+    "longbow"
+   ],
+   [
+    "titan",
+    "guardian",
+    "scout",
+    "howitzer"
+   ]
+  ]
+ },
+ "squad_names": [
+  [
+   "Kestrel",
+   "Badger",
+   "Lynx"
+  ],
+  [
+   "Jackal",
+   "Viper",
+   "Condor"
+  ]
+ ],
+ "zone_perks": {
+  "A": "Fuel depot: your side drives 6% faster",
+  "B": "Armory: your side deploys with a shield",
+  "C": "Radar: enemies show on the map every few seconds",
+  "D": "Armory: your side deploys with a shield",
+  "E": "Fuel depot: your side drives 6% faster"
+ },
+ "heal": {
+  "range": 250,
+  "rate": 15,
+  "busy": 0.5
+ },
+ "shield_wave": {
+  "r": 240,
+  "amount": 36,
+  "time": 7
+ },
+ "mark": {
+  "r": 640,
+  "t": 2.5,
+  "dmg": 1.15
+ },
+ "lance": {
+  "charge": 0.55,
+  "dmg": 68
+ },
+ "smoke": {
+  "r": 185,
+  "t": 8
+ },
+ "titan_front_arc": 1.1,
+ "titan_front_damage": 0.55,
+ "titan_side_damage": 0.8,
+ "titan_road_speed": 1.5,
+ "turret_life": 45
+}

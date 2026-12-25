@@ -1,0 +1,353 @@
+{
+ "tanks": {
+  "scout": {
+   "id": "scout",
+   "name": "Scout",
+   "hp": 75,
+   "speed": 232,
+   "accel": 9,
+   "turn": 5.6,
+   "radius": 17,
+   "fireCd": 0.34,
+   "dmg": 13,
+   "bulletSpeed": 860,
+   "bulletR": 3.5,
+   "mass": 0.8,
+   "splash": 0,
+   "ability": "dash",
+   "abilityName": "Nitro dash",
+   "abilityCd": 5,
+   "shake": 0.05,
+   "sound": "shoot_scout",
+   "desc": "Fast and fragile. Dashes out of trouble.",
+   "stats": [
+    2,
+    5,
+    3
+   ]
+  },
+  "striker": {
+   "id": "striker",
+   "name": "Striker",
+   "hp": 100,
+   "speed": 188,
+   "accel": 8,
+   "turn": 4.4,
+   "radius": 20,
+   "fireCd": 0.52,
+   "dmg": 21,
+   "bulletSpeed": 760,
+   "bulletR": 4.5,
+   "mass": 1,
+   "splash": 0,
+   "ability": "barrage",
+   "abilityName": "Barrage",
+   "abilityCd": 8,
+   "shake": 0.08,
+   "sound": "shoot_striker",
+   "desc": "The all-rounder. Unleashes a five-shell fan.",
+   "stats": [
+    3,
+    3.5,
+    3.5
+   ]
+  },
+  "titan": {
+   "id": "titan",
+   "name": "Titan",
+   "hp": 150,
+   "speed": 148,
+   "accel": 6,
+   "turn": 3.2,
+   "radius": 24,
+   "fireCd": 0.85,
+   "dmg": 34,
+   "bulletSpeed": 680,
+   "bulletR": 6,
+   "mass": 1.6,
+   "splash": 46,
+   "ability": "mine",
+   "abilityName": "Mine layer",
+   "abilityCd": 6,
+   "shake": 0.14,
+   "sound": "shoot_titan",
+   "desc": "Heavy armor and splash shells. Drops proximity mines.",
+   "stats": [
+    5,
+    2,
+    5
+   ]
+  },
+  "guardian": {
+   "id": "guardian",
+   "name": "Guardian",
+   "accel": 8,
+   "turn": 4.4,
+   "radius": 20,
+   "bulletR": 4.5,
+   "mass": 1,
+   "splash": 0,
+   "shake": 0.08,
+   "sound": "shoot_striker",
+   "hp": 120,
+   "speed": 192,
+   "fireCd": 0.5,
+   "dmg": 12,
+   "bulletSpeed": 760,
+   "ability": "shieldwave",
+   "abilityName": "Shield wave",
+   "abilityCd": 14,
+   "stats": [
+    3.5,
+    3.5,
+    1.8
+   ],
+   "desc": "Repairs the most damaged ally nearby while you drive and shoot. It cannot repair itself."
+  },
+  "sapper": {
+   "id": "sapper",
+   "name": "Sapper",
+   "accel": 7,
+   "turn": 4,
+   "radius": 21,
+   "bulletR": 5,
+   "mass": 1.2,
+   "splash": 0,
+   "shake": 0.08,
+   "sound": "shoot_striker",
+   "hp": 135,
+   "speed": 180,
+   "fireCd": 0.56,
+   "dmg": 21,
+   "bulletSpeed": 720,
+   "ability": "turret",
+   "abilityName": "Gun turret",
+   "abilityCd": 16,
+   "stats": [
+    3.8,
+    3,
+    3
+   ],
+   "desc": "Builds a gun turret that guards ground after you move on."
+  },
+  "longbow": {
+   "id": "longbow",
+   "name": "Longbow",
+   "accel": 7,
+   "turn": 3.4,
+   "radius": 19,
+   "bulletR": 4,
+   "mass": 1,
+   "splash": 0,
+   "shake": 0.14,
+   "sound": "shoot_titan",
+   "hp": 85,
+   "speed": 165,
+   "fireCd": 1.25,
+   "dmg": 46,
+   "bulletSpeed": 1250,
+   "bulletLife": 1,
+   "reach": 1180,
+   "sight": 1.3,
+   "turretK": 0.4,
+   "recoil": 12,
+   "kick": 40,
+   "flash": 1.3,
+   "ability": "lance",
+   "abilityName": "Lance shot",
+   "abilityCd": 9,
+   "stats": [
+    2,
+    2.6,
+    4.5
+   ],
+   "desc": "Hits hard from far beyond normal range. Slow to turn its gun, so keep enemies at a distance."
+  },
+  "howitzer": {
+   "id": "howitzer",
+   "name": "Howitzer",
+   "accel": 6,
+   "turn": 3.4,
+   "radius": 21,
+   "bulletR": 4.5,
+   "mass": 1.2,
+   "splash": 0,
+   "shake": 0.16,
+   "sound": "shoot_titan",
+   "hp": 90,
+   "speed": 155,
+   "fireCd": 1.9,
+   "dmg": 38,
+   "bulletSpeed": 760,
+   "lob": {
+    "min": 240,
+    "max": 1050,
+    "r": 108
+   },
+   "reach": 1050,
+   "recoil": 13,
+   "kick": 50,
+   "flash": 1.5,
+   "ability": "smoke",
+   "abilityName": "Smoke screen",
+   "abilityCd": 16,
+   "stats": [
+    2.2,
+    2.2,
+    3.4
+   ],
+   "desc": "Lobs shells over walls at any enemy your side can see. Helpless up close."
+  },
+  "turret": {
+   "id": "turret",
+   "name": "Gun turret",
+   "hp": 110,
+   "speed": 0,
+   "accel": 1,
+   "turn": 0,
+   "radius": 16,
+   "fireCd": 0.34,
+   "dmg": 10,
+   "bulletSpeed": 780,
+   "bulletLife": 0.56,
+   "bulletR": 3,
+   "mass": 40,
+   "splash": 0,
+   "ability": "",
+   "abilityName": "",
+   "abilityCd": 99,
+   "shake": 0,
+   "recoil": 4,
+   "kick": 0,
+   "flash": 0.6,
+   "sound": "shoot_scout",
+   "desc": "",
+   "stats": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "order": [
+  "scout",
+  "striker",
+  "titan",
+  "guardian",
+  "sapper",
+  "longbow",
+  "howitzer"
+ ],
+ "roles": {
+  "scout": {
+   "role": "Recon",
+   "trait": "Spotter",
+   "line": "Marks every enemy it can see. Marks show on the map, and other tank types deal 15% more to them. Captures at half speed.",
+   "best": "Strong against Longbow and Howitzer."
+  },
+  "striker": {
+   "role": "Assault",
+   "trait": "Point man",
+   "line": "Captures sectors faster than any other tank and is hardest to outnumber there.",
+   "best": "Strong in close fights over a sector."
+  },
+  "titan": {
+   "role": "Heavy",
+   "trait": "Front armor",
+   "line": "Shells do 45% less to its front and 20% less elsewhere. Drives 50% faster while out of combat.",
+   "best": "Strong against turrets. Weak to Lance shots and flanking."
+  },
+  "guardian": {
+   "role": "Support",
+   "trait": "Repair beam",
+   "line": "Repairs the most damaged ally within reach, half as fast while they are under fire.",
+   "best": "Makes Titans and tight groups much harder to kill. Weak to focused fire."
+  },
+  "sapper": {
+   "role": "Engineer",
+   "trait": "Dug in",
+   "line": "While you are in one of your sectors, enemies take it half as fast.",
+   "best": "The turret stops flankers. Weak to Howitzers."
+  },
+  "longbow": {
+   "role": "Sniper",
+   "trait": "Long gun",
+   "line": "Reaches a third further than other tanks. Lance shots go through tanks and ignore front armor.",
+   "best": "Strong against Titans. Weak to Scouts."
+  },
+  "howitzer": {
+   "role": "Artillery",
+   "trait": "Indirect fire",
+   "line": "Shells fly over walls and slow whatever they hit for a moment.",
+   "best": "Strong against turrets and tight groups. Weak to anything that gets close."
+  }
+ },
+ "role_tips": {
+  "scout": "Every enemy you see is marked for your side",
+  "striker": "You count extra when capturing sectors",
+  "titan": "Keep your front to the enemy",
+  "guardian": "Stay close to allies. Repairs are automatic",
+  "sapper": "Put your turret where they will come from",
+  "longbow": "Keep your distance and lead your shots",
+  "howitzer": "Aim at marked enemies, even behind walls"
+ },
+ "ability_text": {
+  "dash": "A burst of speed.",
+  "barrage": "Five shells in a fan.",
+  "mine": "A mine behind you.",
+  "shieldwave": "Shields every ally around you for 7 seconds.",
+  "turret": "Guards the ground for 45 seconds.",
+  "lance": "Charges, then shoots through everything in line.",
+  "smoke": "Nobody can see through it for 8 seconds."
+ },
+ "skins": [
+  {
+   "id": "standard",
+   "name": "Factory",
+   "level": 1
+  },
+  {
+   "id": "camo",
+   "name": "Camo",
+   "level": 2
+  },
+  {
+   "id": "tiger",
+   "name": "Tiger",
+   "level": 4
+  },
+  {
+   "id": "digital",
+   "name": "Digital",
+   "level": 6
+  },
+  {
+   "id": "carbon",
+   "name": "Carbon",
+   "level": 8
+  },
+  {
+   "id": "gold",
+   "name": "Gold",
+   "level": 12
+  }
+ ],
+ "team_colors": [
+  "#3b7ff0",
+  "#e5463a"
+ ],
+ "ffa_colors": [
+  "#3b7ff0",
+  "#e5463a",
+  "#3fb95a",
+  "#f0c02e",
+  "#9a5ff0",
+  "#f08a2b",
+  "#27c3d2",
+  "#ec5fa6",
+  "#8fcf48",
+  "#e6e6e6",
+  "#a8743f",
+  "#239b8c"
+ ]
+}

@@ -1,0 +1,1664 @@
+{
+ "note": "w,h = size in world units (1 tile = 64). px = picture width in pixels.",
+ "tanks": {
+  "scout": {
+   "geom": {
+    "L": 40,
+    "W": 32,
+    "tw": 8,
+    "tr": 9.5,
+    "bl": 27,
+    "bw": 4.2,
+    "brake": 5.8,
+    "brakeL": 4.5
+   },
+   "barrel_x": 14.5,
+   "hull": {
+    "w": 56,
+    "h": 40,
+    "px": 168
+   },
+   "turret": {
+    "w": 43.25,
+    "h": 43.25,
+    "px": 130
+   },
+   "barrel": {
+    "w": 33,
+    "h": 10.8,
+    "px": 99
+   },
+   "tread": {
+    "w": 44,
+    "h": 11,
+    "px": 132
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 56,
+    "h": 40,
+    "px": 112
+   },
+   "wreck_turret": {
+    "w": 70.25,
+    "h": 43.25,
+    "px": 141
+   }
+  },
+  "striker": {
+   "geom": {
+    "L": 46,
+    "W": 38,
+    "tw": 9,
+    "tr": 12,
+    "bl": 31,
+    "bw": 5.6,
+    "brake": 8.2,
+    "brakeL": 6
+   },
+   "barrel_x": 16.5,
+   "hull": {
+    "w": 62,
+    "h": 46,
+    "px": 186
+   },
+   "turret": {
+    "w": 52,
+    "h": 52,
+    "px": 156
+   },
+   "barrel": {
+    "w": 37,
+    "h": 13.2,
+    "px": 111
+   },
+   "tread": {
+    "w": 50,
+    "h": 12,
+    "px": 150
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 62,
+    "h": 46,
+    "px": 124
+   },
+   "wreck_turret": {
+    "w": 83,
+    "h": 52,
+    "px": 166
+   }
+  },
+  "titan": {
+   "geom": {
+    "L": 54,
+    "W": 46,
+    "tw": 11,
+    "tr": 15,
+    "bl": 34,
+    "bw": 8.2,
+    "brake": 11.6,
+    "brakeL": 7.5
+   },
+   "barrel_x": 18,
+   "hull": {
+    "w": 70,
+    "h": 54,
+    "px": 210
+   },
+   "turret": {
+    "w": 62.5,
+    "h": 62.5,
+    "px": 188
+   },
+   "barrel": {
+    "w": 40,
+    "h": 16.6,
+    "px": 120
+   },
+   "tread": {
+    "w": 58,
+    "h": 14,
+    "px": 174
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 70,
+    "h": 54,
+    "px": 140
+   },
+   "wreck_turret": {
+    "w": 96.5,
+    "h": 62.5,
+    "px": 193
+   }
+  },
+  "guardian": {
+   "geom": {
+    "L": 48,
+    "W": 42,
+    "tw": 9,
+    "tr": 12.5,
+    "bl": 22,
+    "bw": 4.4,
+    "brake": 6.4,
+    "brakeL": 4.5
+   },
+   "barrel_x": 12,
+   "hull": {
+    "w": 64,
+    "h": 50,
+    "px": 192
+   },
+   "turret": {
+    "w": 53.75,
+    "h": 53.75,
+    "px": 162
+   },
+   "barrel": {
+    "w": 28,
+    "h": 11.4,
+    "px": 84
+   },
+   "tread": {
+    "w": 52,
+    "h": 12,
+    "px": 156
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 64,
+    "h": 50,
+    "px": 128
+   },
+   "wreck_turret": {
+    "w": 75.75,
+    "h": 53.75,
+    "px": 152
+   }
+  },
+  "sapper": {
+   "geom": {
+    "L": 46,
+    "W": 42,
+    "tw": 10,
+    "tr": 12,
+    "bl": 21,
+    "bw": 7.6,
+    "brake": 10,
+    "brakeL": 6
+   },
+   "barrel_x": 11.5,
+   "hull": {
+    "w": 62,
+    "h": 50,
+    "px": 186
+   },
+   "turret": {
+    "w": 52,
+    "h": 52,
+    "px": 156
+   },
+   "barrel": {
+    "w": 27,
+    "h": 15,
+    "px": 81
+   },
+   "tread": {
+    "w": 50,
+    "h": 13,
+    "px": 150
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 62,
+    "h": 50,
+    "px": 124
+   },
+   "wreck_turret": {
+    "w": 73,
+    "h": 52,
+    "px": 146
+   }
+  },
+  "longbow": {
+   "geom": {
+    "L": 54,
+    "W": 34,
+    "tw": 8,
+    "tr": 11,
+    "bl": 56,
+    "bw": 4.8,
+    "brake": 8.4,
+    "brakeL": 8
+   },
+   "barrel_x": 29,
+   "hull": {
+    "w": 70,
+    "h": 42,
+    "px": 210
+   },
+   "turret": {
+    "w": 48.5,
+    "h": 48.5,
+    "px": 146
+   },
+   "barrel": {
+    "w": 62,
+    "h": 13.4,
+    "px": 186
+   },
+   "tread": {
+    "w": 58,
+    "h": 11,
+    "px": 174
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 70,
+    "h": 42,
+    "px": 140
+   },
+   "wreck_turret": {
+    "w": 104.5,
+    "h": 48.5,
+    "px": 209
+   }
+  },
+  "howitzer": {
+   "geom": {
+    "L": 52,
+    "W": 42,
+    "tw": 9,
+    "tr": 14,
+    "bl": 25,
+    "bw": 10.5,
+    "brake": 13.5,
+    "brakeL": 6
+   },
+   "barrel_x": 13.5,
+   "hull": {
+    "w": 68,
+    "h": 50,
+    "px": 204
+   },
+   "turret": {
+    "w": 59,
+    "h": 59,
+    "px": 177
+   },
+   "barrel": {
+    "w": 31,
+    "h": 18.5,
+    "px": 93
+   },
+   "tread": {
+    "w": 56,
+    "h": 12,
+    "px": 168
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 68,
+    "h": 50,
+    "px": 136
+   },
+   "wreck_turret": {
+    "w": 84,
+    "h": 59,
+    "px": 168
+   }
+  }
+ },
+ "machines": {
+  "skitter": {
+   "geom": {
+    "L": 26,
+    "W": 28,
+    "tw": 0,
+    "tr": 7,
+    "bl": 0
+   },
+   "recolour": false,
+   "hull": {
+    "w": 60,
+    "h": 46,
+    "px": 180
+   },
+   "wreck_hull": {
+    "w": 60,
+    "h": 46,
+    "px": 120
+   },
+   "wreck_turret": {
+    "w": 42.599999999999994,
+    "h": 42.599999999999994,
+    "px": 86
+   }
+  },
+  "raider": {
+   "geom": {
+    "L": 40,
+    "W": 34,
+    "tw": 8,
+    "tr": 10,
+    "bl": 22,
+    "bw": 3.4,
+    "brake": 5,
+    "brakeL": 4,
+    "guns": [
+     -4,
+     4
+    ]
+   },
+   "recolour": false,
+   "hull": {
+    "w": 74,
+    "h": 52,
+    "px": 222
+   },
+   "turret": {
+    "w": 54,
+    "h": 54,
+    "px": 162
+   },
+   "barrel": {
+    "w": 28,
+    "h": 10,
+    "px": 84
+   },
+   "barrel_x": 12,
+   "tread": {
+    "w": 44,
+    "h": 11,
+    "px": 132
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 74,
+    "h": 52,
+    "px": 148
+   },
+   "wreck_turret": {
+    "w": 54,
+    "h": 54,
+    "px": 108
+   }
+  },
+  "lancer": {
+   "geom": {
+    "L": 38,
+    "W": 34,
+    "tw": 7,
+    "tr": 10,
+    "bl": 40,
+    "bw": 4,
+    "brake": 6.4,
+    "brakeL": 9
+   },
+   "recolour": false,
+   "hull": {
+    "w": 72,
+    "h": 52,
+    "px": 216
+   },
+   "turret": {
+    "w": 54,
+    "h": 54,
+    "px": 162
+   },
+   "barrel": {
+    "w": 46,
+    "h": 11.4,
+    "px": 138
+   },
+   "barrel_x": 21,
+   "tread": {
+    "w": 42,
+    "h": 10,
+    "px": 126
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 72,
+    "h": 52,
+    "px": 144
+   },
+   "wreck_turret": {
+    "w": 54,
+    "h": 54,
+    "px": 108
+   }
+  },
+  "brute": {
+   "geom": {
+    "L": 54,
+    "W": 50,
+    "tw": 13,
+    "tr": 14,
+    "bl": 24,
+    "bw": 10,
+    "brake": 14,
+    "brakeL": 7
+   },
+   "recolour": false,
+   "hull": {
+    "w": 88,
+    "h": 68,
+    "px": 264
+   },
+   "turret": {
+    "w": 69.19999999999999,
+    "h": 69.19999999999999,
+    "px": 208
+   },
+   "barrel": {
+    "w": 30,
+    "h": 19,
+    "px": 90
+   },
+   "barrel_x": 13,
+   "tread": {
+    "w": 58,
+    "h": 16,
+    "px": 174
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 88,
+    "h": 68,
+    "px": 176
+   },
+   "wreck_turret": {
+    "w": 69.19999999999999,
+    "h": 69.19999999999999,
+    "px": 139
+   }
+  },
+  "mortar": {
+   "geom": {
+    "L": 44,
+    "W": 42,
+    "tw": 9,
+    "tr": 13,
+    "bl": 15,
+    "bw": 14,
+    "brake": 17,
+    "brakeL": 5
+   },
+   "recolour": false,
+   "hull": {
+    "w": 78,
+    "h": 60,
+    "px": 234
+   },
+   "turret": {
+    "w": 65.4,
+    "h": 65.4,
+    "px": 197
+   },
+   "barrel": {
+    "w": 21,
+    "h": 22,
+    "px": 63
+   },
+   "barrel_x": 8.5,
+   "tread": {
+    "w": 48,
+    "h": 12,
+    "px": 144
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 78,
+    "h": 60,
+    "px": 156
+   },
+   "wreck_turret": {
+    "w": 65.4,
+    "h": 65.4,
+    "px": 131
+   }
+  },
+  "mender": {
+   "geom": {
+    "L": 38,
+    "W": 34,
+    "tw": 7,
+    "tr": 11,
+    "bl": 0
+   },
+   "recolour": false,
+   "hull": {
+    "w": 72,
+    "h": 52,
+    "px": 216
+   },
+   "turret": {
+    "w": 57.8,
+    "h": 57.8,
+    "px": 174
+   },
+   "tread": {
+    "w": 42,
+    "h": 10,
+    "px": 126
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 72,
+    "h": 52,
+    "px": 144
+   },
+   "wreck_turret": {
+    "w": 57.8,
+    "h": 57.8,
+    "px": 116
+   }
+  },
+  "carrier": {
+   "geom": {
+    "L": 74,
+    "W": 56,
+    "tw": 13,
+    "tr": 13,
+    "bl": 18,
+    "bw": 4,
+    "brake": 6,
+    "brakeL": 4,
+    "guns": [
+     -5,
+     5
+    ]
+   },
+   "recolour": false,
+   "hull": {
+    "w": 108,
+    "h": 74,
+    "px": 324
+   },
+   "turret": {
+    "w": 65.4,
+    "h": 65.4,
+    "px": 197
+   },
+   "barrel": {
+    "w": 24,
+    "h": 11,
+    "px": 72
+   },
+   "barrel_x": 10,
+   "tread": {
+    "w": 78,
+    "h": 16,
+    "px": 234
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 108,
+    "h": 74,
+    "px": 216
+   },
+   "wreck_turret": {
+    "w": 65.4,
+    "h": 65.4,
+    "px": 131
+   }
+  },
+  "jugg": {
+   "geom": {
+    "L": 104,
+    "W": 92,
+    "tw": 23,
+    "tr": 30,
+    "bl": 58,
+    "bw": 17,
+    "brake": 25,
+    "brakeL": 14
+   },
+   "recolour": false,
+   "hull": {
+    "w": 138,
+    "h": 110,
+    "px": 276
+   },
+   "turret": {
+    "w": 130,
+    "h": 130,
+    "px": 260
+   },
+   "barrel": {
+    "w": 64,
+    "h": 30,
+    "px": 192
+   },
+   "barrel_x": 30,
+   "tread": {
+    "w": 108,
+    "h": 26,
+    "px": 324
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 138,
+    "h": 110,
+    "px": 276
+   },
+   "wreck_turret": {
+    "w": 130,
+    "h": 130,
+    "px": 260
+   }
+  },
+  "overseer": {
+   "geom": {
+    "L": 96,
+    "W": 96,
+    "tw": 0,
+    "tr": 27,
+    "bl": 40,
+    "bw": 7,
+    "brake": 11,
+    "brakeL": 7,
+    "guns": [
+     -16,
+     16
+    ]
+   },
+   "recolour": false,
+   "hull": {
+    "w": 130,
+    "h": 114,
+    "px": 260
+   },
+   "turret": {
+    "w": 118.6,
+    "h": 118.6,
+    "px": 238
+   },
+   "barrel": {
+    "w": 46,
+    "h": 16,
+    "px": 138
+   },
+   "barrel_x": 21,
+   "wreck_hull": {
+    "w": 130,
+    "h": 114,
+    "px": 260
+   },
+   "wreck_turret": {
+    "w": 118.6,
+    "h": 118.6,
+    "px": 238
+   }
+  },
+  "goliath": {
+   "geom": {
+    "L": 122,
+    "W": 108,
+    "tw": 27,
+    "tr": 37,
+    "bl": 64,
+    "bw": 13,
+    "brake": 20,
+    "brakeL": 14,
+    "guns": [
+     -17,
+     17
+    ]
+   },
+   "recolour": false,
+   "hull": {
+    "w": 156,
+    "h": 126,
+    "px": 312
+   },
+   "turret": {
+    "w": 156.6,
+    "h": 156.6,
+    "px": 314
+   },
+   "barrel": {
+    "w": 70,
+    "h": 25,
+    "px": 210
+   },
+   "barrel_x": 33,
+   "tread": {
+    "w": 126,
+    "h": 30,
+    "px": 378
+   },
+   "tread_frames": 4,
+   "wreck_hull": {
+    "w": 156,
+    "h": 126,
+    "px": 312
+   },
+   "wreck_turret": {
+    "w": 156.6,
+    "h": 156.6,
+    "px": 314
+   }
+  },
+  "sentry": {
+   "geom": {
+    "L": 40,
+    "W": 40,
+    "tw": 0,
+    "tr": 11,
+    "bl": 26,
+    "bw": 3.6,
+    "brake": 5.6,
+    "brakeL": 4,
+    "guns": [
+     -3.4,
+     3.4
+    ]
+   },
+   "recolour": true,
+   "hull": {
+    "w": 74,
+    "h": 58,
+    "px": 222
+   },
+   "turret": {
+    "w": 57.8,
+    "h": 57.8,
+    "px": 174
+   },
+   "barrel": {
+    "w": 32,
+    "h": 10.6,
+    "px": 96
+   },
+   "barrel_x": 14,
+   "wreck_hull": {
+    "w": 74,
+    "h": 58,
+    "px": 148
+   },
+   "wreck_turret": {
+    "w": 57.8,
+    "h": 57.8,
+    "px": 116
+   }
+  },
+  "drone": {
+   "geom": {
+    "L": 26,
+    "W": 26,
+    "tw": 0,
+    "tr": 5,
+    "bl": 12,
+    "bw": 2.4,
+    "brake": 3.4,
+    "brakeL": 3
+   },
+   "recolour": true,
+   "hull": {
+    "w": 60,
+    "h": 44,
+    "px": 180
+   },
+   "barrel": {
+    "w": 18,
+    "h": 8.4,
+    "px": 54
+   },
+   "barrel_x": 7,
+   "wreck_hull": {
+    "w": 60,
+    "h": 44,
+    "px": 120
+   },
+   "wreck_turret": {
+    "w": 35,
+    "h": 35,
+    "px": 70
+   }
+  },
+  "turret": {
+   "geom": {
+    "L": 40,
+    "W": 40,
+    "tw": 0,
+    "tr": 11,
+    "bl": 25,
+    "bw": 3.6,
+    "brake": 5.6,
+    "brakeL": 4,
+    "guns": [
+     -3.6,
+     3.6
+    ]
+   },
+   "recolour": true,
+   "hull": {
+    "w": 74,
+    "h": 58,
+    "px": 222
+   },
+   "turret": {
+    "w": 57.8,
+    "h": 57.8,
+    "px": 174
+   },
+   "barrel": {
+    "w": 31,
+    "h": 10.6,
+    "px": 93
+   },
+   "barrel_x": 13.5,
+   "wreck_hull": {
+    "w": 74,
+    "h": 58,
+    "px": 148
+   },
+   "wreck_turret": {
+    "w": 57.8,
+    "h": 57.8,
+    "px": 116
+   }
+  }
+ },
+ "structs": {
+  "temple_4x4_0": {
+   "w": 288,
+   "h": 366,
+   "px": 576,
+   "ox": -16,
+   "oy": -94,
+   "shadow": 96,
+   "glow": [
+    {
+     "x": 128,
+     "y": 24,
+     "r": 90,
+     "color": "#4fe0c0"
+    }
+   ]
+  },
+  "temple_4x4_1": {
+   "same_as": "temple_4x4_0"
+  },
+  "temple_4x4_2": {
+   "same_as": "temple_4x4_0"
+  },
+  "depot_3x3_0": {
+   "w": 224,
+   "h": 258,
+   "px": 448,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 60,
+   "glow": [
+    {
+     "x": 38,
+     "y": 196,
+     "r": 120,
+     "color": "#ffd59a"
+    },
+    {
+     "x": 154,
+     "y": 196,
+     "r": 120,
+     "color": "#ffd59a"
+    },
+    {
+     "x": 96,
+     "y": -10,
+     "r": 130,
+     "color": "#ffd59a"
+    }
+   ]
+  },
+  "depot_3x3_1": {
+   "same_as": "depot_3x3_0"
+  },
+  "depot_3x3_2": {
+   "same_as": "depot_3x3_0"
+  },
+  "mast_2x2_0": {
+   "w": 160,
+   "h": 184,
+   "px": 320,
+   "ox": -16,
+   "oy": -40,
+   "shadow": 34
+  },
+  "mast_2x2_1": {
+   "same_as": "mast_2x2_0"
+  },
+  "mast_2x2_2": {
+   "same_as": "mast_2x2_0"
+  },
+  "windmill_2x2_0": {
+   "w": 160,
+   "h": 220,
+   "px": 320,
+   "ox": -16,
+   "oy": -76,
+   "shadow": 84
+  },
+  "windmill_2x2_1": {
+   "same_as": "windmill_2x2_0"
+  },
+  "windmill_2x2_2": {
+   "same_as": "windmill_2x2_0"
+  },
+  "battery_2x2_0": {
+   "w": 160,
+   "h": 174,
+   "px": 320,
+   "ox": -16,
+   "oy": -30,
+   "shadow": 30
+  },
+  "battery_2x2_1": {
+   "same_as": "battery_2x2_0"
+  },
+  "battery_2x2_2": {
+   "same_as": "battery_2x2_0"
+  },
+  "repairbay_3x2_0": {
+   "w": 224,
+   "h": 194,
+   "px": 448,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 48,
+   "glow": [
+    {
+     "x": 96,
+     "y": 118,
+     "r": 130,
+     "color": "#ffd59a"
+    }
+   ]
+  },
+  "repairbay_3x2_1": {
+   "same_as": "repairbay_3x2_0"
+  },
+  "repairbay_3x2_2": {
+   "same_as": "repairbay_3x2_0"
+  },
+  "bomber_5x4_0": {
+   "w": 352,
+   "h": 304,
+   "px": 704,
+   "ox": -16,
+   "oy": -32,
+   "shadow": 36,
+   "mask": [
+    "..#..",
+    "#####",
+    "..#..",
+    "..#.."
+   ]
+  },
+  "bomber_5x4_1": {
+   "same_as": "bomber_5x4_0"
+  },
+  "bomber_5x4_2": {
+   "same_as": "bomber_5x4_0"
+  },
+  "vault_3x2_0": {
+   "w": 224,
+   "h": 190,
+   "px": 448,
+   "ox": -16,
+   "oy": -46,
+   "shadow": 44
+  },
+  "vault_3x2_1": {
+   "same_as": "vault_3x2_0"
+  },
+  "vault_3x2_2": {
+   "same_as": "vault_3x2_0"
+  },
+  "house_3x2_0": {
+   "w": 224,
+   "h": 194,
+   "px": 448,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "house_3x2_1": {
+   "w": 224,
+   "h": 194,
+   "px": 448,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "house_3x2_2": {
+   "w": 224,
+   "h": 194,
+   "px": 448,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "house_2x2_0": {
+   "w": 160,
+   "h": 194,
+   "px": 320,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "house_2x2_1": {
+   "w": 160,
+   "h": 194,
+   "px": 320,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "house_2x2_2": {
+   "w": 160,
+   "h": 194,
+   "px": 320,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "barn_3x3_0": {
+   "w": 224,
+   "h": 268,
+   "px": 448,
+   "ox": -16,
+   "oy": -60,
+   "shadow": 78
+  },
+  "barn_3x3_1": {
+   "same_as": "barn_3x3_0"
+  },
+  "barn_3x3_2": {
+   "same_as": "barn_3x3_0"
+  },
+  "silo_1x1_0": {
+   "w": 96,
+   "h": 142,
+   "px": 192,
+   "ox": -16,
+   "oy": -62,
+   "shadow": 74,
+   "round": true
+  },
+  "silo_1x1_1": {
+   "same_as": "silo_1x1_0"
+  },
+  "silo_1x1_2": {
+   "same_as": "silo_1x1_0"
+  },
+  "traincar_3x1_0": {
+   "w": 224,
+   "h": 122,
+   "px": 448,
+   "ox": -16,
+   "oy": -42,
+   "shadow": 54
+  },
+  "traincar_3x1_1": {
+   "w": 224,
+   "h": 122,
+   "px": 448,
+   "ox": -16,
+   "oy": -42,
+   "shadow": 54
+  },
+  "traincar_3x1_2": {
+   "w": 224,
+   "h": 122,
+   "px": 448,
+   "ox": -16,
+   "oy": -42,
+   "shadow": 54
+  },
+  "bunker_2x2_0": {
+   "w": 160,
+   "h": 182,
+   "px": 320,
+   "ox": -16,
+   "oy": -38,
+   "shadow": 40
+  },
+  "bunker_2x2_1": {
+   "same_as": "bunker_2x2_0"
+  },
+  "bunker_2x2_2": {
+   "same_as": "bunker_2x2_0"
+  },
+  "fueltank_2x2_0": {
+   "w": 160,
+   "h": 192,
+   "px": 320,
+   "ox": -16,
+   "oy": -48,
+   "shadow": 58,
+   "round": true
+  },
+  "fueltank_2x2_1": {
+   "same_as": "fueltank_2x2_0"
+  },
+  "fueltank_2x2_2": {
+   "same_as": "fueltank_2x2_0"
+  },
+  "container_2x1_0": {
+   "w": 160,
+   "h": 126,
+   "px": 320,
+   "ox": -16,
+   "oy": -46,
+   "shadow": 52
+  },
+  "container_2x1_1": {
+   "w": 160,
+   "h": 126,
+   "px": 320,
+   "ox": -16,
+   "oy": -46,
+   "shadow": 52
+  },
+  "container_2x1_2": {
+   "w": 160,
+   "h": 126,
+   "px": 320,
+   "ox": -16,
+   "oy": -46,
+   "shadow": 52
+  },
+  "shack_2x1_0": {
+   "w": 160,
+   "h": 122,
+   "px": 320,
+   "ox": -16,
+   "oy": -42,
+   "shadow": 46
+  },
+  "shack_2x1_1": {
+   "same_as": "shack_2x1_0"
+  },
+  "shack_2x1_2": {
+   "same_as": "shack_2x1_0"
+  },
+  "bunker_3x2_0": {
+   "w": 224,
+   "h": 182,
+   "px": 448,
+   "ox": -16,
+   "oy": -38,
+   "shadow": 40
+  },
+  "bunker_3x2_1": {
+   "same_as": "bunker_3x2_0"
+  },
+  "bunker_3x2_2": {
+   "same_as": "bunker_3x2_0"
+  },
+  "mast_1x1_0": {
+   "w": 96,
+   "h": 120,
+   "px": 192,
+   "ox": -16,
+   "oy": -40,
+   "shadow": 34
+  },
+  "mast_1x1_1": {
+   "same_as": "mast_1x1_0"
+  },
+  "mast_1x1_2": {
+   "same_as": "mast_1x1_0"
+  },
+  "logpile_2x1_0": {
+   "w": 160,
+   "h": 114,
+   "px": 320,
+   "ox": -16,
+   "oy": -34,
+   "shadow": 30
+  },
+  "logpile_2x1_1": {
+   "same_as": "logpile_2x1_0"
+  },
+  "logpile_2x1_2": {
+   "same_as": "logpile_2x1_0"
+  },
+  "house_2x3_0": {
+   "w": 160,
+   "h": 258,
+   "px": 320,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "house_2x3_1": {
+   "w": 160,
+   "h": 258,
+   "px": 320,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "house_2x3_2": {
+   "w": 160,
+   "h": 258,
+   "px": 320,
+   "ox": -16,
+   "oy": -50,
+   "shadow": 62
+  },
+  "church_2x3_0": {
+   "w": 160,
+   "h": 264,
+   "px": 320,
+   "ox": -16,
+   "oy": -56,
+   "shadow": 88
+  },
+  "church_2x3_1": {
+   "same_as": "church_2x3_0"
+  },
+  "church_2x3_2": {
+   "same_as": "church_2x3_0"
+  }
+ },
+ "plants": {
+  "desert/bush_0": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "desert/bush_1": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "desert/bush_2": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "desert/bush_3": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "desert/tree_0": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "desert/tree_1": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "desert/tree_2": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "desert/tree_3": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "desert/crate": {
+   "w": 56,
+   "h": 70,
+   "px": 140
+  },
+  "desert/barrel": {
+   "w": 46,
+   "h": 60,
+   "px": 115
+  },
+  "snow/bush_0": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "snow/bush_1": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "snow/bush_2": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "snow/bush_3": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "snow/tree_0": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "snow/tree_1": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "snow/tree_2": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "snow/tree_3": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "snow/crate": {
+   "w": 56,
+   "h": 70,
+   "px": 140
+  },
+  "snow/barrel": {
+   "w": 46,
+   "h": 60,
+   "px": 115
+  },
+  "foundry/bush_0": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "foundry/bush_1": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "foundry/bush_2": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "foundry/bush_3": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "foundry/tree_0": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "foundry/tree_1": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "foundry/tree_2": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "foundry/tree_3": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "foundry/crate": {
+   "w": 56,
+   "h": 70,
+   "px": 140
+  },
+  "foundry/barrel": {
+   "w": 46,
+   "h": 60,
+   "px": 115
+  },
+  "jungle/bush_0": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "jungle/bush_1": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "jungle/bush_2": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "jungle/bush_3": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "jungle/tree_0": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "jungle/tree_1": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "jungle/tree_2": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "jungle/tree_3": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "jungle/crate": {
+   "w": 56,
+   "h": 70,
+   "px": 140
+  },
+  "jungle/barrel": {
+   "w": 46,
+   "h": 60,
+   "px": 115
+  },
+  "valley/bush_0": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "valley/bush_1": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "valley/bush_2": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "valley/bush_3": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "valley/tree_0": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "valley/tree_1": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "valley/tree_2": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "valley/tree_3": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "valley/crate": {
+   "w": 56,
+   "h": 70,
+   "px": 140
+  },
+  "valley/barrel": {
+   "w": 46,
+   "h": 60,
+   "px": 115
+  },
+  "steppe/bush_0": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "steppe/bush_1": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "steppe/bush_2": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "steppe/bush_3": {
+   "w": 92,
+   "h": 92,
+   "px": 184
+  },
+  "steppe/tree_0": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "steppe/tree_1": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "steppe/tree_2": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "steppe/tree_3": {
+   "w": 116,
+   "h": 116,
+   "px": 232
+  },
+  "steppe/crate": {
+   "w": 56,
+   "h": 70,
+   "px": 140
+  },
+  "steppe/barrel": {
+   "w": 46,
+   "h": 60,
+   "px": 115
+  }
+ },
+ "walls": {
+  "cell_px": [
+   128,
+   176
+  ],
+  "cell_units": [
+   64,
+   88
+  ],
+  "columns": "neighbour mask: 1 N, 2 E, 4 S, 8 W",
+  "rows": "(ty & 3) * 4 + (tx & 3)",
+  "note": "the lowest 24 units are the front face and hang over the tile below"
+ },
+ "ground": {
+  "dunes": {
+   "px_per_unit": 1.5,
+   "piece": 1024,
+   "nx": 4,
+   "ny": 3,
+   "w": 3840,
+   "h": 2496,
+   "waterMask": [
+    640,
+    416
+   ]
+  },
+  "frost": {
+   "px_per_unit": 1.5,
+   "piece": 1024,
+   "nx": 4,
+   "ny": 3,
+   "w": 3840,
+   "h": 2496,
+   "waterMask": [
+    640,
+    416
+   ]
+  },
+  "foundry": {
+   "px_per_unit": 1.5,
+   "piece": 1024,
+   "nx": 4,
+   "ny": 3,
+   "w": 3840,
+   "h": 2496,
+   "lavaMask": [
+    640,
+    416
+   ]
+  },
+  "monsoon": {
+   "px_per_unit": 1.5,
+   "piece": 1024,
+   "nx": 4,
+   "ny": 3,
+   "w": 3840,
+   "h": 2496,
+   "waterMask": [
+    640,
+    416
+   ]
+  },
+  "blackout": {
+   "px_per_unit": 1.5,
+   "piece": 1024,
+   "nx": 6,
+   "ny": 5,
+   "w": 6144,
+   "h": 4416,
+   "waterMask": [
+    1024,
+    736
+   ]
+  },
+  "frontline": {
+   "px_per_unit": 1.5,
+   "piece": 1024,
+   "nx": 8,
+   "ny": 5,
+   "w": 8064,
+   "h": 4992,
+   "waterMask": [
+    1344,
+    832
+   ]
+  }
+ },
+ "mine": {
+  "w": 28,
+  "h": 28,
+  "px": 84
+ }
+}
