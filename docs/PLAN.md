@@ -17,10 +17,10 @@ Setup, then six steps. Every step ends with an app on the phone. Tick the boxes 
 ---
 
 ## Step 0: Running on this computer
-- [ ] Tools installed (`docs/SETUP.md`), core built for this computer and for Android
-- [ ] `world_test` reports 0 failures, `smoke.gd` reports ok, pictures looked at
+- [x] Tools installed (`docs/SETUP.md`), core built for this computer and for Android
+- [x] `world_test` reports 0 failures, `smoke.gd` reports ok, pictures looked at
 - [ ] Starter app installed on the phone and driven by the owner
-- [ ] Project pushed to the GitHub repository
+- [x] Project pushed to the GitHub repository
 
 **Done when** the owner has driven a tank on their phone.
 

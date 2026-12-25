@@ -36,8 +36,10 @@ func run() -> void:
 		for d in [Vector2(80, 40), Vector2(70, -50), Vector2(-20, 90), Vector2(90, 0)]:
 			drag(0, Vector2(200, 380) + d)
 			drag(1, Vector2(900, 380) + d.rotated(0.8))
-			for k in 40:
+			var left := 0.67 # seconds, not frames: a 165 Hz screen draws far more frames than a 60 Hz one
+			while left > 0.0:
 				await process_frame
+				left -= root.get_process_delta_time()
 				furthest = maxf(furthest, from.distance_to(main.tank.position))
 		finger(0, false, Vector2.ZERO)
 		finger(1, false, Vector2.ZERO)

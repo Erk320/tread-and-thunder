@@ -1,6 +1,26 @@
 # Setup
 
-Checked on Linux with exactly these versions. **Not tried on Windows or macOS yet**, so fix this file if a step differs there.
+Checked on Linux and on Windows 11 with exactly these versions. Not tried on macOS.
+
+## 0. The owner's Windows computer (set up on 2026-12-25)
+
+Everything is in `C:\dev\tt-tools`; nothing was added to PATH. Godot runs in self-contained mode there (the `_sc_` file), so its settings and export templates are in `godot\editor_data`.
+
+| Tool | Place |
+|---|---|
+| Godot 4.8 | `C:\dev\tt-tools\godot\Godot_v4.8-stable_win64_console.exe` |
+| Android SDK, NDK 28.2, build-tools 36.1.0, adb | `C:\dev\tt-tools\sdk` |
+| SCons 4.11 | `C:\dev\tt-tools\scons`, used through `PYTHONPATH` |
+| C++ compiler | Visual Studio Build Tools 2019 (found by SCons on its own) |
+| Signing key | `tread-debug.keystore` in the project folder, not in git. **Keep a backup** |
+
+```powershell
+$env:PYTHONPATH='C:\dev\tt-tools\scons'; $env:ANDROID_HOME='C:\dev\tt-tools\sdk'; cd core
+python -m SCons platform=windows target=template_debug build_profile=build_profile.json -j12
+python -m SCons platform=android arch=arm64 target=template_debug build_profile=build_profile.json ndk_version=28.2.13676358 -j12
+```
+
+Found on Windows: Godot refuses to export without `cmdline-tools\latest` in the SDK folder (Unity's copy of version 6.0 is good enough), and Editor Settings needs the SDK, Java and keystore paths. A path with spaces works for both builds.
 
 ## 1. Tools
 
