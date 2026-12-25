@@ -32,10 +32,23 @@ static var front_size := 12 # tanks on each side
 static var tickets := 500
 static var front_kills := 150
 static var events := -1 # which battlefield events Frontline gets, one bit each; -1 = drawn by chance (tests ask for all of them)
+# and for Survival
+static var surv_tank := "striker"
+static var armory := [0, 0, 0, 0, 0, 0, 0, 0, 0] # how often each upgrade was bought, in the order of survival.json
+static var cores := 0
+static var best_wave := 0
+static var runs := 0
+static var evacuations := 0
+static var machines := 0 # destroyed in all runs
+static var bosses := 0
+static var seen := 0 # one bit for each machine that was met
+static var deck := 63 # run events that have not come up yet, one bit each
+static var run_event := -1 # which event comes; -1 = drawn from the deck, -2 = none (for tests)
 static var file := FILE # tests use another file, so they never touch the real one
 
 const SAVED := ["sound", "music", "mute", "vibrate", "aim_help", "left_handed", "stick_size", "stick_up", "stick_in", "effects", "shake", "smooth", "show_fps",
-	"mode", "map", "tank", "skin", "color", "difficulty", "bots", "score_ffa", "score_tdm", "time_limit", "front_tank", "front_rule", "front_size", "tickets", "front_kills"]
+	"mode", "map", "tank", "skin", "color", "difficulty", "bots", "score_ffa", "score_tdm", "time_limit", "front_tank", "front_rule", "front_size", "tickets", "front_kills",
+	"surv_tank", "armory", "cores", "best_wave", "runs", "evacuations", "machines", "bosses", "seen", "deck"]
 
 static func read(key: String) -> Variant:
 	return (load("res://settings.gd") as GDScript).get(key)

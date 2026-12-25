@@ -69,7 +69,7 @@ cd core && g++ -std=c++17 -O2 -Isrc tests/world_test.cpp -o world_test && ./worl
 # Visual Studio: cl /std:c++17 /O2 /EHsc /Isrc tests\world_test.cpp
 
 # battle rules, every bridge both ways, 16 bot matches, same seed = same battle (about 10 s)
-core/tests/build.bat                          # Windows; builds all three programs into core/tests/out
+core/tests/build.bat                          # Windows; builds all programs into core/tests/out; with a name only that one, e.g. build.bat surv_test
 core/tests/out/battle_test.exe game/data
 core/tests/out/sim.exe game/data 100          # balance: bot matches per line, sides swapped every match
 
@@ -84,7 +84,12 @@ core/tests/out/event_test.exe game/data       # battlefield events, everything r
 core/tests/out/front_sim.exe game/data 200 table=1        # balance table; or each=1 (every event on its own), events=none or events=truck,logs, rule=kills, size=8
 godot --windowed --path game -s res://tests/front.gd -- <folder> [zones or kills] [8 or 12] [tank]   # plays a whole match with pretend fingers, about 40 s
 godot --windowed --path game -s res://tests/events.gd -- <folder> [0 to 5]                           # films the events up close
-godot --windowed --disable-vsync --resolution 2244x1008 --path game -s res://tests/speed.gd -- <ffa or front>   # milliseconds per frame
+godot --windowed --disable-vsync --resolution 2244x1008 --path game -s res://tests/speed.gd -- <ffa, front or surv>   # milliseconds per frame
+
+# Survival
+core/tests/out/surv_test.exe game/data [part]  # modules, gear, machines, gates, bridges, the six events; a part: basics modules gear machines gates bridges drawing events repeatable
+core/tests/out/run_sim.exe game/data 100       # whole runs with a bot, without and with events; each=1 (every event on its own), only=0-5 (one event), show=1 (where something is stuck or cut off)
+godot --windowed --path game -s res://tests/run.gd -- <folder> touch           # everything with pretend fingers; also: menus, walk, screens, zoo, gear, flood, event <0-5>, play <seconds> [event] [first wave]
 ```
 
 Made by scripts, run them again after a change:
@@ -94,8 +99,9 @@ python tools/make_effects.py                  # effect sheet, light on water, cl
 python tools/make_sounds.py                   # every sound and both music loops
 python tools/collect_text.py                  # new texts into game/text/strings.csv; --check only looks
 godot --path game -s res://tests/previews.gd  # small map pictures for the menu
-godot --windowed --resolution 1120x504 --path game -s res://tests/map_picture.gd -- frontline   # the big map
-python tools/export_events.py                 # pictures of the battlefield events, made by web-version/tools/events-art.js
+godot --windowed --resolution 1120x504 --path game -s res://tests/map_picture.gd -- frontline   # the big map; also blackout
+python tools/export_events.py                 # pictures of the battlefield events, made by web-version/tools/events-art.js; "run" = those of Survival, made by run-art.js
+python tools/fix_bomber_shadow.py <commit>    # after a new export of the ground: gives the crashed bomber the shadow of a plane instead of a box
 ```
 
 ## 5. App on the phone

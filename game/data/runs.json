@@ -1,0 +1,52 @@
+{
+ "note": "New in the native version: what makes one Survival run different from the next. Distances in tiles where it says so, otherwise in units (64 = 1 tile), times in seconds.",
+ "difficulty": [
+  { "id": "easy", "hp": 0.8, "dmg": 0.62, "scrap": 1.15, "cores": 0.75 },
+  { "id": "normal", "hp": 1, "dmg": 0.9, "scrap": 1, "cores": 1 },
+  { "id": "hard", "hp": 1.18, "dmg": 1.2, "scrap": 1, "cores": 1.3 },
+  { "id": "insane", "hp": 1.4, "dmg": 1.5, "scrap": 0.95, "cores": 1.6 },
+  { "id": "adaptive", "hp": 1, "dmg": 0.95, "scrap": 1, "cores": 1.1 }
+ ],
+ "machines": {
+  "stowaway": { "name": "Stowaway", "hp": 150, "speed": 112, "accel": 7, "turn": 3.6, "radius": 22, "mass": 2.4, "fireCd": 1, "dmg": 26, "bulletSpeed": 430, "bulletR": 9, "bulletLife": 1.5, "recoil": 7, "flash": 0.6, "kick": 4, "contact": 12, "front": 0.12, "scrap": 14, "cost": 8, "sound": "clank", "tip": "Hides behind a hull plate and throws it. Hit it before it picks the plate up again." },
+  "stormcaller": { "name": "Stormcaller", "hp": 120, "speed": 104, "accel": 7, "turn": 3.4, "radius": 21, "mass": 1.6, "fireCd": 1.1, "dmg": 8, "bulletSpeed": 420, "bulletR": 4, "bulletLife": 1.3, "recoil": 4, "flash": 0.7, "kick": 4, "contact": 0, "scrap": 12, "cost": 7, "sound": "arc", "tip": "Speeds up the machines it is linked to. Destroy it and they are all stunned." },
+  "kite": { "name": "Kite", "hp": 32, "speed": 235, "accel": 3.4, "turn": 5, "radius": 17, "mass": 0.5, "fireCd": 1, "dmg": 13, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 0.4, "kick": 0, "contact": 0, "scrap": 4, "cost": 3, "sound": "minedrop", "tip": "Rides the storm and drops bombs. Helpless when the wind stops." },
+  "lurker": { "name": "Lurker", "hp": 70, "speed": 172, "accel": 8, "turn": 6, "radius": 18, "mass": 1, "fireCd": 1, "dmg": 20, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 0.4, "kick": 0, "contact": 20, "scrap": 7, "cost": 4, "sound": "hit", "tip": "Only its eyes show. It cannot move while your headlight is on it." },
+  "burrower": { "name": "Burrower", "hp": 135, "speed": 150, "accel": 6, "turn": 4, "radius": 23, "mass": 2.6, "fireCd": 1, "dmg": 30, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 0.4, "kick": 0, "contact": 0, "scrap": 11, "cost": 6, "sound": "collapse", "tip": "Digs towards you and bursts out. Keep moving, then shoot it while it is stuck." },
+  "railguard": { "name": "Railguard", "hp": 230, "speed": 130, "accel": 5, "turn": 2, "radius": 34, "mass": 40, "fireCd": 0.24, "dmg": 6.5, "bulletSpeed": 540, "bulletR": 3.6, "bulletLife": 1.2, "recoil": 6, "flash": 1, "kick": 0, "contact": 18, "scrap": 18, "cost": 9, "sound": "shoot_titan", "tip": "An armored gun wagon. It can only move along the rails." },
+  "engine": { "name": "Supply train", "hp": 400, "speed": 118, "accel": 3, "turn": 2, "radius": 44, "mass": 400, "fireCd": 1, "dmg": 0, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 1, "kick": 0, "contact": 0, "scrap": 30, "cost": 0, "sound": "hit", "tip": "" },
+  "wagon": { "name": "Wagon", "hp": 9999, "speed": 118, "accel": 3, "turn": 2, "radius": 42, "mass": 400, "fireCd": 1, "dmg": 0, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 1, "kick": 0, "contact": 0, "scrap": 0, "cost": 0, "sound": "hit", "tip": "" }
+ },
+ "director": { "none": 0.2, "one": 0.5, "two": 0.3, "first_wave": 4, "gap": 3, "boss_every": 5 },
+ "events": {
+  "storm": { "name": "Thunderstorm", "waves": [4, 12], "lasts": 3, "warn": 16, "enemy": "stormcaller", "count": 2,
+   "alarm": "Thunderstorm coming. Stay away from tall things.", "go": "Wet ground: braking takes longer, and the low meadows flood.", "over": "The storm moves on. It left something where the lightning struck.", "hint": "Thunder, far away",
+   "rain_time": 8, "grip": 0.55, "dark": 0.13, "flood_time": 45, "flood_slow": 0.3, "bolt_every": [5.5, 9], "bolt_warn": 1.5, "bolt_r": 95, "bolt_dmg": 34,
+   "pools": [[14, 23, 4.6, 1.7], [24.6, 17.2, 2.6, 1.5], [43.4, 29.2, 3.4, 1.7], [52.6, 28.7, 3.2, 1.5], [33.4, 37.2, 2.6, 1.6], [43.2, 39.6, 3.2, 1.7], [26.4, 6.8, 2.2, 1.5], [6.5, 40.6, 3.6, 1.9]] },
+  "crash": { "name": "Plane crash", "waves": [6, 9], "lasts": 2, "warn": 12, "enemy": "stowaway", "count": 2,
+   "alarm": "A burning transport is coming down. Get off the marked line!", "go": "It ploughed a new road. Something moves inside the wreck.", "over": "The fires are out.", "hint": "An engine coughs, high above",
+   "width": 1.25, "slide_time": 1.7, "dmg": 60, "fire_dps": 11, "fire_r": 40, "wreck": 4.2, "wake": 5,
+   "lines": [[56, 9, 150, 13], [23, 16.5, 50, 10], [35, 28, 140, 13]] },
+  "tornado": { "name": "Tornado", "waves": [7, 14], "lasts": 1, "warn": 16, "enemy": "kite", "count": 6,
+   "alarm": "Tornado! Its path is drawn on the ground and on the map.", "go": "It tears out everything on its way. Barns and bunkers too.", "over": "The wind has stopped. The Kites are down.", "hint": "The wind turns",
+   "time": 62, "pull_r": 320, "pull": 620, "core_r": 74, "dps": 15, "tear_r": 100,
+   "paths": [[[2, 21.5], [9, 24.5], [15.5, 23], [21, 27], [25, 33.4], [32, 36.4], [40.5, 34.6], [47, 39], [57, 41]], [[33, 3], [36, 9.5], [44, 9.5], [51.5, 15.5], [47.5, 25.4], [41, 29.6], [33, 32], [24.5, 28.6], [12, 31.6]]],
+   "roofs": [["barn", 14, 24, 15.5, 27.6], ["bunker", 24, 30, 26.6, 32.6], ["bunker", 40, 31, 42.6, 33.4]] },
+  "fog": { "name": "Black fog", "waves": [5, 13], "lasts": 2, "warn": 15, "enemy": "lurker", "count": 5,
+   "alarm": "Black fog rolls in. Stay near the light.", "go": "Drive up to a dark lamp to light it. Lurkers freeze in your headlight.", "over": "The fog lifts. The lamps you lit stay on.", "hint": "A cold mist at the gates",
+   "time": 10, "dark": 0.3, "sight": 0.5, "near": 300, "lamp_r": 105, "light": 0.62 },
+  "sinkhole": { "name": "Sinkhole", "waves": [8, 14], "lasts": 1, "warn": 14, "enemy": "burrower", "count": 4,
+   "alarm": "The ground shakes. Get away from the marked line!", "go": "One gate is buried. An old tunnel has opened in the far corners.", "over": "The ground is quiet again.", "hint": "The lamps tremble",
+   "dmg": 40, "width": 0.62, "quakes": [14, 9, 4], "tunnel": [[9, 2], [60, 42]],
+   "cracks": [{ "gate": 2, "line": [[31.5, 41.4], [33.4, 42.2], [35.2, 41.3], [37.4, 41.8]], "rubble": [31, 44, 5, 1] }, { "gate": 3, "line": [[4.4, 24.4], [3.6, 26.4], [4.6, 28.2], [3.8, 29.6]], "rubble": [1, 22, 1, 5] }, { "gate": 1, "line": [[53.6, 21.4], [54.6, 22.6], [53.7, 23.6]], "rubble": [62, 20, 1, 5] }] },
+  "train": { "name": "Supply train", "waves": [6, 13], "lasts": 1, "warn": 15, "enemy": "railguard", "count": 2,
+   "alarm": "A supply train is coming. Destroy its engine, or pull the points lever.", "go": "Stop it before it reaches the eastern tunnel!", "over": "", "hint": "The rails hum",
+   "row": 16, "from": 4, "to": 62, "space": 128, "hit": 45, "hit_every": 1.2, "lever": [34.6, 14.8], "lever_time": 3.5, "lever_r": 92, "bigger": 0.35, "won": "The train is stopped. Its wagon shop sells at half price, once.", "lost": "It got away. The next wave will be bigger." }
+ },
+ "prototypes": {
+  "rod": { "name": "Lightning rod", "text": "Once per wave: call a lightning strike where you aim", "r": 125, "dmg": 90, "dmg_wave": 9, "delay": 0.55, "reach": 620 },
+  "turbine": { "name": "Turbine", "text": "Your tank ability also sends out a gust that throws machines back", "r": 230, "push": 620, "dmg": 12, "stun": 0.8 },
+  "thermal": { "name": "Thermal sight", "text": "See machines in the dark and behind walls nearby", "r": 700 },
+  "drill": { "name": "Drill shells", "text": "Shells break walls of planks in one hit and ignore armored fronts" }
+ }
+}

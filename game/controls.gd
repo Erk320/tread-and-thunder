@@ -5,7 +5,9 @@ extends Node
 signal pause_pressed
 signal score_pressed
 signal map_pressed
-signal order_pressed(zone: int) # keys 1 to 5
+signal order_pressed(zone: int) # keys 1 to 6
+signal next_pressed # key N
+signal shop_pressed # key B
 signal pad_pressed(way: Vector2i) # the cross of a game controller; (0, 0) = its A button while the sticks are off
 const TAP_TIME := 0.23
 const TAP_MOVE := 16.0
@@ -77,7 +79,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.keycode == KEY_ESCAPE or e.keycode == KEY_P: pause_pressed.emit()
 			elif e.keycode == KEY_TAB: score_pressed.emit()
 			elif e.physical_keycode == KEY_M: map_pressed.emit()
-			elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_5: order_pressed.emit(e.physical_keycode - KEY_1)
+			elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6: order_pressed.emit(e.physical_keycode - KEY_1)
+			elif e.physical_keycode == KEY_N: next_pressed.emit()
+			elif e.physical_keycode == KEY_B: shop_pressed.emit()
 			elif e.physical_keycode in [KEY_SHIFT, KEY_E, KEY_Q]: _ability = true
 	elif e is InputEventJoypadButton and e.pressed:
 		device = PAD

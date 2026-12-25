@@ -29,15 +29,18 @@ func _ready() -> void:
 	add_child(controls)
 	add_child(menu)
 	controls.pause_pressed.connect(pause)
-	controls.score_pressed.connect(func(): hud.show_scores = not hud.show_scores)
-	controls.map_pressed.connect(func(): if hud.front and not hud.front.deploying: hud.front.big = not hud.front.big)
-	controls.order_pressed.connect(func(i): if hud.front: hud.front.order(i))
-	controls.pad_pressed.connect(func(way): if hud.front: hud.front.pad(way))
+	controls.score_pressed.connect(_scores)
+	controls.map_pressed.connect(_map)
+	controls.order_pressed.connect(_number)
+	controls.pad_pressed.connect(_cross)
+	controls.next_pressed.connect(func(): if hud.run: hud.run.next())
+	controls.shop_pressed.connect(func(): if hud.run: hud.run.shop())
 	menu.event_test.connect(func(kind): view.core.set_off(kind); resume())
 	menu.play.connect(play)
 	menu.restart.connect(play)
 	menu.resume.connect(resume)
 	menu.leave.connect(attract)
+	menu.give_up.connect(func(): _end_run(); menu.show_result(view))
 	menu.changed.connect(apply)
 	apply()
 	attract()
@@ -61,16 +64,35 @@ func attract() -> void:
 	Sound.music("menu")
 	menu.show_page("main")
 
+func _scores() -> void:
+	if hud.run: _map()
+	else: hud.show_scores = not hud.show_scores
+
+func _number(i: int) -> void: # a number key: send the squad, or use gear
+	if hud.front and i < 5: hud.front.order(i)
+	elif hud.run: hud.run.key(i)
+
+func _cross(way: Vector2i) -> void:
+	if hud.front: hud.front.pad(way)
+	elif hud.run: hud.run.pad(way)
+
+func _map() -> void:
+	if hud.front and not hud.front.deploying: hud.front.big = not hud.front.big
+	elif hud.run and not hud.run.dialog(): hud.run.big = not hud.run.big
+
 func play() -> void:
+	_end_run()
 	get_tree().paused = false
 	menu.show_page("wait") # loading a map takes a moment on the phone
 	for i in 2: await get_tree().process_frame
 	menu.hide_all()
 	var front := Settings.mode == "front"
-	var problem := view.start({ map = "frontline" if front else Settings.map, mode = Settings.mode, bots = Settings.bots, difficulty = Settings.difficulty, attract = false,
-		tank = Settings.front_tank if front else Settings.tank, skin = Settings.skin, color = Settings.color,
-		score_limit = Settings.front_kills if front else Settings.score_ffa if Settings.mode == "ffa" else Settings.score_tdm, time_limit = 1800 if front else Settings.time_limit,
-		size = Settings.front_size, kills_rule = Settings.front_rule == "kills", tickets = Settings.tickets, events = Settings.events })
+	var surv := Settings.mode == "surv"
+	var problem := view.start({ map = "frontline" if front else "blackout" if surv else Settings.map, mode = Settings.mode, bots = 0 if surv else Settings.bots, difficulty = Settings.difficulty, attract = false,
+		tank = Settings.front_tank if front else Settings.surv_tank if surv else Settings.tank, skin = Settings.skin, color = Settings.color,
+		score_limit = Settings.front_kills if front else Settings.score_ffa if Settings.mode == "ffa" else Settings.score_tdm, time_limit = 1800 if front else 360000 if surv else Settings.time_limit,
+		size = Settings.front_size, kills_rule = Settings.front_rule == "kills", tickets = Settings.tickets, events = Settings.events,
+		armory = PackedInt32Array(Settings.armory), deck = Settings.deck, event = Settings.run_event })
 	if problem: attract(); return
 	Settings.save()
 	playing = true
@@ -85,11 +107,13 @@ func play() -> void:
 func pause() -> void:
 	if not playing or _ended > 0 or get_tree().paused: return
 	if hud.front and hud.front.big: hud.front.big = false; return
+	if hud.run and hud.run.back(): return
 	get_tree().paused = true
 	controls.release()
 	controls.active = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Sound.engine(-1)
+	Sound.quiet()
 	menu.show_page("pause")
 
 func resume() -> void:
@@ -114,7 +138,12 @@ func _process(dt: float) -> void:
 		if _ended == 0:
 			var won := _won()
 			hud.show_scores = false
-			hud.say(tr("Victory") if won > 0 else tr("Draw") if won == 0 else tr("Defeat"), "", Ui.GOLD if won > 0 else Color("ff5a4e") if won < 0 else Color.WHITE, 3.0)
+			if view.run:
+				_bank()
+				var r: Dictionary = view.core.run_result()
+				hud._news.clear()
+				hud.say(tr("Evacuated") if r.evac else tr("Overrun"), tr("Out with %d cores") % r.cores if r.evac else tr("You reached wave %d") % r.wave, Ui.GOLD if r.evac else Color("ff5a4e"), 3.0)
+			else: hud.say(tr("Victory") if won > 0 else tr("Draw") if won == 0 else tr("Defeat"), "", Ui.GOLD if won > 0 else Color("ff5a4e") if won < 0 else Color.WHITE, 3.0)
 			Sound.music("")
 			Sound.play_here("victory" if won > 0 else "defeat")
 		_ended += dt
@@ -126,8 +155,35 @@ func _process(dt: float) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			menu.show_result(view)
 
+# a run that is left early counts like one that was lost: the cores are kept
+func _end_run() -> void:
+	if not playing or not view.run or _ended > 0: return
+	view.core.act(S.LEAVE, 0)
+	_bank()
+	playing = false
+	hud.visible = false
+	Sound.quiet()
+
+func _bank() -> void:
+	var r: Dictionary = view.core.run_result()
+	menu.record = r.wave > Settings.best_wave and Settings.runs > 0
+	Settings.best_wave = maxi(Settings.best_wave, r.wave)
+	Settings.runs += 1
+	Settings.evacuations += int(r.evac)
+	Settings.cores += r.cores
+	Settings.machines += r.kills
+	Settings.bosses += r.bosses
+	Settings.seen |= r.machines
+	# events that came up are put aside until every other one has been seen
+	Settings.deck &= ~int(r.events)
+	var left := 0
+	for i in S.RUN_EVENTS.size(): left += Settings.deck >> i & 1
+	if left < 2: Settings.deck = 63 & ~int(r.events)
+	Settings.save()
+
 # 1 won, 0 draw, -1 lost
 func _won() -> int:
+	if view.run: return 1 if view.core.run_result().evac else -1
 	if view.roster[1] >= 0: return signi(int(view.state[S.SCORE_BLUE]) - int(view.state[S.SCORE_RED]))
 	return 1 if view.core.standings()[0] == view.player else -1
 

@@ -24,7 +24,7 @@ static func icon(name: String) -> Texture2D:
 	return pic("icons/" + name)
 
 static func pic(path: String) -> Texture2D:
-	if not _pics.has(path): _pics[path] = load("res://art/%s.png" % path)
+	if not _pics.has(path): _pics[path] = load("res://art/%s.png" % path) if ResourceLoader.exists("res://art/%s.png" % path) else load("res://art/%s.svg" % path)
 	return _pics[path]
 
 # picture + normal map in one texture, so every light in the scene shapes it
@@ -96,13 +96,19 @@ static func about(id: String) -> Dictionary:
 static func folder(id: String) -> String:
 	return ("tanks/%s/" if info().tanks.has(id) else "machines/%s/") % id
 
-# a machine has no treads and only one look
+# A machine has only one look, and not every machine has treads, a barrel or a turret.
 static func _machine(m: Dictionary, dir: String, colour: Color) -> Node2D:
 	var root := Node2D.new()
 	var turret := Node2D.new()
+	if m.has("tread"): for side in [-1, 1]:
+		var t := sprite(lit(dir + "tread_0"), m.tread)
+		t.name = "TreadL" if side < 0 else "TreadR"
+		t.position.y = side * (m.geom.W - m.geom.tw) / 2.0
+		root.add_child(t)
 	for part in ["hull", "barrel", "turret"]:
+		if not m.has(part): continue
 		var s := sprite(lit(dir + part), m[part])
-		if m.has("recolour"): s.material = team_material(dir + part + "_mask", colour)
+		if m.get("recolour", false): s.material = team_material(dir + part + "_mask", colour)
 		s.name = { hull = "Hull", barrel = "Barrel", turret = "Top" }[part]
 		if part == "hull": root.add_child(s)
 		else: turret.add_child(s)

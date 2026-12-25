@@ -3,7 +3,8 @@ extends Node
 # Plays the sounds made by tools/make_sounds.py. Sounds in the battle come from their place: far away is quiet, left is left.
 const FAR := 1500.0
 const GAP := 0.045 # the same sound twice within this time is one sound
-const LOUD := { shoot_scout = 0.5, shoot_striker = 0.55, shoot_titan = 0.62, explosion = 0.75, explosion_big = 0.9, barrage = 0.6, engine = 0.16, wall = 0.6, hit = 0.65, ricochet = 0.5, crate = 0.7, thunder = 0.8, lob = 0.7, plane = 0.8, siren = 0.5, hiss = 0.8, collapse = 0.95, roll = 0.8, capture = 0.7, lost = 0.6 }
+const LOUD := { shoot_scout = 0.5, shoot_striker = 0.55, shoot_titan = 0.62, explosion = 0.75, explosion_big = 0.9, barrage = 0.6, engine = 0.16, wall = 0.6, hit = 0.65, ricochet = 0.5, crate = 0.7, thunder = 0.8, lob = 0.7, plane = 0.8, siren = 0.5, hiss = 0.8, collapse = 0.95, roll = 0.8, capture = 0.7, lost = 0.6,
+	coin = 0.3, wave = 0.7, clear = 0.7, boss = 0.9, rev = 0.7, emp = 0.8, arc = 0.5, crit = 0.6, bolt = 1.0, quake = 0.9, burst = 0.8, clang = 0.6, throw = 0.5, alarm = 0.5, horn = 0.8, wind = 0.6, train = 0.7 }
 static var me: Sound
 var _here: Array[AudioStreamPlayer] = []
 var _there: Array[AudioStreamPlayer2D] = []
@@ -12,6 +13,7 @@ var _streams := {}
 var _engine := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
 var _song := ""
+var _loops := {} # sounds that go on and on: wind, a train
 
 func _ready() -> void:
 	me = self
@@ -95,6 +97,26 @@ static func engine(speed: float) -> void:
 		e.play()
 	e.volume_linear = LOUD.engine * (0.45 + 0.55 * speed)
 	e.pitch_scale = lerpf(e.pitch_scale, 0.9 + speed * 0.95, 0.12)
+
+# a sound that keeps going; volume 0 = stop
+static func loop(name: String, volume: float) -> void:
+	if not me: return
+	if not me._loops.has(name):
+		if volume <= 0: return
+		var p := AudioStreamPlayer.new()
+		p.bus = "Effects"
+		p.stream = me._stream(name, true)
+		me.add_child(p)
+		me._loops[name] = p
+	var p: AudioStreamPlayer = me._loops[name]
+	if volume <= 0.01:
+		if p.playing: p.stop()
+		return
+	p.volume_linear = lerpf(p.volume_linear, volume * LOUD.get(name, 1.0), 0.1) if p.playing else 0.02
+	if not p.playing: p.play()
+
+static func quiet() -> void: # while the game waits
+	if me: for p in me._loops.values(): (p as AudioStreamPlayer).stop()
 
 static func music(name: String) -> void:
 	if not me or me._song == name: return

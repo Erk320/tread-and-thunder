@@ -20,6 +20,7 @@ var h := 0
 var _covered := {}
 var _walls := {} # tile -> sprite
 var _props: Array = [] # same order as the list in the map file
+var _prop_at: PackedVector2Array = [] # where they stand now: a tornado can move them
 var _trees: Array[Sprite2D] = []
 var _bushes := {}
 var _structs: Array = []
@@ -104,6 +105,7 @@ func build(id: String, picture_only := false) -> void:
 	var leaves := Art.shader("sway")
 	for p in data.props:
 		var at := Vector2(p.tx + 0.5, p.ty + 0.5) * T
+		_prop_at.append(at)
 		if p.type == "tree":
 			var v := int(p.tx * 3 + p.ty * 5)
 			var s := _plant("tree_%d" % (v % 4), at - Vector2(0, 14))
@@ -226,6 +228,20 @@ func prop_alive(i: int, alive: bool) -> void:
 	if alive and s.has_node("Crack"): s.get_node("Crack").free()
 	_shade.queue_redraw()
 
+# a crate or barrel flew somewhere else
+func prop_moved(i: int, to: Vector2) -> void:
+	var s: Sprite2D = _props[i]
+	_prop_at[i] = to
+	s.position = to - Vector2(0, 14 if s in _trees else 5)
+	if s.get_parent() == roofs:
+		roofs.remove_child(s)
+		add_upper(s, int(to.y / T))
+	prop_alive(i, true)
+
+# a wall, fence or rock that is no longer there
+func wall_gone(at: Vector2i) -> void:
+	brick_gone(at)
+
 func _crack(on: Sprite2D, deep: bool, at: Vector2, k: float) -> void:
 	var c: Sprite2D = on.get_node_or_null("Crack")
 	if not c:
@@ -311,7 +327,7 @@ func _draw_shade() -> void:
 	for i in _props.size():
 		if not (_props[i] as Sprite2D).visible: continue
 		var p: Dictionary = data.props[i]
-		var at := Vector2(p.tx + 0.5, p.ty + 0.5) * T
+		var at := _prop_at[i]
 		if p.type == "tree": _shade.draw_texture_rect(blob, Rect2(at + Vector2(-41, -42), Vector2(124, 124)), false)
 		elif p.type == "crate": _shade.draw_colored_polygon([at + Vector2(-22, 22), at + Vector2(-11, 32), at + Vector2(33, 32), at + Vector2(33, -12), at + Vector2(22, -22), at + Vector2(22, 22)], c)
 		else: _shade.draw_texture_rect(blob, Rect2(at + Vector2(-19, -16), Vector2(56, 48)), false)

@@ -5,6 +5,7 @@ signal play
 signal resume
 signal restart
 signal leave # back to the start screen
+signal give_up # stop a Survival run and keep its cores
 signal changed # a setting that something else has to react to
 signal event_test(kind: int) # hidden page: start a battlefield event now, -1 = all
 const MAPS := ["dunes", "frost", "foundry", "monsoon"]
@@ -16,8 +17,10 @@ const GOALS := { ffa = [10, 15, 20, 25, 30], tdm = [20, 30, 40, 50, 75] }
 const TIMES := [180, 300, 420, 600]
 const TICKETS := [250, 500, 800]
 const FRONT_KILLS := [100, 150, 250]
+const HARDNESS := ["Weaker machines, a quarter fewer cores.", "The way it is meant to be.", "Tougher machines, 30% more cores.", "No mercy, 60% more cores.", "Close to Veteran, 10% more cores."]
 const EVENT_NAMES := ["Fuel truck", "Church tower", "Logs", "Silos", "Bridge", "Rain front"]
 var _heading_taps := 0
+var record := false # was the last run the best so far
 var page := ""
 var _back_to := "main"
 var _root := Control.new()
@@ -45,6 +48,8 @@ func show_page(id: String) -> void:
 		"settings": _settings()
 		"pause": _pause()
 		"events": _events()
+		"run_events": _run_events()
+		"armory": _armory()
 		"wait":
 			_shade(0.8)
 			var l := Ui.label(tr("Loading"), 34, Ui.CREAM, Ui.title)
@@ -64,7 +69,8 @@ func back() -> bool:
 		"setup", "help": Settings.save(); show_page("main")
 		"settings": Settings.save(); show_page(_back_to)
 		"pause": resume.emit()
-		"events": show_page("pause")
+		"events", "run_events": show_page("pause")
+		"armory": Settings.save(); show_page("setup")
 		"result": leave.emit()
 		_: return false
 	return true
@@ -103,6 +109,7 @@ func _text(text: String, size := 17, colour := Ui.INK2) -> Label:
 	return l
 
 func summary() -> String:
+	if Settings.mode == "surv": return "%s, %s%s" % [tr("Survival"), tr(LEVEL_NAMES[LEVELS.find(Settings.difficulty)]), ", " + tr("best wave %d") % Settings.best_wave if Settings.best_wave else ""]
 	if Settings.mode == "front": return "%s, %s, %s" % [tr("Frontline"), tr("%d against %d") % [Settings.front_size, Settings.front_size], tr(LEVEL_NAMES[LEVELS.find(Settings.difficulty)])]
 	return "%s, %s, %s, %s" % [tr("Free-for-all") if Settings.mode == "ffa" else tr("Team deathmatch"), tr(Art.json("maps/" + Settings.map).name), tr("%d bots") % Settings.bots if Settings.bots > 1 else tr("1 bot"), tr(LEVEL_NAMES[LEVELS.find(Settings.difficulty)])]
 
@@ -139,8 +146,9 @@ func _setup() -> void:
 	var both := Ui.row([Ui.wide(left, 1.32), Ui.wide(right)], 18)
 	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(both)
-	left.add_child(_choice([["ffa", tr("Free-for-all")], ["tdm", tr("Team deathmatch")], ["front", tr("Frontline")]], "mode", 50))
+	left.add_child(_choice([["ffa", tr("Free-for-all")], ["tdm", tr("Team deathmatch")], ["front", tr("Frontline")], ["surv", tr("Survival")]], "mode", 50, 19))
 	if Settings.mode == "front": _setup_front(left, right); return
+	if Settings.mode == "surv": _setup_surv(left, right); return
 	var maps := Ui.row([], 8)
 	for m in MAPS:
 		var c := _card(tr(Art.json("maps/" + m).name), m == Settings.map, _pick.bind("map", m), 138)
@@ -173,13 +181,21 @@ func _setup() -> void:
 	var d: Dictionary = data.tanks[Settings.tank]
 	right.add_child(Ui.label(tr(d.desc), 17, Ui.INK2, Ui.medium))
 	right.add_child(Ui.label("%s: %s" % [tr(d.abilityName), tr(data.ability_text[d.ability])], 17, Ui.INK))
+	right.add_child(_paints(Settings.mode == "tdm"))
+	if Settings.mode == "tdm": right.add_child(Ui.label(tr("In a team battle you wear blue."), 16, Ui.INK2, Ui.medium))
+	var skins := []
+	for s in data.skins: skins.append([s.id, tr(s.name)])
+	right.add_child(_choice(skins, "skin", 44, 17))
+
+func _paints(off: bool) -> Control:
+	var data: Dictionary = Art.json("tanks")
 	var paints := GridContainer.new()
 	paints.columns = 6
 	for i in data.ffa_colors.size():
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_pressed = i == Settings.color
-		b.disabled = Settings.mode == "tdm"
+		b.disabled = off
 		b.custom_minimum_size = Vector2(0, 40)
 		var c := Color(data.ffa_colors[i])
 		for s in ["normal", "hover"]: b.add_theme_stylebox_override(s, Ui.box(c, 6, c.darkened(0.4), 2))
@@ -187,11 +203,7 @@ func _setup() -> void:
 		b.add_theme_stylebox_override("disabled", Ui.box(Color(c, 0.3), 6))
 		b.pressed.connect(_pick.bind("color", i))
 		paints.add_child(Ui.wide(b))
-	right.add_child(paints)
-	if Settings.mode == "tdm": right.add_child(Ui.label(tr("In a team battle you wear blue."), 16, Ui.INK2, Ui.medium))
-	var skins := []
-	for s in data.skins: skins.append([s.id, tr(s.name)])
-	right.add_child(_choice(skins, "skin", 44, 17))
+	return paints
 
 func _setup_front(left: BoxContainer, right: BoxContainer) -> void:
 	var data: Dictionary = Art.json("tanks")
@@ -228,6 +240,85 @@ func _setup_front(left: BoxContainer, right: BoxContainer) -> void:
 	var skins := []
 	for s in data.skins: skins.append([s.id, tr(s.name)])
 	right.add_child(_choice(skins, "skin", 44, 17))
+
+func _picture(tex: Texture2D, size: Vector2) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = tex
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if size.x > 60 else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = size
+	return pic
+
+func _core(size := 26.0) -> TextureRect:
+	var pic := _picture(Art.icon("poi_core"), Vector2(size, size))
+	pic.modulate = Color("9a4a12")
+	return pic
+
+func _setup_surv(left: BoxContainer, right: BoxContainer) -> void:
+	var data: Dictionary = Art.json("tanks")
+	var map: Dictionary = Art.json("maps/blackout")
+	var about := Ui.wide(Ui.row([Ui.label(tr(map.name), 24, Ui.INK, Ui.title), _text(tr(map.blurb)), _text(tr("Every run something else can happen here, from a thunderstorm to a runaway train."))], 2, true))
+	left.add_child(Ui.row([_picture(load("res://art/previews/blackout.webp"), Vector2(196, 116)), about], 12))
+	left.add_child(_text(tr("Clear waves, fit a module after each one, and switch the landmarks back on. Every fifth wave brings a boss. After a boss you can fly out with a bonus of 50%.")))
+	left.add_child(_stepper(tr("Difficulty"), LEVELS, "difficulty", func(v): return tr(LEVEL_NAMES[LEVELS.find(v)])))
+	left.add_child(_text(tr(HARDNESS[LEVELS.find(Settings.difficulty)])))
+	left.add_child(Ui.row([_core(34), Ui.wide(Ui.row([Ui.label(tr("%d cores") % Settings.cores, 22), _text(tr("Best wave %d, %d runs, %d times flown out") % [Settings.best_wave, Settings.runs, Settings.evacuations] if Settings.runs else tr("Cores buy upgrades that stay."))], -4, true)), Ui.button(tr("Armory"), show_page.bind("armory"), "Primary", Vector2(170, 56))], 12))
+	var tanks := Ui.row([], 8)
+	for t in TANKS:
+		var c := _card(tr(data.tanks[t].name), t == Settings.surv_tank, _pick.bind("surv_tank", t), 128)
+		var n := Art.tank(t, Settings.skin, Color(data.ffa_colors[Settings.color]))
+		n.scale = Vector2.ONE * 1.35
+		var hold := Control.new()
+		hold.resized.connect(func(): n.position = hold.size / 2 - Vector2(6, 0))
+		hold.add_child(n)
+		_inside(c, hold, 27)
+		tanks.add_child(Ui.wide(c))
+	right.add_child(tanks)
+	var d: Dictionary = data.tanks[Settings.surv_tank]
+	right.add_child(_text(tr(d.desc)))
+	right.add_child(_text("%s: %s" % [tr(d.abilityName), tr(data.ability_text[d.ability])], 17, Ui.INK))
+	right.add_child(_paints(false))
+	var skins := []
+	for s in data.skins: skins.append([s.id, tr(s.name)])
+	right.add_child(_choice(skins, "skin", 44, 17))
+
+# upgrades that stay, paid with cores
+func _armory() -> void:
+	_shade(0.45)
+	var purse := Ui.row([_core(30), Ui.label(tr("%d cores") % Settings.cores, 25)], 8)
+	var body := _sheet(tr("Armory"), 1090, 500, purse)
+	body.add_child(_text(tr("These upgrades stay for every Survival run. You earn cores by clearing waves, beating bosses and flying out in time.")))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 26)
+	grid.add_theme_constant_override("v_separation", 7)
+	var list: Dictionary = Art.json("survival").armory
+	for i in list.size():
+		var a: Dictionary = list.values()[i]
+		var have: int = Settings.armory[i]
+		var full: bool = have >= a.max
+		var pips := Ui.row([], 4)
+		for k in int(a.max):
+			var p := ColorRect.new()
+			p.color = Ui.RED if k < have else Color(Ui.INK, 0.22)
+			p.custom_minimum_size = Vector2(22, 7)
+			p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pips.add_child(p)
+		var note: String = tr(a.d) if not a.has("lv") else tr("Start with %s") % tr(a.lv[mini(have, a.lv.size() - 1)])
+		var price := 0 if full else int(a.cost[have])
+		var buy := Ui.button(tr("Full") if full else str(price), _buy.bind(i, price), "Primary" if not full and price <= Settings.cores else "", Vector2(74, 54))
+		buy.disabled = full
+		var head := Ui.row([Ui.label(tr(a.n), 20), pips], 12)
+		grid.add_child(Ui.wide(Ui.row([Ui.wide(Ui.row([head, _text(note)], -1, true)), buy], 10)))
+	body.add_child(grid)
+
+func _buy(i: int, price: int) -> void:
+	if price > Settings.cores: Sound.play_here("denied"); return
+	Settings.cores -= price
+	Settings.armory[i] += 1
+	Settings.save()
+	Sound.play_here("upgrade")
+	show_page.call_deferred("armory")
 
 func _pick(key: String, value: Variant) -> void:
 	Sound.play_here("click", 0.8)
@@ -297,7 +388,9 @@ func _help() -> void:
 			["Quick shot", "Tap the right half to fire once at the nearest enemy you can see."], ["Special", "The round button next to the aim stick. Every tank has its own."],
 			["Hide", "Bots cannot see you in bushes unless they are close or you fire."], ["Scores", "Tap the clock to see everybody's score."],
 			["Frontline", "Stand in a sector to capture it. Tap a sector letter to send your squad there. Tap the small map to see all of it."],
-			["Yellow marks", "In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish."]]:
+			["Yellow marks", "In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish."],
+			["Survival", "Machines leave scrap: drive over it, then buy gear at the depot in the middle. Park beside a landmark to switch it on. Tap a piece of gear to use it."],
+			["Run events", "A siren means something is coming. The place it hits is marked in red, on the ground and on the small map. Get out of there and look what it leaves behind."]]:
 		var a := Ui.label(tr(l[0]), 21)
 		a.custom_minimum_size.x = 150
 		var b := Ui.label(tr(l[1]), 20, Ui.INK2, Ui.medium)
@@ -364,12 +457,13 @@ func _pause() -> void:
 	hidden.flat = true
 	hidden.custom_minimum_size = Vector2(180, 44)
 	hidden.focus_mode = Control.FOCUS_NONE
-	hidden.pressed.connect(func(): _heading_taps += 1; if _heading_taps >= 5 and Settings.mode == "front": show_page("events"))
+	hidden.pressed.connect(func(): _heading_taps += 1; if _heading_taps >= 5 and Settings.mode in ["front", "surv"]: show_page("events" if Settings.mode == "front" else "run_events"))
 	var body := _sheet(tr("Paused"), 400, 360, hidden, false)
 	body.add_child(Ui.button(tr("Continue"), func(): resume.emit(), "Primary", Vector2(0, 62)))
 	body.add_child(Ui.button(tr("Settings"), func(): _back_to = "pause"; show_page("settings")))
 	body.add_child(Ui.button(tr("Start again"), func(): restart.emit()))
-	body.add_child(Ui.button(tr("Leave the battle"), func(): leave.emit()))
+	if Settings.mode == "surv": body.add_child(Ui.button(tr("End the run and keep the cores"), func(): give_up.emit()))
+	else: body.add_child(Ui.button(tr("Leave the battle"), func(): leave.emit()))
 
 func _events() -> void:
 	_shade(0.55)
@@ -382,6 +476,35 @@ func _events() -> void:
 	body.add_child(Ui.button(tr("All of them"), func(): event_test.emit(-1), "Primary"))
 	var all := Settings.events == 63
 	body.add_child(Ui.row([Ui.wide(Ui.label(tr("All six events in the next battle"))), Ui.button(tr("On") if all else tr("Off"), func(): Settings.events = -1 if all else 63; show_page("events"), "Primary" if all else "", Vector2(84, 46))], 10))
+
+func _run_events() -> void:
+	_shade(0.55)
+	var body := _sheet(tr("Test: run events"), 560, 400)
+	body.add_child(_text(tr("Starts an event now. One that is already going on is stopped.")))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	for i in S.RUN_EVENTS.size(): grid.add_child(Ui.wide(Ui.button(tr(Art.json("runs").events[S.RUN_EVENTS[i]].name), func(): event_test.emit(i))))
+	body.add_child(grid)
+
+# Survival: how far it went and what it brought
+func _result_run(res: Dictionary, body: BoxContainer) -> void:
+	var why := tr("Flown out in time.") if res.evac else tr("Destroyed by: %s.") % tr(BattleView.about(S.MACHINES[res.killer]).name) if res.killer >= 0 else tr("The run is over.")
+	body.add_child(_text(why + ("  " + tr("That is your best wave so far!") if record else ""), 20, Ui.INK))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	for f in [[tr("Wave"), str(res.wave)], [tr("Waves cleared"), str(res.cleared)], [tr("Machines destroyed"), str(res.kills)], [tr("Bosses beaten"), str(res.bosses)], [tr("Landmarks"), tr("%d of 6") % res.found],
+			[tr("Scrap collected"), str(res.scrap)], [tr("Time"), Hud.clock(res.time)], [tr("Best wave"), str(Settings.best_wave)]]:
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", Ui.box(Color("cfbe90"), 7, Color.TRANSPARENT, 0, Vector2(14, 7)))
+		p.add_child(Ui.row([Ui.label(f[0], 17, Ui.INK2, Ui.medium), Ui.label(f[1], 29)], -3, true))
+		grid.add_child(Ui.wide(p))
+	body.add_child(grid)
+	var names := []
+	for i in S.RUN_EVENTS.size(): if int(res.events) >> i & 1: names.append(tr(Art.json("runs").events[S.RUN_EVENTS[i]].name))
+	body.add_child(_text(tr("What happened in the valley: %s") % (", ".join(names) if names else tr("nothing unusual")), 18))
+	body.add_child(Ui.row([_core(40), Ui.wide(Ui.row([Ui.label(tr("+%d cores") % res.cores, 28), _text(tr("%d in the bank") % Settings.cores, 18)], -4, true)), Ui.button(tr("Open the armory"), func(): leave.emit(); show_page("armory"), "", Vector2(200, 56))], 12))
 
 # Frontline: both sides next to each other, and what the player did
 func _result_front(view: BattleView, res: PackedFloat32Array, body: BoxContainer) -> void:
@@ -427,6 +550,12 @@ func show_result(view: BattleView) -> void:
 	hide_all()
 	page = "result"
 	_shade(0.5)
+	if view.run:
+		var run: Dictionary = view.core.run_result()
+		var below := Ui.row([Ui.button(tr("Main menu"), func(): leave.emit(), "", Vector2(130, 50)), Ui.button(tr("Play again"), func(): restart.emit(), "Primary", Vector2(170, 50))])
+		_result_run(run, _sheet(tr("Evacuated") if run.evac else tr("Overrun") if run.killer >= 0 else tr("Run ended"), 1000, 440, below, false))
+		if Input.get_connected_joypads(): _focus.call_deferred()
+		return
 	var order: PackedInt32Array = view.core.standings()
 	var res: PackedFloat32Array = view.core.results()
 	var me := view.player

@@ -13,7 +13,8 @@ Setup, then six steps. Every step ends with an app on the phone. Tick the boxes 
 | C++ core | Map, collision, line of sight, driving. Matches the web version exactly over 12 one-minute drives and 480 sight lines |
 | Phone speed | Measured on the Pixel 8 Pro with 12 lights and smoke: 24 tanks 118 fps (94 at worst), 48 tanks 79 (53), 96 tanks 60 (59) |
 | FFA and TDM in Godot (step 1) | Finished, played by the owner on the phone at a solid 60 fps |
-| Frontline in Godot (step 2) | Built and tested on the computer, version 0.3.0. Waiting for the owner to play it on the phone |
+| Frontline in Godot (step 2) | Finished, played by the owner on the phone: 12 against 12 at a solid 60 fps |
+| Survival in Godot (step 3) | Built and tested on the computer (version 0.4.0). Not yet played on the phone |
 
 ---
 
@@ -66,7 +67,7 @@ Goal: 8v8 and 12v12 on Kestrel Crossing with all seven roles, plus battlefield e
 - [x] Headless match runner in C++ (`core/tests/front_sim.cpp`): about 900 matches a minute; prints win rates and per-role numbers
 - [x] Balance repeated and compared with the table below
 - [x] Battlefield events from `docs/DESIGN.md`: fuel truck, church tower, logs, silos, third bridge, rain front
-- [ ] Played by the owner on the phone: 12v12 at 60 fps (Settings > Show pictures per second)
+- [x] Played by the owner on the phone (version 0.3.0, 2026-12-25): "tested in a 12 vs 12 60 fps rock solid"
 
 Web version results to match (Veteran bots, 12v12):
 
@@ -95,7 +96,7 @@ Fairness of the events, 12v12 with sectors, 400 matches per line: blue wins 51% 
 
 Checks: 49 rule checks for Frontline and its roles, 29 for events (every spawn, sector and item spot reachable in every state of the map). `game/tests/front.gd` plays whole matches with pretend fingers; done with all seven tanks.
 
-A frame of 12v12 takes about twice as long as one of FFA (2.2 against 1.1 ms on the computer). Not yet measured on the phone.
+A frame of 12v12 takes about twice as long as one of FFA (2.2 against 1.1 ms on the computer). On the phone it holds 60 fps (the owner, 2026-12-25).
 
 **Changed from the web version and from the design:** all events warn at least 5 seconds (the truck 3, as planned); a yellow arrow marks what can be set off; the bots walk around new rubble and use new gaps; the big map is a real picture of the battlefield; events can be started by hand on a hidden page (pause a Frontline battle, tap five times on the right half of the heading "Paused").
 
@@ -107,13 +108,32 @@ Matches last about 6 minutes. These samples are small, so differences under roug
 ## Step 3: Survival with random events
 Goal: the web Survival on the same map, where each run plays out differently.
 
-- [ ] Core: waves, 7 enemy machines, 3 bosses, sentry gun and drone, shared path map, day and night, landmarks, power cells, caches (`08b_survival.js`)
-- [ ] Modules, combinations, shop, armory, quick slots, evacuation
-- [ ] Event director and event deck
-- [ ] Six run events with their exclusive enemies and rewards (`docs/DESIGN.md`)
-- [ ] New enemy art, made with the same sculpt tools as the rest
+- [x] Core: waves, 7 enemy machines, 3 bosses, sentry gun and drone, shared path map, day and night, landmarks, power cells, caches (`08b_survival.js`)
+- [x] Modules, combinations, shop, armory, quick slots, evacuation
+- [x] Event director and event deck
+- [x] Six run events with their exclusive enemies and rewards (`docs/DESIGN.md`)
+- [x] New enemy art, made with the same sculpt tools as the rest
+- [ ] Played by the owner on the phone (version 0.4.0): two runs in a row feel clearly different, still 60 fps
 
 **Tests:** 100 simulated runs with a test bot: events never land on a boss wave, never two at once, no unreachable landmark, no enemy stuck; compare average wave reached with and without events (within 1.5 waves).
+**Results on the computer (2026-12-25)**, Veteran, a bot in the player's tank, 100 runs per line (sinkhole 300), runs stop at wave 30 or 40 minutes:
+
+| Run | Average wave reached |
+|---|---|
+| No events | 15.3 |
+| Drawn by chance, as in the game | 16.2 |
+| Only thunderstorm / plane crash / tornado | 16.1 / 15.3 / 15.7 |
+| Only black fog / supply train | 15.5 / 15.2 |
+| Only sinkhole | 16.8 (16.0, 17.8 and 16.7 in three rows of 100) |
+
+In all of these runs: events on a boss wave 0, two at once 0, places that cannot be reached 0, machines stuck 0. The average moves by about 1 wave from one row of 100 to the next, so smaller differences mean nothing. The sinkhole helps the bot a little: one gate less to watch.
+
+The runs found three faults, all repaired: a crate could grow back on top of a supply drop, a supply drop could land on a dry spot in the river, and a machine could push against a wall for a gun behind it.
+
+Checks: 173 rule checks (every bridge both ways, every landmark and gate in every state of the map, same seed = same run). `game/tests/run.gd` plays by touch, films each event and looks at every machine. A frame of a late wave in a thunderstorm costs less than one of 12v12 Frontline on the computer (3.9 against 5.0 ms for rules and script).
+
+**Changed from the web version and from the design:** see "As built (step 3)" in `docs/DESIGN.md`.
+
 **Done when** two runs in a row feel clearly different to the owner.
 
 ## Step 4: Sound, music and effects

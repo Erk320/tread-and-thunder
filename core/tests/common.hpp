@@ -1,6 +1,7 @@
 // Shared by the tests and the match runner: reads the game's own number and map files.
 #pragma once
 #include "frontline.hpp"
+#include "survival.hpp"
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -21,6 +22,7 @@ struct Files {
 		std::string err = data.load(slurp(dir + "/tanks.json"), slurp(dir + "/items.json"), slurp(dir + "/bots.json"), slurp(dir + "/art.json"));
 		if (err.empty()) err = data.load_front(slurp(dir + "/frontline.json"));
 		if (err.empty()) err = data.load_events(slurp(dir + "/events.json"));
+		if (err.empty()) err = data.load_survival(slurp(dir + "/survival.json"), slurp(dir + "/runs.json"), slurp(dir + "/items.json"), slurp(dir + "/art.json"));
 		if (!err.empty()) std::printf("cannot read %s: %s\n", dir.c_str(), err.c_str());
 		return err.empty();
 	}

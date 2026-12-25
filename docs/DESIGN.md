@@ -46,6 +46,15 @@ The Everspace article was read directly. The others come from search summaries, 
 
 **Build order:** thunderstorm (weather system), plane crash, tornado, then fog, train, sinkhole.
 
+**As built (step 3):** all six, numbers in `game/data/runs.json`. What is different from the table above, and why:
+- **Turbine:** the gust comes with the special ability of any tank, not only with a dash. Otherwise two of the three tanks could do nothing with it.
+- **Drill shells** also ignore armoured fronts. Walls alone were too little for a reward: there are few of them near a fight.
+- **Railguards** withdraw after 20 seconds if nobody comes near, so a wave never waits for them.
+- **The railway** is always on the map, with a lever that switches the points. Only the train is the event. So you can learn the way to the lever before you need it.
+- **Bosses** find their way on a path map of their own, for wide machines. They are almost two tiles wide, and the shared map leads through gaps of one tile.
+- **Leaving a run** from the pause screen keeps the cores. The web version gave nothing, which punished stopping for real life.
+- The events can be started by hand on a hidden page: pause a Survival run, tap five times on the right half of the heading "Paused".
+
 ---
 
 ## Frontline: battlefield events

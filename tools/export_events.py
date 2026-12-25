@@ -1,12 +1,18 @@
-"""Makes the pictures of the battlefield events with the web version's drawing kit.
-Run from the project folder:  python tools/export_events.py   then open http://127.0.0.1:8765/ in a browser and wait until the title says "done".
-Only listens on this computer, and only writes to game/art/events, the ground pictures of the Frontline map and the "events" part of game/data/art.json."""
+"""Makes the pictures of the events with the web version's drawing kit.
+Run from the project folder, then open http://127.0.0.1:8765/ in a browser and wait until the title says "done".
+  python tools/export_events.py       the Frontline events: game/art/events, that map's ground and the "events" part of game/data/art.json
+  python tools/export_events.py run   the Survival runs: game/art/run, the eight new machines and the "run" part of art.json   (add ?only=kite,lever to the address for a few)
+Only listens on this computer, and only writes to those places."""
 import http.server
 import json
 import re
+import os
+import sys
 
+RUN = "run" in sys.argv
 GAME = "game/"
-ALLOWED = re.compile(r"art/(events/[a-z0-9_]+\.png|ground/frontline_\d_\d\.webp)")
+NEW = "stowaway|stormcaller|kite|lurker|burrower|railguard|engine|wagon"
+ALLOWED = re.compile(rf"art/(run/[a-z0-9_]+\.png|machines/({NEW})/[a-z0-9_]+\.png)" if RUN else r"art/(events/[a-z0-9_]+\.png|ground/frontline_\d_\d\.webp)")
 
 
 def page():
@@ -22,7 +28,7 @@ def page():
     # buildings in world.bare throw no shadow
     patch("  const steps = Math.ceil(maxH / Q), sm =", "  for (const s of w.bare || []) for (let y = s.ty * CT; y < (s.ty + s.h) * CT; y++) for (let x = s.tx * CT; x < (s.tx + s.w) * CT; x++) HF[y * GW + x] = 0;\n  const steps = Math.ceil(maxH / Q), sm =")
     patch("const ao = clamp(1 - dWall[i] * Q / 26, 0, 1);", "const ao = (w.bare || []).some((s) => x > s.tx * CT - 8 && x < (s.tx + s.w) * CT + 8 && y > s.ty * CT - 8 && y < (s.ty + s.h) * CT + 8) ? 0 : clamp(1 - dWall[i] * Q / 26, 0, 1);")
-    return s.replace("</body>", "<script>addEventListener('load', () => setTimeout(async () => { __TT.App.frame = () => {}; __TT.inside(await (await fetch('/events-art.js')).text()); }, 900));</script></body>")
+    return s.replace("</body>", "<script>addEventListener('load', () => setTimeout(async () => { __TT.App.frame = () => {}; __TT.inside(await (await fetch('/events-art.js' + location.search)).text()); }, 900));</script></body>")
 
 
 class Server(http.server.BaseHTTPRequestHandler):
@@ -34,10 +40,10 @@ class Server(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/":
+        if self.path.split("?")[0] == "/":
             self.reply(200, page().encode(), "text/html; charset=utf-8")
-        elif self.path == "/events-art.js":
-            self.reply(200, open("web-version/tools/events-art.js", "rb").read(), "text/javascript; charset=utf-8")
+        elif self.path.split("?")[0] == "/events-art.js":
+            self.reply(200, open("web-version/tools/run-art.js" if RUN else "web-version/tools/events-art.js", "rb").read(), "text/javascript; charset=utf-8")
         elif re.fullmatch(r"/ground/frontline_\d_\d\.webp", self.path):
             self.reply(200, open(GAME + "art" + self.path, "rb").read(), "image/webp")
         else:
@@ -48,12 +54,19 @@ class Server(http.server.BaseHTTPRequestHandler):
         if self.path == "/meta":
             f = GAME + "data/art.json"
             j = json.load(open(f, encoding="utf8"))
-            j["events"] = json.loads(body)
+            new = json.loads(body)
+            if RUN:  # pictures that were not made this time keep their old line
+                j.setdefault("run", {})["note"] = "pictures of the Survival runs, made by tools/export_events.py run"
+                j["run"].update(new["run"])
+                j["machines"].update(new["machines"])
+            else:
+                j["events"] = new
             json.dump(j, open(f, "w", encoding="utf8", newline="\n"), indent=1, ensure_ascii=False)
             return self.reply(200)
         name = self.path[len("/save/"):]
         if not self.path.startswith("/save/") or not ALLOWED.fullmatch(name):
             return self.reply(403)
+        os.makedirs(os.path.dirname(GAME + name), exist_ok=True)
         open(GAME + name, "wb").write(body)
         self.reply(200)
 

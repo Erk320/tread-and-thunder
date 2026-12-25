@@ -7,7 +7,7 @@ func _initialize() -> void:
 func run() -> void:
 	DirAccess.make_dir_recursive_absolute("res://art/previews")
 	await process_frame
-	for id in ["dunes", "frost", "foundry", "monsoon", "blackout", "frontline"]:
+	for id in OS.get_cmdline_user_args() if OS.get_cmdline_user_args() else PackedStringArray(["dunes", "frost", "foundry", "monsoon", "blackout", "frontline"]):
 		var v := SubViewport.new()
 		v.disable_3d = true
 		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS

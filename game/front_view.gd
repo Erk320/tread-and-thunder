@@ -68,7 +68,7 @@ func update(dt: float) -> void:
 # ---------- supply drops ----------
 func _supplies(st: PackedFloat32Array) -> void:
 	var n := int(view.front(S.F_DROPS))
-	while _drops.size() < n: _drops.append(_chute())
+	while _drops.size() < n: _drops.append(chute()); map.sky.add_child(_drops[-1])
 	for i in _drops.size():
 		var c := _drops[i]
 		c.visible = i < n
@@ -80,27 +80,31 @@ func _supplies(st: PackedFloat32Array) -> void:
 		(c.get_node("Up") as Node2D).scale = Vector2.ONE * (1 + fall * 0.2)
 		(c.get_node("Shade") as Node2D).position = Vector2(fall * 20, 3 + fall * 16)
 	n = int(view.front(S.F_PLANES))
-	while _planes.size() < n:
+	fly_planes(map, _planes, st, view.at_planes, n)
+
+# transport planes: x, y, angle
+static func fly_planes(on: MapView, planes: Array[Dictionary], st: PackedFloat32Array, from: int, n: int) -> void:
+	while planes.size() < n:
 		var size: Dictionary = Art.info().events.plane
 		var p := { shade = Art.shadow("events/plane", size), node = Art.sprite(Art.lit("events/plane"), size) }
 		p.shade.scale *= 1.5
 		p.node.scale *= 1.5
 		p.shade.modulate.a = 0.7
-		map.sky.add_child(p.shade)
-		map.sky.add_child(p.node)
-		_planes.append(p)
-	for i in _planes.size():
-		var p := _planes[i]
+		on.sky.add_child(p.shade)
+		on.sky.add_child(p.node)
+		planes.append(p)
+	for i in planes.size():
+		var p := planes[i]
 		p.node.visible = i < n
 		p.shade.visible = i < n
 		if i >= n: continue
-		var o := view.at_planes + i * S.PER_PLANE
+		var o := from + i * S.PER_PLANE
 		p.node.position = Vector2(st[o], st[o + 1])
 		p.node.rotation = st[o + 2]
 		p.shade.position = p.node.position + Vector2(120, 130)
 		p.shade.rotation = st[o + 2]
 
-func _chute() -> Node2D:
+static func chute() -> Node2D:
 	var c := Node2D.new()
 	var shade := Sprite2D.new()
 	shade.texture = MapView.blob_picture()
@@ -121,8 +125,8 @@ func _chute() -> Node2D:
 			if i == 0: p.append(Vector2(0, -92))
 			if i == 5: p.append(Vector2(0, -92))
 			cloth.draw_colored_polygon(p, Color("efe6cf") if i % 2 else Color("c4472e")))
+	cloth.name = "Cloth"
 	up.add_child(cloth)
-	map.sky.add_child(c)
 	return c
 
 # ---------- battlefield events ----------

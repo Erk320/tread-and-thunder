@@ -20,7 +20,7 @@ for f in sorted(glob.glob("game/*.gd")):
     for m in re.finditer(r'\btr\("((?:[^"\\]|\\.)*)"', s):
         add(m[1])
     if f.endswith(("menu.gd", "hud.gd")):  # lists whose entries go through tr() later
-        for m in re.finditer(r"^const (?:MULTI|STREAK|LEVEL_NAMES|LEVEL_TEXT|AWARDS|ALARMS|USES|GO_LINES|FREE_LINES|EVENT_NAMES)\b.*$|^\s+for l in \[\[[\s\S]*?\]\]:", s, re.M):
+        for m in re.finditer(r"^const (?:MULTI|STREAK|LEVEL_NAMES|LEVEL_TEXT|AWARDS|ALARMS|USES|GO_LINES|FREE_LINES|EVENT_NAMES|FOUND|AWAKE|WORKING|GATES|SPECIAL|HARDNESS)\b.*$|^\s+for l in \[\[[\s\S]*?\]\]:", s, re.M):
             for t in re.findall(r'"((?:[^"\\]|\\.)*)"', m[0]):
                 add(t)
         for t in re.findall(r'"(%d(?:th|st|nd|rd))"', s):
@@ -48,6 +48,24 @@ for f in sorted(glob.glob("game/data/maps/*.json")):
     add(m["name"]); add(m["blurb"])
     for z in m.get("zones", []):
         add(z["n"])
+    for p in m.get("pois", []):
+        add(p["name"])
+surv, runs = data("survival"), data("runs")
+for t in [*surv["machines"].values(), *runs["machines"].values()]:
+    add(t["name"]); add(t.get("tip"))
+for t in [*surv["waves"], *surv["late_wave_themes"], *surv["rarity"].values()]:
+    add(t["n"])
+for t in surv["modules"].values():
+    add(t["name"])
+    for v in t["text"]:
+        add(v)
+for t in [*surv["synergies"], *surv["armory"].values()]:
+    add(t["n"]); add(t["d"])
+    for v in t.get("lv", []):
+        add(v)
+for t in [*runs["events"].values(), *runs["prototypes"].values()]:
+    for k in ("name", "alarm", "go", "over", "hint", "won", "lost", "text"):
+        add(t.get(k))
 
 old, head = {}, ["keys", "en"]
 try:

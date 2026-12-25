@@ -37,7 +37,8 @@ struct Tank {
 	int tele_lock = -1;
 	// set by the battle rules before each step; the defaults are a tank with nothing special going on
 	bool frozen = false;
-	double speed_k = 1, turn_k = 1, dash_t = 0, dash_dir = 0, dash_speed = 0;
+	double speed_k = 1, turn_k = 1, dash_t = 0, dash_dir = 0, dash_speed = 0, grip = 1; // grip under 1 = wet ground
+	bool flying = false;                                             // over walls and water
 	// filled in by drive(), so the rules can tell the outside world
 	bool boosted = false, teleported = false;
 	int last_tile = -1;
@@ -272,7 +273,7 @@ public:
 		t.ang_vel = ang_diff(before, t.angle) / std::max(dt, 1e-4);
 
 		const double top = t.cls.speed * t.speed_k * (under == LAVA ? 0.85 : 1);
-		double accel = ice ? 1.15 : t.cls.accel, tvx = std::cos(t.angle) * top * throttle, tvy = std::sin(t.angle) * top * throttle;
+		double accel = ice ? 1.15 : t.cls.accel * t.grip, tvx = std::cos(t.angle) * top * throttle, tvy = std::sin(t.angle) * top * throttle;
 		if (t.slide_t > 0) { t.slide_t -= dt; accel = std::min(accel, 1.4); }
 		if (t.dash_t > 0) {
 			t.dash_t -= dt;
@@ -290,7 +291,8 @@ public:
 			t.boosted = ti != t.last_tile;
 		}
 		t.x += t.vx * dt; t.y += t.vy * dt;
-		collide(t, t.cls.radius);
+		if (!t.flying) collide(t, t.cls.radius);
+		else { t.x = clampd(t.x, 40, w * TILE - 40); t.y = clampd(t.y, 40, h * TILE - 40); }
 
 		const int now = index_at(t.x, t.y);
 		if (tiles[now] == TELE) {

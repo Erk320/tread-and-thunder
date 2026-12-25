@@ -114,11 +114,17 @@ Legendary,Legendary
 %dst,%dst
 %dnd,%dnd
 %drd,%drd
+Evacuated,Evacuated
+Overrun,Overrun
+Out with %d cores,Out with %d cores
+You reached wave %d,You reached wave %d
 Victory,Victory
 Draw,Draw
 Defeat,Defeat
 Loading,Loading
 Back,Back
+Survival,Survival
+best wave %d,best wave %d
 Frontline,Frontline
 %d against %d,%d against %d
 Free-for-all,Free-for-all
@@ -143,6 +149,16 @@ Deathmatch,Deathmatch
 Hold more sectors than the enemy and their tickets drain. Every tank lost costs one too.,Hold more sectors than the enemy and their tickets drain. Every tank lost costs one too.
 The side that destroys enough tanks first wins. Sectors do not count.,The side that destroys enough tanks first wins. Sectors do not count.
 Tickets,Tickets
+"Every run something else can happen here, from a thunderstorm to a runaway train.","Every run something else can happen here, from a thunderstorm to a runaway train."
+"Clear waves, fit a module after each one, and switch the landmarks back on. Every fifth wave brings a boss. After a boss you can fly out with a bonus of 50%.","Clear waves, fit a module after each one, and switch the landmarks back on. Every fifth wave brings a boss. After a boss you can fly out with a bonus of 50%."
+Difficulty,Difficulty
+%d cores,%d cores
+"Best wave %d, %d runs, %d times flown out","Best wave %d, %d runs, %d times flown out"
+Cores buy upgrades that stay.,Cores buy upgrades that stay.
+Armory,Armory
+"These upgrades stay for every Survival run. You earn cores by clearing waves, beating bosses and flying out in time.","These upgrades stay for every Survival run. You earn cores by clearing waves, beating bosses and flying out in time."
+Start with %s,Start with %s
+Full,Full
 Power-ups,Power-ups
 Sounds,Sounds
 Music,Music
@@ -165,21 +181,42 @@ Off,Off
 Paused,Paused
 Continue,Continue
 Start again,Start again
+End the run and keep the cores,End the run and keep the cores
 Leave the battle,Leave the battle
 Test: battlefield events,Test: battlefield events
 Starts an event now. Only events that this battle has can start.,Starts an event now. Only events that this battle has can start.
 All of them,All of them
 All six events in the next battle,All six events in the next battle
+Test: run events,Test: run events
+Starts an event now. One that is already going on is stopped.,Starts an event now. One that is already going on is stopped.
+Flown out in time.,Flown out in time.
+Destroyed by: %s.,Destroyed by: %s.
+The run is over.,The run is over.
+That is your best wave so far!,That is your best wave so far!
+Wave,Wave
+Waves cleared,Waves cleared
+Machines destroyed,Machines destroyed
+Bosses beaten,Bosses beaten
+Landmarks,Landmarks
+%d of 6,%d of 6
+Scrap collected,Scrap collected
+Best wave,Best wave
+What happened in the valley: %s,What happened in the valley: %s
+nothing unusual,nothing unusual
++%d cores,+%d cores
+%d in the bank,%d in the bank
+Open the armory,Open the armory
 Damage,Damage
 Hits,Hits
 Sectors,Sectors
 Repaired,Repaired
 Spotted,Spotted
 Best streak,Best streak
-Place %d of %d,Place %d of %d
 Main menu,Main menu
-Change setup,Change setup
 Play again,Play again
+Run ended,Run ended
+Place %d of %d,Place %d of %d
+Change setup,Change setup
 "Blue %d, Red %d","Blue %d, Red %d"
 Recruit,Recruit
 Veteran,Veteran
@@ -191,6 +228,11 @@ A fair fight.,A fair fight.
 Leads its shots and uses cover.,Leads its shots and uses cover.
 Hardly ever misses.,Hardly ever misses.
 Gets better or worse with you.,Gets better or worse with you.
+"Weaker machines, a quarter fewer cores.","Weaker machines, a quarter fewer cores."
+The way it is meant to be.,The way it is meant to be.
+"Tougher machines, 30% more cores.","Tougher machines, 30% more cores."
+"No mercy, 60% more cores.","No mercy, 60% more cores."
+"Close to Veteran, 10% more cores.","Close to Veteran, 10% more cores."
 Fuel truck,Fuel truck
 Church tower,Church tower
 Logs,Logs
@@ -210,6 +252,99 @@ Tap the clock to see everybody's score.,Tap the clock to see everybody's score.
 Stand in a sector to capture it. Tap a sector letter to send your squad there. Tap the small map to see all of it.,Stand in a sector to capture it. Tap a sector letter to send your squad there. Tap the small map to see all of it.
 Yellow marks,Yellow marks
 "In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish.","In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish."
+"Machines leave scrap: drive over it, then buy gear at the depot in the middle. Park beside a landmark to switch it on. Tap a piece of gear to use it.","Machines leave scrap: drive over it, then buy gear at the depot in the middle. Park beside a landmark to switch it on. Tap a piece of gear to use it."
+Run events,Run events
+"A siren means something is coming. The place it hits is marked in red, on the ground and on the small map. Get out of there and look what it leaves behind.","A siren means something is coming. The place it hits is marked in red, on the ground and on the small map. Get out of there and look what it leaves behind."
+Wave %d,Wave %d
+Wave cleared,Wave cleared
++%d scrap,+%d scrap
+Boss,Boss
+%s destroyed,%s destroyed
+No free slot: +%d scrap,No free slot: +%d scrap
+Early start: +%d scrap,Early start: +%d scrap
+%d in a row: +%d scrap,%d in a row: +%d scrap
+The armor is full,The armor is full
+It drove off,It drove off
+Power cell: %d of 3 for the vault,Power cell: %d of 3 for the vault
+That is enough to open the vault,That is enough to open the vault
+Another power cell: +40 scrap,Another power cell: +40 scrap
+Railguards roll out of the tunnel,Railguards roll out of the tunnel
+Second wind,Second wind
+One more in reserve,One more in reserve
+"%s, level %d","%s, level %d"
+Wave %d next,Wave %d next
+Scout the valley,Scout the valley
+Machines in %s,Machines in %s
+%d left,%d left
+The points are set,The points are set
+Pulling the lever,Pulling the lever
+%d of 3 cells,%d of 3 cells
+%d in a row,%d in a row
+The vault needs %d more power cells,The vault needs %d more power cells
+Open the wagon shop,Open the wagon shop
+Open the workshop,Open the workshop
+Depot,Depot
+Wagon shop,Wagon shop
+Lever,Lever
+Engine,Engine
+Choose a module,Choose a module
+Extra module,Extra module
+Crashed bomber,Crashed bomber
+Vault opened,Vault opened
+Special cargo,Special cargo
+Wave %d cleared,Wave %d cleared
+Pick one of three,Pick one of three
+Something in the bomb bay still works,Something in the bomb bay still works
+"140 scrap, 5 cores and a prototype module","140 scrap, 5 cores and a prototype module"
+There is a second crate,There is a second crate
+The transport carried something rare,The transport carried something rare
+New,New
+Level %d to %d,Level %d to %d
+Other cards: free (%d),Other cards: free (%d)
+Other cards: %d scrap,Other cards: %d scrap
+Take 25 scrap instead,Take 25 scrap instead
+You have %d scrap,You have %d scrap
+Together with %s: %s,Together with %s: %s
+Workshop,Workshop
+"Everything at half price, one of each","Everything at half price, one of each"
+The clock stands still while you shop,The clock stands still while you shop
+Back to the valley,Back to the valley
+Repair the hull,Repair the hull
+%d of %d armor,%d of %d armor
+Pick one of three. The price rises each time.,Pick one of three. The price rises each time.
+You have %d,You have %d
+Sold,Sold
+Nothing to repair,Nothing to repair
+%d scrap,%d scrap
+Evacuation is ready,Evacuation is ready
+"A transport can lift you out now, or you can stay for bigger waves and more cores","A transport can lift you out now, or you can stay for bigger waves and more cores"
+Fly out with %d cores,Fly out with %d cores
+Stay and fight,Stay and fight
+Ends the run with a bonus of 50%,Ends the run with a bonus of 50%
+"Even if you are destroyed, you keep the %d cores you have","Even if you are destroyed, you keep the %d cores you have"
+Fly out,Fly out
+Stay,Stay
+Get it transmitting to spot machines and call supplies,Get it transmitting to spot machines and call supplies
+Start it to light the valley,Start it to light the valley
+Its howitzer still turns,Its howitzer still turns
+Reopen it for free repairs,Reopen it for free repairs
+There may be something worth salvaging,There may be something worth salvaging
+It needs three power cells from around the valley,It needs three power cells from around the valley
+"Machines now show on the map, and supplies drop every wave","Machines now show on the map, and supplies drop every wave"
+Road lamps are lit and the depot guns are online,Road lamps are lit and the depot guns are online
+The howitzer fires on crowds near you,The howitzer fires on crowds near you
+Park here to repair at any time,Park here to repair at any time
+Two airstrikes and a prototype module,Two airstrikes and a prototype module
+Sealed since before the war,Sealed since before the war
+Raising the signal,Raising the signal
+Starting the windmill,Starting the windmill
+Loading the howitzer,Loading the howitzer
+Opening the repair bay,Opening the repair bay
+Salvaging the bomber,Salvaging the bomber
+Opening the vault,Opening the vault
+Swift,Swift
+Armored,Armored
+Volatile,Volatile
 Scout,Scout
 Fast and fragile. Dashes out of trouble.,Fast and fragile. Dashes out of trouble.
 Nitro dash,Nitro dash
@@ -341,6 +476,11 @@ Bullet hose!,Bullet hose!
 Bank shots!,Bank shots!
 Blackout Valley,Blackout Valley
 "The machines come at dusk. Explore the valley, bring its old war gear back to life, and hold the depot.","The machines come at dusk. Explore the valley, bring its old war gear back to life, and hold the depot."
+Radio mast,Radio mast
+Windmill,Windmill
+Old battery,Old battery
+Repair bay,Repair bay
+Sealed vault,Sealed vault
 Dune Outpost,Dune Outpost
 Sandstone ruins around a desert oasis. Shoot the red barrels for chain explosions.,Sandstone ruins around a desert oasis. Shoot the red barrels for chain explosions.
 Ember Foundry,Ember Foundry
@@ -350,9 +490,184 @@ Kestrel Crossing,Kestrel Crossing
 Farm,Farm
 Sawmill,Sawmill
 Old town,Old town
-Depot,Depot
 Orchard,Orchard
 Frostbite Pass,Frostbite Pass
 A frozen lake splits the pass. Treads slide on ice and pine forests hide ambushes.,A frozen lake splits the pass. Treads slide on ice and pine forests hide ambushes.
 Monsoon Ruins,Monsoon Ruins
 A drowned temple in the rain. Hold the island bridges or flank through the ferns.,A drowned temple in the rain. Hold the island bridges or flank through the ferns.
+Skitter,Skitter
+Runs at you and blows up. Shoot it before it lands.,Runs at you and blows up. Shoot it before it lands.
+Raider,Raider
+"Fast gun buggy. Fires bursts, then has to reload.","Fast gun buggy. Fires bursts, then has to reload."
+Lancer,Lancer
+Rail sniper. Break its line of sight when the laser locks.,Rail sniper. Break its line of sight when the laser locks.
+Brute,Brute
+Armored front. Dodge the charge and hit it from behind.,Armored front. Dodge the charge and hit it from behind.
+Mortar,Mortar
+"Shells the red circles. Keep moving, then hunt it down.","Shells the red circles. Keep moving, then hunt it down."
+Mender,Mender
+Repairs machines around it. Take it out first.,Repairs machines around it. Take it out first.
+Carrier,Carrier
+Hatches Skitters until you crack it open.,Hatches Skitters until you crack it open.
+Juggernaut,Juggernaut
+Lure its charge into a wall and it stalls.,Lure its charge into a wall and it stalls.
+Overseer,Overseer
+Weave through the spiral and hit it between volleys.,Weave through the spiral and hit it between volleys.
+Goliath,Goliath
+"Every weapon the machines have, on one hull.","Every weapon the machines have, on one hull."
+Sentry,Sentry
+Drone,Drone
+Stowaway,Stowaway
+Hides behind a hull plate and throws it. Hit it before it picks the plate up again.,Hides behind a hull plate and throws it. Hit it before it picks the plate up again.
+Stormcaller,Stormcaller
+Speeds up the machines it is linked to. Destroy it and they are all stunned.,Speeds up the machines it is linked to. Destroy it and they are all stunned.
+Kite,Kite
+Rides the storm and drops bombs. Helpless when the wind stops.,Rides the storm and drops bombs. Helpless when the wind stops.
+Lurker,Lurker
+Only its eyes show. It cannot move while your headlight is on it.,Only its eyes show. It cannot move while your headlight is on it.
+Burrower,Burrower
+"Digs towards you and bursts out. Keep moving, then shoot it while it is stuck.","Digs towards you and bursts out. Keep moving, then shoot it while it is stuck."
+Railguard,Railguard
+An armored gun wagon. It can only move along the rails.,An armored gun wagon. It can only move along the rails.
+Supply train,Supply train
+Wagon,Wagon
+First contact,First contact
+Gun buggies,Gun buggies
+Raiding party,Raiding party
+Long guns,Long guns
+Shield wall,Shield wall
+Incoming,Incoming
+Field medics,Field medics
+The hive,The hive
+Swarm,Swarm
+Armor column,Armor column
+Artillery night,Artillery night
+Combined arms,Combined arms
+Common,Common
+Rare,Rare
+Epic,Epic
+Heavy shells,Heavy shells
++18% shell damage,+18% shell damage
+Autoloader,Autoloader
+12% faster reload,12% faster reload
+Long barrel,Long barrel
+"+20% shell speed and range, +6% damage","+20% shell speed and range, +6% damage"
+Weak-spot optics,Weak-spot optics
+10% of hits deal triple damage,10% of hits deal triple damage
+20% of hits deal triple damage,20% of hits deal triple damage
+30% of hits deal triple damage,30% of hits deal triple damage
+Cryo shells,Cryo shells
+Hits slow machines by 30% for 2 s,Hits slow machines by 30% for 2 s
+Hits slow machines by 40% for 2 s,Hits slow machines by 40% for 2 s
+Hits slow machines by 50% for 2 s,Hits slow machines by 50% for 2 s
+Armor plating,Armor plating
+"+25 maximum armor, filled right away","+25 maximum armor, filled right away"
+Field mechanic,Field mechanic
+Armor repairs itself faster and sooner,Armor repairs itself faster and sooner
+Turbocharger,Turbocharger
++10% driving speed,+10% driving speed
+Overclock,Overclock
+Tank ability recharges 18% faster,Tank ability recharges 18% faster
+Scrap magnet,Scrap magnet
+"+70% pickup range, +12% scrap","+70% pickup range, +12% scrap"
+Twin barrels,Twin barrels
+Fire two shells side by side at 66% damage each,Fire two shells side by side at 66% damage each
+Fire two shells side by side at 76% damage each,Fire two shells side by side at 76% damage each
+Tungsten core,Tungsten core
+Shells pass through 1 machine,Shells pass through 1 machine
+Shells pass through 2 machines,Shells pass through 2 machines
+Shells pass through 3 machines,Shells pass through 3 machines
+Shrapnel,Shrapnel
+Destroyed machines burst into 5 fragments,Destroyed machines burst into 5 fragments
+Destroyed machines burst into 7 fragments,Destroyed machines burst into 7 fragments
+Destroyed machines burst into 9 fragments,Destroyed machines burst into 9 fragments
+Incendiary,Incendiary
+Hits burn for 8 damage a second,Hits burn for 8 damage a second
+Hits burn for 12 damage a second,Hits burn for 12 damage a second
+Hits burn for 16 damage a second,Hits burn for 16 damage a second
+Arc coil,Arc coil
+Hits jump to 2 nearby machines,Hits jump to 2 nearby machines
+Hits jump to 3 nearby machines,Hits jump to 3 nearby machines
+Hits jump to 4 nearby machines,Hits jump to 4 nearby machines
+Reactive armor,Reactive armor
+Being hit sets off a blast around you (5 s recharge),Being hit sets off a blast around you (5 s recharge)
+Ram plate,Ram plate
+"Driving into machines hurts them, and them less you","Driving into machines hurts them, and them less you"
+Cargo rack,Cargo rack
+"One more gear slot, and stacks hold one more","One more gear slot, and stacks hold one more"
+Barrier,Barrier
+A 22-point shield that recharges after 5 s,A 22-point shield that recharges after 5 s
+A 44-point shield that recharges after 5 s,A 44-point shield that recharges after 5 s
+A 66-point shield that recharges after 5 s,A 66-point shield that recharges after 5 s
+Escort drone,Escort drone
+A drone that flies with you and shoots,A drone that flies with you and shoots
+Once: survive a fatal hit with 60% armor,Once: survive a fatal hit with 60% armor
+Firestorm,Firestorm
+Burning machines explode when destroyed,Burning machines explode when destroyed
+Shatter,Shatter
+Slowed machines take 35% more damage,Slowed machines take 35% more damage
+Conductor,Conductor
+Arcs jump to two more machines,Arcs jump to two more machines
+Aegis,Aegis
+A broken barrier releases a shockwave,A broken barrier releases a shockwave
+Wrecking ball,Wrecking ball
+Ramming hits twice as hard,Ramming hits twice as hard
+Hull reinforcement,Hull reinforcement
++6% armor,+6% armor
+Gun works,Gun works
++5% damage,+5% damage
+Engine tuning,Engine tuning
++4% speed,+4% speed
+Field kit,Field kit
+Start with more gear,Start with more gear
+a repair kit,a repair kit
+a repair kit and an airstrike,a repair kit and an airstrike
+"a repair kit, an airstrike and a sentry gun","a repair kit, an airstrike and a sentry gun"
+War chest,War chest
++30 starting scrap,+30 starting scrap
+Quartermaster,Quartermaster
+Rare modules show up more often,Rare modules show up more often
+Second opinion,Second opinion
++1 free reroll per run,+1 free reroll per run
+Scavenger,Scavenger
+Caches hold 20% more,Caches hold 20% more
+Reserve crew,Reserve crew
+Survive one fatal hit per run,Survive one fatal hit per run
+Thunderstorm,Thunderstorm
+Thunderstorm coming. Stay away from tall things.,Thunderstorm coming. Stay away from tall things.
+"Wet ground: braking takes longer, and the low meadows flood.","Wet ground: braking takes longer, and the low meadows flood."
+The storm moves on. It left something where the lightning struck.,The storm moves on. It left something where the lightning struck.
+"Thunder, far away","Thunder, far away"
+Plane crash,Plane crash
+A burning transport is coming down. Get off the marked line!,A burning transport is coming down. Get off the marked line!
+It ploughed a new road. Something moves inside the wreck.,It ploughed a new road. Something moves inside the wreck.
+The fires are out.,The fires are out.
+"An engine coughs, high above","An engine coughs, high above"
+Tornado,Tornado
+Tornado! Its path is drawn on the ground and on the map.,Tornado! Its path is drawn on the ground and on the map.
+It tears out everything on its way. Barns and bunkers too.,It tears out everything on its way. Barns and bunkers too.
+The wind has stopped. The Kites are down.,The wind has stopped. The Kites are down.
+The wind turns,The wind turns
+Black fog,Black fog
+Black fog rolls in. Stay near the light.,Black fog rolls in. Stay near the light.
+Drive up to a dark lamp to light it. Lurkers freeze in your headlight.,Drive up to a dark lamp to light it. Lurkers freeze in your headlight.
+The fog lifts. The lamps you lit stay on.,The fog lifts. The lamps you lit stay on.
+A cold mist at the gates,A cold mist at the gates
+Sinkhole,Sinkhole
+The ground shakes. Get away from the marked line!,The ground shakes. Get away from the marked line!
+One gate is buried. An old tunnel has opened in the far corners.,One gate is buried. An old tunnel has opened in the far corners.
+The ground is quiet again.,The ground is quiet again.
+The lamps tremble,The lamps tremble
+"A supply train is coming. Destroy its engine, or pull the points lever.","A supply train is coming. Destroy its engine, or pull the points lever."
+Stop it before it reaches the eastern tunnel!,Stop it before it reaches the eastern tunnel!
+The rails hum,The rails hum
+"The train is stopped. Its wagon shop sells at half price, once.","The train is stopped. Its wagon shop sells at half price, once."
+It got away. The next wave will be bigger.,It got away. The next wave will be bigger.
+Lightning rod,Lightning rod
+Once per wave: call a lightning strike where you aim,Once per wave: call a lightning strike where you aim
+Turbine,Turbine
+Your tank ability also sends out a gust that throws machines back,Your tank ability also sends out a gust that throws machines back
+Thermal sight,Thermal sight
+See machines in the dark and behind walls nearby,See machines in the dark and behind walls nearby
+Drill shells,Drill shells
+Shells break walls of planks in one hit and ignore armored fronts,Shells break walls of planks in one hit and ignore armored fronts

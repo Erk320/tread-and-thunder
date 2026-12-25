@@ -8,9 +8,9 @@
 namespace tt {
 constexpr int MAX_TANKS = 256;
 constexpr double FOREVER = 1e9, WALL_HEIGHT = 24;
-enum HurtKind { K_SHELL, K_MISSILE, K_RAIL, K_MINE, K_BARREL, K_LAVA, K_STRIKE, K_EVENT };
+enum HurtKind { K_SHELL, K_MISSILE, K_RAIL, K_MINE, K_BARREL, K_LAVA, K_STRIKE, K_EVENT, K_BOOM, K_RAM, K_BURN, K_ARC, K_BLAST, K_EMP, K_FRAG };
 enum MatchState { COUNTDOWN, PLAYING, ENDED };
-enum Mode { FFA, TDM, FRONT };
+enum Mode { FFA, TDM, FRONT, SURVIVAL };
 
 // Everything drawing and sound need to know about. x, y = where; a, b, c, id, id2 depend on the type.
 enum EventType {
@@ -73,8 +73,48 @@ enum EventType {
 	EV_SITE_ALARM,    // about to happen: a which event, b seconds left, c 1 = by itself, id site, id2 who set it off or -1
 	EV_SITE_GO,       // it happens: a which event, id site, id2 who set it off or -1
 	EV_SITE_WORK,     // a side started to finish the bridge: id site, id2 side
+	// Survival
+	EV_WAVE,          // a wave, b which name (Survival::wave_name)
+	EV_WAVE_CLEAR,    // a wave, b bonus scrap
+	EV_BOSS,          // a boss arrived: a machine, id tank
+	EV_BOSS_DOWN,     // a machine, b cores
+	EV_NEW_MACHINE,   // first time in this run: a machine
+	EV_METAL,         // scrap picked up: a amount
+	EV_NOTE,          // a small text above the player: a which (Note), b number
+	EV_GEAR,          // gear picked up: a type
+	EV_POI_FOUND, EV_POI_ON, // id landmark
+	EV_CELL,          // power cell: a how many now
+	EV_CACHE,         // a cache was opened: a 1 = supply crate
+	EV_LANDED,        // a supply crate came down
+	EV_GATE,          // machines are coming through a gate: a 1 = boss, id gate
+	EV_LAUNCH,        // rocket, bomb or grenade on its way: a which look (StrikeLook), id who
+	EV_AIRSTRIKE,     // the plane is called
+	EV_CHARGE,        // id: a 0 laser is charging, 1 about to ram
+	EV_STALL,         // ran into a wall: id
+	EV_SUMMON, EV_HATCH, // id
+	EV_EMP, EV_BLAST, // a radius, b colour
+	EV_ARC,           //
+	EV_SPARE,         // survived a fatal hit: a lives left
+	EV_FITTED,        // a module, b level
+	EV_SYNERGY,       // a which
+	EV_BOUGHT, EV_REFUSED, //
+	EV_CRIT,          // weak spot
+	EV_SENTRY,        // sentry gun placed
+	EV_LAMP,          // a lamp went on
+	EV_RUN_OVER,      // a 1 = evacuated, b cores
+	EV_WALL_GONE,     // a rock wall tile disappeared: a, b tile
+	EV_PROP_MOVED,    // id prop, x, y new place
+	// run events: a which (RunEvent)
+	EV_RUN_HINT, EV_RUN_ALARM, EV_RUN_GO, EV_RUN_END, // b seconds, or how it ended
+	EV_RUN_PRIZE,     // b which prototype
+	EV_BOLT,          // lightning: a radius, b 1 = a tree burned
+	EV_QUAKE,         // a strength
+	EV_BURST,         // a Burrower comes out: a radius
+	EV_THROW, EV_PLATE, // a Stowaway throws its plate, picks it up: id
+	EV_ROOF,          // the tornado took a roof: a which
 	EV_TOTAL
 };
+enum Note { NOTE_FULL, NOTE_EARLY, NOTE_CHAIN, NOTE_ARMOR_FULL, NOTE_WITHDRAWN };
 enum Award { AW_KILL, AW_NEUTRAL, AW_CAPTURE, AW_DEFEND, AW_ASSAULT, AW_REPAIR, AW_REPAIR_ASSIST, AW_WAVE, AW_SHIELD, AW_SPOT, AW_SUPPRESS, AW_TURRET, AW_BRIDGE };
 enum News { N_MINUTE, N_FIRST_BLOOD, N_DOMINATING, N_MULTI, N_STREAK, N_REVENGE, N_SHUTDOWN, N_DESTROYED, N_LEAD, N_LOST_LEAD };
 enum LineGroup { L_KILL, L_REVENGE, L_STREAK, L_PICKUP, L_GO, L_FREE };
@@ -99,6 +139,8 @@ struct Config {
 struct Stats { int kills = 0, deaths = 0, assists = 0, suicides = 0, streak = 0, best = 0, shots = 0, hits = 0, score = 0, spots = 0, captures = 0; double damage = 0, heal = 0, shielded = 0; };
 struct HurtLog { int by; double t; };
 
+struct Mods { double dmg = 1, cd = 1, bs = 1, speed = 1, abil = 1, crit = 0; int twin = 0, pierce = 0; bool drill = false; }; // what modules change
+
 struct Unit : Tank {
 	int id = 0, cls_i = 0, team = -1, color = 0, skin = 0, name = 0;
 	const ClassDef *def = nullptr;
@@ -121,6 +163,11 @@ struct Unit : Tank {
 	bool has_lob_aim = false, has_smoke_aim = false;
 	double lob_x = 0, lob_y = 0, smoke_x = 0, smoke_y = 0;
 	int gun_i = 0, target_i = -1;               // gun turrets: which barrel is next, who they shoot at
+	// Survival
+	Mods mods;
+	double regen_delay = 5, stun_t = 0, contact_t = 0, burn_d = 0, burn_t = 0, veil = 0; // veil: 0 = seen, 1 = nearly invisible
+	bool ghost = false, decor = false, minion = false; // ghost = cannot be touched or hit; decor = solid, but nobody aims at it
+	int elite = 0;                              // 1 swift, 2 armored, 3 volatile
 	double think_t = 0, lock_t = 0;
 
 	bool enemy_of(const Unit &o) const { return o.id != id && (team < 0 || o.team != team); }
@@ -130,7 +177,8 @@ struct Unit : Tank {
 struct Bullet {
 	int owner; double x, y, vx, vy, dmg, r, life, splash, age = 0, retarget = 0;
 	int bounces, target = -1; bool homing, alive = true; uint8_t color;    // color: 0 normal, 1 homing, 2 ricochet, 3 overcharged
-	std::bitset<MAX_TANKS> rolled;                                          // which bots already decided whether to dodge it
+	std::bitset<MAX_TANKS> rolled, hit;                                     // which bots already decided whether to dodge it; who it went through
+	int pierce = 0; bool frag = false;
 };
 struct Point { double x, y; };
 // A shell in a high arc, or a smoke canister. Flies over everything and only matters where it lands.
@@ -142,7 +190,7 @@ struct Mine { int owner; double x, y, arm = 0.9, t = 0; bool alive = true, spott
 struct Item { int uid, type; double x, y; int spot; double t, life; bool active = true; };
 struct Scrap { int uid; double x, y, t = 0, life = 14; };
 struct Spot { double x, y, timer; int last = -1, item = -1; };
-struct Lamp { double x, y, r; };
+struct Lamp { double x, y, r; bool off = false, bare = false; };            // bare = the light belongs to a building
 
 inline double dist2(double ax, double ay, double bx, double by) { const double dx = bx - ax, dy = by - ay; return dx * dx + dy * dy; }
 inline double dist(double ax, double ay, double bx, double by) { return std::sqrt(dist2(ax, ay, bx, by)); }
@@ -254,7 +302,7 @@ public:
 	std::vector<Lob> lobs;
 	std::vector<Smoke> smokes;
 	std::vector<Hazard> hazards;
-	double sight = 1;                  // bad weather makes everybody see less far
+	double sight = 1, night_range = 560; // bad weather makes everybody see less far; how far you see an unlit tank at night
 	std::vector<Event> events;
 	std::vector<Lamp> lamps;
 	std::vector<char> visible;         // enemies the player can see right now
@@ -285,7 +333,7 @@ public:
 		const char *side[3] = { "blue", "red", "ffa" };
 		for (int s = 0; s < 3; s++) { spawns_[s].clear(); for (const Json &p : map["spawns"][side[s]].arr) spawns_[s].push_back({ p["x"].n(), p["y"].n() }); }
 		if (cfg.mode == FRONT) std::swap(spawns_[0], spawns_[1]); // on this map the blue side starts in the west
-		if (cfg.mode == FFA ? spawns_[2].empty() : spawns_[0].empty() || spawns_[1].empty()) return "the map has no starting places for this mode";
+		if (cfg.mode != SURVIVAL && (cfg.mode == FFA ? spawns_[2].empty() : spawns_[0].empty() || spawns_[1].empty())) return "the map has no starting places for this mode";
 		lamps.clear();
 		tanks.clear(); bots.clear(); bullets.clear(); mines.clear(); items.clear(); scraps.clear(); spots.clear(); events.clear(); lobs.clear(); smokes.clear(); hazards.clear(); sight = 1;
 		for (const Json &p : map["item_spots"].arr) spots.push_back({ p["x"].n(), p["y"].n(), rng.range(1, 4) });
@@ -294,7 +342,7 @@ public:
 		last_beep_ = 4; last_tick_ = 99; warned_ = first_blood_ = false; adapt_ = 0.38; adapt_t_ = 14; chat_t_ = 0; vis_t_ = 0; leader_ = -1; next_uid_ = 1; star = -1; star_t_ = 0;
 		time_up = false;
 		input = PlayerInput(); tap_shot_ = 0;
-		if (cfg.night) compute_lights(map["id"].str);
+		if (cfg.night) compute_lights(map);
 		start_tanks();
 		visible.assign(tanks.size(), 0);
 		return "";
@@ -308,7 +356,7 @@ public:
 	}
 
 	// ---------- one step ----------
-	void update(double dt) {
+	virtual void update(double dt) {
 		if (state == ENDED) end_t += dt;
 		dt *= time_scale;
 		time += dt;
@@ -346,13 +394,15 @@ public:
 
 	// ---------- questions bots and drawing ask ----------
 	bool can_see(const Unit &from, const Unit &o, double d) const {
+		if (o.ghost || (o.veil > 0.6 && d > 110)) return false;
 		if (d > 110) for (const Smoke &s : smokes) if (point_seg_dist2(s.x, s.y, from.x, from.y, o.x, o.y) < s.r * s.r * 0.64) return false;
 		if (o.cloaked()) return d < 110;
 		if (o.in_bush && o.reveal_t <= 0 && d > 150) return false;
-		return !(cfg.night && d > 560 && o.reveal_t <= 0 && !lit_[size_t(world.index_at(o.x, o.y))]);
+		return !(cfg.night && d > night_range && o.reveal_t <= 0 && !lit_[size_t(world.index_at(o.x, o.y))]);
 	}
 	// 0 to 1: how visible a tank is for the player
 	double alpha(const Unit &t) const {
+		if (t.veil > 0) return 1 - 0.94 * t.veil;
 		const bool friendly = player < 0 || t.id == player || !tanks[player].enemy_of(t);
 		if (t.cloaked()) return friendly ? 0.35 : visible[t.id] ? 0.3 : 0;
 		if (t.in_bush && t.reveal_t <= 0) {
@@ -421,7 +471,7 @@ public:
 			if (dmg <= 0) return 0;
 		}
 		t.hp -= dmg; t.last_damage_t = time;
-		if (kind != K_LAVA) t.flash = 0.1;
+		if (kind != K_LAVA && kind != K_BURN) t.flash = 0.1;
 		if (src >= 0 && src != t.id) {
 			const int by = tanks[src].turret_of >= 0 ? tanks[src].turret_of : src; // what a gun turret does counts for its builder
 			t.hurt_log.push_back({ by, time });
@@ -452,9 +502,9 @@ public:
 	void explode(double x, double y, double radius, double dmg, int src, int kind) {
 		emit(EV_EXPLOSION, x, y, radius, kind);
 		for (Unit &t : tanks) {
-			if (!t.alive) continue;
+			if (!t.alive || t.ghost) continue;
 			const double d = dist(x, y, t.x, t.y);
-			if (d > radius + t.r() || ((kind == K_MINE || kind == K_STRIKE) && src == t.id)) continue;
+			if (d > radius + t.r() || ((kind == K_MINE || kind == K_STRIKE || kind == K_BOOM) && src == t.id)) continue;
 			const double f = clampd(1 - std::max(0.0, d - t.r()) / radius, 0.3, 1);
 			if (src < 0 || src == t.id || tanks[src].enemy_of(t)) { const int by = src == t.id ? -1 : src; hurt_event(t, hurt(t, dmg * f, by, kind), by, x, y, kind); }
 			const double k = 340 * f / t.def->mass, dd = d > 0 ? d : 1;
@@ -488,6 +538,7 @@ protected:
 	virtual void blast_object(double, double, double, double, int) {}
 	virtual bool special_fire(Unit &) { return false; } // true = this tank does not shoot straight
 	virtual void role_ability(Unit &) {}
+	virtual void ability_used(Unit &) {}
 	virtual void on_absorb(Unit &, double) {}
 	virtual bool before_kill(Unit &, int &) { return false; } // true = it was not a real tank
 	virtual void after_kill(Unit &) {}
@@ -495,6 +546,11 @@ protected:
 	virtual void start_tanks() { spawn_tanks(); }
 	virtual void spawn(Unit &t, bool first) { spawn_best(t, first); }
 	virtual void check_win() { check_kills(); }
+	virtual void after_hit(Bullet *, Unit &, int, double) {}  // a shell or rail of this tank hit somebody: bullet or null, victim, shooter, damage
+	virtual void on_touch(Unit &, Unit &) {}
+	virtual void crate_loot(const Prop &p) { if (rng.chance(0.42)) items.push_back({ next_uid_++, roll_power(-1), p.x, p.y, -1, 0, 15 }); }
+	virtual bool may_collect(const Unit &) const { return true; }
+	virtual void collect(Unit &t, int type) { give(t, type); }
 
 public:
 	// ---------- questions of the bots, answered by the big modes ----------
@@ -512,10 +568,12 @@ protected:
 	std::vector<char> lit_;                            // night maps: is this tile near a lamp or lava?
 	int last_beep_ = 4, last_tick_ = 99, leader_ = -1, next_uid_ = 1;
 	bool warned_ = false, first_blood_ = false;
+	int kill_kind_ = 0;
 	double adapt_ = 0.38, adapt_t_ = 14, chat_t_ = 0, vis_t_ = 0, star_t_ = 0, tap_shot_ = 0, tap_angle_ = 0;
 
 	// Puts the lamps of a night map in the same places as the web version.
-	void compute_lights(const std::string &map_id) {
+	virtual void compute_lights(const Json &map) {
+		const std::string &map_id = map["id"].str;
 		uint32_t h = 2166136261u;
 		for (char ch : map_id + "lamps") h = (h ^ uint8_t(ch)) * 16777619u;
 		Rng r;
@@ -659,19 +717,21 @@ protected:
 		if (t.shield_t > 0 && (t.shield_t -= dt) <= 0) t.shield = 0;
 		if (t.weapon != W_NONE && (t.weapon_t -= dt) <= 0) t.weapon = W_NONE;
 		if (t.multi_t > 0 && (t.multi_t -= dt) <= 0) t.multi = 0;
-		if (time - t.last_damage_t > 5 && t.hp < t.max_hp) t.hp = std::min(t.max_hp, t.hp + t.max_hp * t.regen * dt);
+		if (time - t.last_damage_t > t.regen_delay && t.hp < t.max_hp) t.hp = std::min(t.max_hp, t.hp + t.max_hp * t.regen * dt);
 		if (t.slow_t > 0) t.slow_t -= dt;
+		if (t.stun_t > 0) t.stun_t -= dt;
+		if (t.contact_t > 0) t.contact_t -= dt;
 
 		const uint8_t under = world.tiles[world.index_at(t.x, t.y)];
 		t.in_bush = under == BUSH;
-		t.frozen = state != PLAYING;
-		t.speed_k = (t.p_speed > 0 ? 1.4 : 1) * t.bonus_k * (t.slow_t > 0 ? t.slow_k : 1) * t.road_k; t.turn_k = t.p_speed > 0 ? 1.2 : 1;
+		t.frozen = state != PLAYING || t.stun_t > 0;
+		t.speed_k = (t.p_speed > 0 ? 1.4 : 1) * t.bonus_k * (t.slow_t > 0 ? t.slow_k : 1) * t.road_k * t.mods.speed; t.turn_k = t.p_speed > 0 ? 1.2 : 1;
 		t.turret_speed = (t.player && !t.bot ? (input.mouse ? 40 : 16) : bots[t.id].skill.turret) * t.def->turret_k;
 		const double ox = t.x, oy = t.y;
 		world.drive(t, dt);
 		if (t.boosted) emit(EV_BOOST, t.x, t.y, world.boost_dir[world.index_at(ox, oy)], 0, 0, t.id);
 		if (t.teleported) { emit(EV_TELEPORT, t.x, t.y, ox, oy, 0, t.id); if (t.bot) bots[t.id].on_teleport(); }
-		if (under == LAVA && !t.frozen) {
+		if (under == LAVA && !t.frozen && !t.flying) {
 			hurt(t, 24 * dt, -1, K_LAVA);
 			if ((t.lava_sfx -= dt) <= 0) { t.lava_sfx = 0.4; emit(EV_SIZZLE, t.x, t.y, 0, 0, 0, t.id); }
 		}
@@ -694,14 +754,17 @@ protected:
 		double cd = t.def->fire_cd;
 		if (t.weapon == W_RAILGUN) cd = std::max(0.95, cd * 1.6); else if (t.weapon == W_HOMING) cd *= 1.15;
 		if (t.p_rapid > 0) cd *= 0.5;
+		cd *= t.mods.cd;
 		t.fire_t = t.reload = cd; t.spawn_prot = 0; t.reveal_t = 1.2;
-		const double k = t.p_damage > 0 ? 1.75 : 1, a = t.turret;
+		const double k = (t.p_damage > 0 ? 1.75 : 1) * t.mods.dmg, a = t.turret;
 		const Point m = safe_muzzle(t);
 		t.recoil = t.def->recoil; t.heat = std::min(1.0, t.heat + t.def->fire_cd * 0.5);
 		t.vx -= std::cos(a) * t.def->kick; t.vy -= std::sin(a) * t.def->kick;
 		t.stats.shots++;
 		emit(EV_SHOT, m.x, m.y, a, t.weapon, 0, t.id);
 		if (t.weapon == W_RAILGUN) fire_rail(t, m.x, m.y, a, 62 * k);
+		else if (t.mods.twin > 0) for (int i = t.weapon == W_TRIPLE ? -1 : 0; i <= (t.weapon == W_TRIPLE ? 1 : 0); i++) for (int o : { -6, 6 })
+			shoot(t, m.x - std::sin(a) * o, m.y + std::cos(a) * o, a + i * 0.2, t.def->dmg * k * (t.weapon == W_TRIPLE ? 0.8 : 1) * (0.56 + t.mods.twin * 0.1));
 		else if (t.weapon == W_TRIPLE) for (int i = -1; i <= 1; i++) shoot(t, m.x, m.y, a + i * 0.2, t.def->dmg * k * 0.8);
 		else {
 			double side = 0;
@@ -711,14 +774,15 @@ protected:
 		shot_heard(t);
 	}
 	void use_ability(Unit &t) {
-		t.ability_t = t.ability_max = t.def->ability_cd;
+		t.ability_t = t.ability_max = t.def->ability_cd * t.mods.abil;
+		ability_used(t);
 		if (t.def->ability == A_DASH) {
 			t.dash_dir = std::hypot(t.input.mx, t.input.my) > 0.2 ? std::atan2(t.input.my, t.input.mx) : t.angle;
 			t.dash_t = 0.28;
 			emit(EV_DASH, t.x, t.y, t.dash_dir, 0, 0, t.id);
 		} else if (t.def->ability == A_BARRAGE) {
 			t.spawn_prot = 0; t.reveal_t = 1.2;
-			const double k = t.p_damage > 0 ? 1.75 : 1, a = t.turret;
+			const double k = (t.p_damage > 0 ? 1.75 : 1) * t.mods.dmg, a = t.turret;
 			const Point m = safe_muzzle(t);
 			for (int i = -2; i <= 2; i++) shoot(t, m.x, m.y, a + i * 0.15, t.def->dmg * 0.8 * k);
 			t.stats.shots += 5; t.recoil = 8; t.vx -= std::cos(a) * 60; t.vy -= std::sin(a) * 60;
@@ -732,35 +796,37 @@ protected:
 	void collide_tanks() {
 		for (size_t i = 0; i < tanks.size(); i++) {
 			Unit &a = tanks[i];
-			if (!a.alive) continue;
+			if (!a.alive || a.ghost || a.flying) continue;
 			for (size_t j = i + 1; j < tanks.size(); j++) {
 				Unit &b = tanks[j];
-				if (!b.alive) continue;
+				if (!b.alive || b.ghost || b.flying) continue;
 				const double dx = b.x - a.x, dy = b.y - a.y, rr = a.r() + b.r(), d2 = dx * dx + dy * dy;
 				if (d2 >= rr * rr || d2 < 1e-6) continue;
 				const double d = std::sqrt(d2), pen = rr - d, nx = dx / d, ny = dy / d, sum = a.def->mass + b.def->mass, ta = b.def->mass / sum, tb = a.def->mass / sum;
 				a.x -= nx * pen * ta; a.y -= ny * pen * ta; b.x += nx * pen * tb; b.y += ny * pen * tb;
 				const double rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+				on_touch(a, b);
 				if (rv < 0) { const double imp = -rv * 0.6; a.vx -= nx * imp * ta; a.vy -= ny * imp * ta; b.vx += nx * imp * tb; b.vy += ny * imp * tb; }
 			}
 		}
-		for (Unit &t : tanks) if (t.alive) world.collide(t, t.r());
+		for (Unit &t : tanks) if (t.alive && !t.ghost && !t.flying) world.collide(t, t.r());
 	}
 
 	// ---------- shells ----------
 	void shoot(const Unit &t, double x, double y, double a, double dmg) {
 		const bool homing = t.weapon == W_HOMING;
-		const double sp = t.def->bullet_speed * (homing ? 0.62 : 1);
+		const double sp = t.def->bullet_speed * t.mods.bs * (homing ? 0.62 : 1);
 		Bullet b{ t.id, x, y, std::cos(a) * sp, std::sin(a) * sp, dmg, t.def->bullet_r, homing ? 2.3 : t.def->bullet_life, t.def->splash };
 		b.homing = homing; b.bounces = t.weapon == W_RICOCHET ? 3 : 0;
-		b.color = homing ? 1 : b.bounces ? 2 : t.p_damage > 0 ? 3 : 0;
+		b.color = homing ? 1 : b.bounces ? 2 : t.p_damage > 0 ? 3 : t.def->machine && t.team == 1 ? 5 : 0;
+		b.pierce = t.mods.pierce;
 		bullets.push_back(b);
 	}
 	int homing_target(const Bullet &b) const {
 		int best = -1; double bs = 1e9;
 		const double ba = std::atan2(b.vy, b.vx);
 		for (const Unit &t : tanks) {
-			if (!t.alive || !tanks[b.owner].enemy_of(t) || t.cloaked()) continue;
+			if (!t.alive || t.ghost || t.decor || !tanks[b.owner].enemy_of(t) || t.cloaked()) continue;
 			const double d = dist(b.x, b.y, t.x, t.y), da = std::fabs(ang_diff(ba, std::atan2(t.y - b.y, t.x - b.x)));
 			if (d > 680 || da > 1.4 || d + da * 200 >= bs || !world.los(b.x, b.y, t.x, t.y)) continue;
 			bs = d + da * 200; best = t.id;
@@ -788,7 +854,7 @@ protected:
 				const Hit wall = world.raycast(b.x, b.y, nx, ny);
 				if (wall.hit) hit_t = wall.t;
 				for (const Unit &t : tanks) {
-					if (!t.alive || t.id == b.owner || !own.enemy_of(t)) continue;
+					if (!t.alive || t.ghost || t.id == b.owner || b.hit[size_t(t.id)] || !own.enemy_of(t)) continue;
 					const double at = seg_circle_t(b.x, b.y, dx, dy, t.x, t.y, t.r() + b.r);
 					if (at >= 0 && at < hit_t) { hit_t = at; hit_tank = t.id; }
 				}
@@ -799,7 +865,12 @@ protected:
 					if (at >= 0 && at < hit_t) { hit_t = at; hit_mine = int(k); hit_tank = -1; }
 				}
 				const double hx = b.x + dx * hit_t, hy = b.y + dy * hit_t;
-				if (hit_tank >= 0) { shell_hits_tank(b, tanks[hit_tank], hx, hy); break; }
+				if (hit_tank >= 0) {
+					shell_hits_tank(b, tanks[hit_tank], hx, hy);
+					if (!b.alive) break;
+					b.x = hx; b.y = hy; // a tungsten core flies on
+					continue;
+				}
 				if (hit_mine >= 0) { b.alive = false; detonate(mines[size_t(hit_mine)]); break; }
 				if (!wall.hit) { b.x = nx; b.y = ny; break; }
 				if (b.bounces > 0 && (wall.prop < 0 || world.props[wall.prop].type == TREE)) {
@@ -814,7 +885,7 @@ protected:
 				}
 				b.alive = false;
 				if (wall.prop >= 0) { damage_prop(wall.prop, b.dmg, b.owner); emit(EV_PROP_HIT, hx, hy, wall.nx, wall.ny, 0, wall.prop); }
-				else { emit(EV_WALL_HIT, hx, hy, wall.nx, wall.ny); if (wall.tile == BRICK) hit_brick(wall.tx, wall.ty, b.dmg); else if (wall.tile == OBJECT) hit_object(wall.tx, wall.ty, b.dmg, b.owner); }
+				else { emit(EV_WALL_HIT, hx, hy, wall.nx, wall.ny); if (wall.tile == BRICK) hit_brick(wall.tx, wall.ty, own.mods.drill ? 1e4 : b.dmg); else if (wall.tile == OBJECT) hit_object(wall.tx, wall.ty, b.dmg, b.owner); }
 				if (b.splash > 0) splash(b, hx, hy, -1);
 			}
 		}
@@ -833,19 +904,20 @@ protected:
 		emit(EV_HURT, t.x, t.y, std::atan2(sy - t.y, sx - t.x), dealt, kind, t.id, src);
 	}
 	void shell_hits_tank(Bullet &b, Unit &t, double x, double y) {
-		b.alive = false;
-		const int kind = b.homing ? K_MISSILE : K_SHELL;
+		if (b.pierce > 0) { b.pierce--; b.hit.set(size_t(t.id)); } else b.alive = false;
+		const int kind = b.frag ? K_FRAG : b.homing ? K_MISSILE : K_SHELL;
 		const double dealt = hurt(t, b.dmg, b.owner, kind), v = std::hypot(b.vx, b.vy), sp = v > 0 ? v : 1;
 		tanks[b.owner].stats.hits++;
 		t.vx += b.vx / sp * 70 / t.def->mass; t.vy += b.vy / sp * 70 / t.def->mass;
 		emit(EV_HIT, x, y, std::atan2(-b.vy, -b.vx), b.color, 0, t.id);
 		if (b.splash > 0) splash(b, x, y, t.id);
 		hurt_event(t, dealt, b.owner, b.x, b.y, kind);
+		after_hit(&b, t, b.owner, dealt);
 	}
 	void splash(const Bullet &b, double x, double y, int except) {
 		emit(EV_SPLASH, x, y, b.splash);
 		for (Unit &t : tanks) {
-			if (!t.alive || t.id == except || !tanks[b.owner].enemy_of(t)) continue;
+			if (!t.alive || t.ghost || t.id == except || !tanks[b.owner].enemy_of(t)) continue;
 			const double d = dist(x, y, t.x, t.y);
 			if (d > b.splash + t.r()) continue;
 			hurt_event(t, hurt(t, b.dmg * 0.4 * (1 - std::max(0.0, d - t.r()) / b.splash), b.owner, K_SHELL), b.owner, x, y, K_SHELL);
@@ -857,11 +929,12 @@ protected:
 		const double hx = hit.hit ? x + (ex - x) * hit.t : ex, hy = hit.hit ? y + (ey - y) * hit.t : ey;
 		bool any = false;
 		for (Unit &t : tanks) {
-			if (!t.alive || !own.enemy_of(t) || point_seg_dist2(t.x, t.y, x, y, hx, hy) >= (t.r() + 6) * (t.r() + 6)) continue;
+			if (!t.alive || t.ghost || !own.enemy_of(t) || point_seg_dist2(t.x, t.y, x, y, hx, hy) >= (t.r() + 6) * (t.r() + 6)) continue;
 			const double dealt = hurt(t, dmg, own.id, K_RAIL);
 			emit(EV_HIT, t.x, t.y, a + PI, 4, 0, t.id);
 			t.vx += std::cos(a) * 120 / t.def->mass; t.vy += std::sin(a) * 120 / t.def->mass;
 			hurt_event(t, dealt, own.id, x, y, K_RAIL);
+			after_hit(nullptr, t, own.id, dealt);
 			any = true;
 		}
 		for (Mine &m : mines) if (m.alive && m.owner != own.id && own.enemy_of(tanks[m.owner]) && point_seg_dist2(m.x, m.y, x, y, hx, hy) < 200) detonate(m);
@@ -870,7 +943,7 @@ protected:
 			if (hit.prop >= 0) damage_prop(hit.prop, dmg, own.id);
 			else { emit(EV_WALL_HIT, hx, hy, hit.nx, hit.ny); if (hit.tile == BRICK) hit_brick(hit.tx, hit.ty, dmg); else if (hit.tile == OBJECT) hit_object(hit.tx, hit.ty, dmg, own.id); }
 		}
-		emit(EV_RAIL, x, y, hx, hy, lance, own.id);
+		emit(EV_RAIL, x, y, hx, hy, lance ? 1 : own.def->machine ? 2 : 0, own.id);
 	}
 
 	// ---------- mines, bricks, crates, barrels ----------
@@ -889,7 +962,7 @@ protected:
 			if (m.arm > 0) continue;
 			if (!m.beeped) { m.beeped = true; emit(EV_MINE_ARMED, m.x, m.y); }
 			for (const Unit &t : tanks) {
-				if (!t.alive || !tanks[m.owner].enemy_of(t)) continue;
+				if (!t.alive || t.ghost || t.flying || !tanks[m.owner].enemy_of(t)) continue;
 				const double d = dist(m.x, m.y, t.x, t.y);
 				if (d < 150) m.spotted = true;
 				if (d < 30 + t.r()) { detonate(m); break; }
@@ -911,8 +984,9 @@ protected:
 		world.set_prop_alive(i, false);
 		p.respawn_t = 40;
 		emit(EV_PROP_GONE, p.x, p.y, p.type, 0, 0, i);
-		if (rng.chance(0.42)) items.push_back({ next_uid_++, roll_power(-1), p.x, p.y, -1, 0, 15 });
+		crate_loot(p);
 	}
+	virtual bool keep_free(double, double) const { return false; } // something lies here that a crate must not grow back over
 	void update_props(double dt) {
 		for (size_t i = 0; i < world.props.size(); i++) {
 			Prop &p = world.props[i];
@@ -924,7 +998,7 @@ protected:
 				emit(EV_PROP_GONE, p.x, p.y, p.type, 0, 0, int(i));
 				explode(p.x, p.y, 128, 56, p.last_hit_by, K_BARREL);
 			} else if ((p.respawn_t -= dt) <= 0) {
-				bool blocked = false;
+				bool blocked = keep_free(p.x, p.y);
 				for (const Unit &t : tanks) if (t.alive && dist(t.x, t.y, p.x, p.y) < t.r() + 40) { blocked = true; break; }
 				if (blocked) { p.respawn_t = 2; continue; }
 				p.hp = World::prop_hp(p.type); p.fuse = 0; p.last_hit_by = -1;
@@ -956,8 +1030,8 @@ protected:
 			it.t += dt;
 			if (it.life < FOREVER && (it.life -= dt) <= 0) { it.active = false; continue; }
 			for (Unit &t : tanks) {
-				if (!t.alive || dist2(t.x, t.y, it.x, it.y) >= (t.r() + 18) * (t.r() + 18) || !can_pick_up(t, it.type)) continue;
-				give(t, it.type);
+				if (!t.alive || dist2(t.x, t.y, it.x, it.y) >= (t.r() + 18) * (t.r() + 18) || !can_pick_up(t, it.type) || !may_collect(t)) continue;
+				collect(t, it.type);
 				it.active = false;
 				if (it.spot >= 0) { spots[size_t(it.spot)].timer = rng.range(15, 22); spots[size_t(it.spot)].item = -1; }
 				break;
@@ -976,6 +1050,7 @@ protected:
 
 	// ---------- kills and winning ----------
 	void killed(Unit &v, int killer, int kind) {
+		kill_kind_ = kind;
 		if (before_kill(v, killer)) return;
 		v.alive = false; v.respawn_t = cfg.attract ? 2.5 : 3.2; v.killed_by = killer;
 		const int prev_streak = v.stats.streak;
@@ -1036,12 +1111,12 @@ protected:
 	}
 
 	// ---------- once in a while ----------
-	void update_visibility() {
+	virtual void update_visibility() {
 		std::fill(visible.begin(), visible.end(), char(0));
 		if (player < 0 || !tanks[player].alive) return;
 		const Unit &p = tanks[player];
 		for (const Unit &o : tanks) {
-			if (!o.alive || !p.enemy_of(o)) continue;
+			if (!o.alive || o.ghost || o.decor || !p.enemy_of(o)) continue;
 			const double d = dist(p.x, p.y, o.x, o.y);
 			if (d < 1150 * sight && can_see(p, o, d) && world.los(p.x, p.y, o.x, o.y)) { visible[o.id] = 1; if (team_mode()) radio(p.team, o); }
 		}

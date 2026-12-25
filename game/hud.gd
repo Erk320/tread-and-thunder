@@ -8,6 +8,7 @@ var controls: Controls
 var show_scores := false
 var room := Rect2()
 var front: FrontHud # only in Frontline
+var run: SurvHud # only in Survival
 var map_height := 0.0 # of the small map
 var _dot := Pictures.dot()
 var _hoop := Pictures.hoop()
@@ -48,10 +49,12 @@ func start() -> void:
 	_map_pic = ImageTexture.create_from_image(_map_img)
 	front = FrontHud.new(self) if view.extra else null
 	if front: front.start()
+	run = SurvHud.new(self) if view.run else null
+	if run: run.start()
 
 func _paint_map() -> void:
 	for y in view.map.h: for x in view.map.w: _map_img.set_pixel(x, y, _map_colour(view.map.tile(x, y)))
-	for b in view.map.data.bridges + (view.extra.bridges if view.extra else []): _map_img.fill_rect(Rect2i(b[0], b[1], b[2], b[3]), Color("9b8a64"))
+	for b in view.map.data.bridges + (view.extra.bridges if view.extra else view.run.bridges if view.run else []): _map_img.fill_rect(Rect2i(b[0], b[1], b[2], b[3]), Color("9b8a64"))
 
 func is_person(i: int) -> bool: # not a gun turret and not the artillery
 	return view.roster[i * S.PER_ROSTER + S.R_NAME] > -2
@@ -92,13 +95,14 @@ func _events(e: PackedFloat32Array) -> void:
 				if by == me: _hit = 0.1
 			S.EV_KILL:
 				var kind := int(e[i + 3])
+				if run: continue
 				_feed.push_front({ killer = by, victim = id, kind = kind, t = 6.0 })
 				if _feed.size() > 5: _feed.pop_back()
 				if e[i + 5] > 0: _floats.append({ who = -1, n = 0, text = tr("Assist +50"), at = at, t = 1.2, all = 1.2, colour = Ui.BLUE_TEXT, size = 18, dx = 0 })
 				if by == me and id != me: Sound.play_here("kill")
 				_order_t = 0
 			S.EV_PICKUP:
-				var p: Dictionary = _items[S.POWERS[int(e[i + 3])]]
+				var p: Dictionary = _items[S.thing(int(e[i + 3]))]
 				if id == me: _floats.append({ who = -1, n = 0, text = tr(p.name), at = at - Vector2(0, 20), t = 1.4, all = 1.4, colour = Color(p.color), size = 22, dx = 0 })
 			S.EV_BRICK:
 				_map_img.set_pixel(int(e[i + 3]), int(e[i + 4]), _map_colour(0))
@@ -121,7 +125,9 @@ func _events(e: PackedFloat32Array) -> void:
 				elif group < 3: text = _lines[["kill", "revenge", "streak"][group]][line]
 				else: text = _lines.pickup.get(S.POWERS[line], "")
 				if text: _chats[id] = { text = tr(text), t = 2.4 }
-			_: if front: front.event(e, i)
+			_:
+				if front: front.event(e, i)
+				elif run: run.event(e, i)
 
 func _headline(which: int, n: int, id: int) -> void:
 	var who := view.names[id] if id >= 0 else ""
@@ -143,8 +149,9 @@ func _process(dt: float) -> void:
 	if not visible or not view.map: return
 	room = Ui.room(get_viewport()).grow_individual(-14, -10, -14, -10)
 	if front: front.open_screens()
+	elif run: run.open_screens()
 	controls.layout(room)
-	controls.pause_box = Rect2(room.end.x - 52, room.position.y, 52, 48)
+	controls.pause_box = Rect2(room.end.x - 52, room.position.y, 52, 48) if not run or not run.dialog() else Rect2()
 	if not get_tree().paused:
 		_t += dt
 		_hit = maxf(0, _hit - dt)
@@ -158,6 +165,7 @@ func _process(dt: float) -> void:
 				list[i].t -= dt
 				if list[i].t <= 0: list.remove_at(i)
 		if front: front.tick(dt)
+		elif run: run.tick(dt)
 		for id in _chats.keys():
 			_chats[id].t -= dt
 			if _chats[id].t <= 0: _chats.erase(id)
@@ -195,8 +203,8 @@ func _draw() -> void:
 	var st := view.state
 	var me := S.HEAD + view.player * S.PER_TANK
 	var alive := st[me + S.ALIVE] > 0
-	_draw_tags(st)
-	_draw_edges(st)
+	if run: run.draw_tags(st); run.draw_edges(st)
+	else: _draw_tags(st); _draw_edges(st)
 	for f in _floats:
 		var k: float = 1.0 - f.t / f.all
 		write(f.text, view.to_screen(f.at) + Vector2(f.dx, -34 - 40 * k), f.size, Color(f.colour, clampf(f.t * 4, 0, 1)), 1, 5)
@@ -207,9 +215,14 @@ func _draw() -> void:
 		front.draw_deploy()
 		_draw_pause()
 		return
+	if run and run.dialog():
+		run.draw_dialog()
+		return
 	if front: front.draw(alive)
+	elif run: run.draw(alive)
 	_draw_map(st)
 	if front: front.draw_panel(st)
+	elif run: run.draw_panel(st)
 	else: _draw_score(st)
 	_draw_feed()
 	_draw_pause()
@@ -218,8 +231,9 @@ func _draw() -> void:
 	if int(st[S.STATE]) != S.ENDED:
 		if controls.device == Controls.TOUCH: _draw_stick(controls.drive, tr("Drive"), false); _draw_stick(controls.aim, tr("Aim and fire"), true)
 		_draw_ability(st, me)
-	if front and front.big:
-		front.draw_big()
+	var maps: Variant = front if front else run
+	if maps and maps.big:
+		maps.draw_big()
 		_draw_pause()
 		return
 	if controls.device == Controls.KEYS and alive: _draw_cross(st, me)
@@ -277,6 +291,10 @@ func _draw_map(st: PackedFloat32Array) -> void:
 	if front:
 		front.draw_map(r, false)
 		if not front.big: controls.taps.append([r.grow(4), func(): front.big = true])
+		return
+	if run:
+		run.draw_map(r, false)
+		if not run.big: controls.taps.append([r.grow(4), func(): run.big = true])
 		return
 	draw_texture_rect(_map_pic, r, false)
 	var o := S.HEAD + int(st[S.TANKS]) * S.PER_TANK + int(st[S.BULLETS]) * S.PER_BULLET + int(st[S.MINES]) * S.PER_MINE
@@ -386,15 +404,15 @@ func _draw_status(st: PackedFloat32Array, me: int) -> void:
 	for p in [["speed", S.P_SPEED], ["rapid", S.P_RAPID], ["damage", S.P_DAMAGE], ["cloak", S.P_CLOAK]]:
 		if st[me + p[1]] > 0: on.append([p[0], st[me + p[1]]])
 	if st[me + S.SHIELD] > 0 and st[me + S.SHIELD_T] > 0: on.append(["shield", st[me + S.SHIELD_T]])
-	var x := c.x - (on.size() - 1) * 23.0
+	var x := c.x - (on.size() - 1) * 23.0 if not run else c.x + 158 # in Survival the gear is above the bar
 	for p in on:
-		var at := Vector2(x, c.y - 54)
+		var at := Vector2(x, c.y - 54 if not run else c.y - 16)
 		var info: Dictionary = _items[p[0]]
 		dot(at, 19, Color(0.08, 0.075, 0.06, 0.65))
 		if p[1] > 3 or fmod(_t, 0.4) < 0.26: draw_texture_rect(Art.icon("item_" + p[0]), Rect2(at - Vector2(14, 14), Vector2(28, 28)), false)
 		ring(at, 19, p[1] / maxf(info.dur, 0.1), Color(info.color), 3.5)
 		x += 46
-	if st[me + S.PROTECT] > 0: write(tr("Protected"), c + Vector2(0, -80 if on else -36), 15, Color("bfe6ff"), 1)
+	if st[me + S.PROTECT] > 0: write(tr("Protected"), c + (Vector2(-142, -8) if run else Vector2(0, -80 if on else -36)), 15, Color("bfe6ff"), 2 if run else 1)
 
 func _draw_death(st: PackedFloat32Array, me: int) -> void:
 	var c := Vector2(size.x / 2, size.y * 0.62)

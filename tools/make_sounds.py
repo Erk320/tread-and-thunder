@@ -292,4 +292,102 @@ def _(c):
     for i in range(13): tone(c, "sine", 130 + rng.random() * 50, 60, i * 0.14, 0.11, 0.5); noise(c, i * 0.14, 0.06, 0.24, "bandpass", 900, 500, 2)
 
 
+# ---------- Survival: gear, landmarks, new machines, events of a run ----------
+@sound("coin", 0.16)
+def _(c): tone(c, "sine", 2100, 2900, 0, 0.07, 0.16); tone(c, "triangle", 1300, 1500, 0.02, 0.1, 0.12); noise(c, 0, 0.04, 0.12, "bandpass", 5200, 4200, 3)
+@sound("buy", 0.4)
+def _(c):
+    for i, f in enumerate((880, 1320)): tone(c, "sine", f, f, i * 0.08, 0.2, 0.2); tone(c, "triangle", f * 2, f * 2, i * 0.08, 0.12, 0.06)
+    noise(c, 0, 0.07, 0.3, "bandpass", 2600, 1200, 2)
+@sound("upgrade", 0.95)
+def _(c):
+    for t in (0, 0.12): noise(c, t, 0.05, 0.4, "bandpass", 2400, 900, 2); tone(c, "square", 420, 260, t, 0.05, 0.12)
+    for i, f in enumerate((392, 523, 659, 1047)): tone(c, "sine", f, f, 0.2 + i * 0.07, 0.42, 0.16, 0.01); tone(c, "triangle", f / 2, f / 2, 0.2 + i * 0.07, 0.34, 0.14, 0.01)
+@sound("wave", 1.5)
+def _(c):
+    for i, f in enumerate((110, 110, 147)): tone(c, "sawtooth", f, f * 0.985, i * 0.32, 0.5 if i == 2 else 0.26, 0.2, 0.03); tone(c, "sawtooth", f * 1.503, f * 1.48, i * 0.32, 0.5 if i == 2 else 0.26, 0.12, 0.03); noise(c, i * 0.32, 0.3, 0.2, "bandpass", 420, 260, 2, 0.02)
+    tone(c, "sine", 55, 50, 0.64, 0.8, 0.5, 0.03)
+@sound("clear", 1.0)
+def _(c):
+    for i, f in enumerate((392, 494, 587, 784)): tone(c, "triangle", f, f, i * 0.1, 0.5, 0.2, 0.01); tone(c, "sine", f * 2, f * 2, i * 0.1, 0.3, 0.06, 0.01)
+@sound("boss", 2.2)
+def _(c):
+    for f, v in ((55, 0.5), (82.5, 0.26), (58, 0.3)): tone(c, "sawtooth", f, f * 0.94, 0, 2.0, v, 0.25)
+    noise(c, 0, 1.8, 0.4, "lowpass", 300, 90, 2, 0.3); tone(c, "sine", 41, 36, 0, 2.0, 0.8, 0.2)
+@sound("rev", 1.5)
+def _(c): noise(c, 0, 0.06, 0.5, "bandpass", 1800, 700, 2); tone(c, "sawtooth", 40, 118, 0.08, 1.2, 0.22, 0.4); noise(c, 0.08, 1.3, 0.34, "lowpass", 160, 520, 3, 0.4); tone(c, "sine", 660, 990, 0.9, 0.4, 0.12, 0.05)
+@sound("emp", 0.9)
+def _(c): tone(c, "sawtooth", 1800, 60, 0, 0.6, 0.2); noise(c, 0, 0.7, 0.4, "bandpass", 5200, 260, 2); tone(c, "sine", 90, 34, 0, 0.7, 0.7)
+@sound("arc", 0.24)
+def _(c):
+    for i in range(5): noise(c, i * 0.03 + rng.random() * 0.01, 0.03, 0.4, "highpass", 3200, 5200, 2); tone(c, "sawtooth", 900 + rng.random() * 900, 300, i * 0.03, 0.03, 0.12)
+@sound("crit", 0.3)
+def _(c): tone(c, "square", 1900, 1250, 0, 0.09, 0.16); noise(c, 0, 0.12, 0.4, "bandpass", 4200, 2100, 2); tone(c, "sine", 300, 90, 0, 0.18, 0.5)
+@sound("spare", 1.6)
+def _(c):
+    tone(c, "sine", 60, 30, 0, 0.5, 0.9); noise(c, 0, 0.7, 0.5, "lowpass", 1400, 90, 1)
+    for i in range(2): tone(c, "sine", 58, 42, 0.5 + i * 0.22, 0.16, 0.8)
+    tone(c, "sawtooth", 130, 392, 0.6, 0.8, 0.12, 0.4); tone(c, "sine", 392, 784, 0.7, 0.7, 0.14, 0.3)
+@sound("bolt", 2.4)
+def _(c):
+    for i in range(7): noise(c, i * 0.022, 0.05, 0.95 - i * 0.07, "highpass", 2600, 900, 1, 0.001)
+    noise(c, 0.02, 2.2, 0.95, "lowpass", 2100, 60, 1.4, 0.004); tone(c, "sine", 74, 24, 0, 1.1, 1.0)
+    for i in range(6): noise(c, 0.4 + i * 0.24, 0.32, 0.36, "lowpass", 340 - i * 30, 90, 2, 0.05)
+@sound("quake", 2.8)
+def _(c):
+    noise(c, 0, 2.7, 1.0, "lowpass", 130, 60, 4, 0.5); tone(c, "sine", 38, 30, 0, 2.6, 0.8, 0.4)
+    for i in range(16): noise(c, 0.2 + rng.random() * 2.1, 0.1, 0.2, "bandpass", 900 - i * 34, 260, 2)
+@sound("burst", 0.9)
+def _(c):
+    noise(c, 0, 0.75, 0.9, "lowpass", 1500, 90, 1); tone(c, "sine", 120, 34, 0, 0.4, 0.9)
+    for i in range(8): noise(c, 0.04 + rng.random() * 0.5, 0.06, 0.3, "bandpass", 1700, 500, 1.6)
+@sound("clang", 0.8)
+def _(c):
+    for f, v, d in ((410, 0.3, 0.6), (667, 0.24, 0.5), (1093, 0.2, 0.36), (1781, 0.14, 0.2)): tone(c, "sine", f, f * 0.995, 0, d, v, 0.001)
+    noise(c, 0, 0.09, 0.6, "bandpass", 2300, 900, 1.4)
+@sound("throw", 0.5)
+def _(c): noise(c, 0, 0.42, 0.5, "bandpass", 420, 1900, 2, 0.1); noise(c, 0, 0.06, 0.4, "bandpass", 1500, 700, 2)
+@sound("whisper", 0.9)
+def _(c): noise(c, 0, 0.8, 0.36, "bandpass", 5200, 2300, 4, 0.2); tone(c, "sine", 190, 120, 0, 0.7, 0.1, 0.2)
+@sound("horn", 1.9)
+def _(c):
+    for t, d in ((0, 0.5), (0.62, 1.15)):
+        for f, v in ((311, 0.16), (370, 0.14), (466, 0.12), (622, 0.06)): tone(c, "sawtooth", f * 0.985, f, t, d, v, 0.05)
+        noise(c, t, d, 0.16, "bandpass", 1500, 1300, 2, 0.05)
+@sound("brakes", 2.4)
+def _(c): noise(c, 0, 2.2, 0.36, "bandpass", 4100, 2900, 12, 0.15); tone(c, "sawtooth", 1460, 1180, 0, 2.0, 0.06, 0.2); noise(c, 0, 2.2, 0.4, "lowpass", 300, 90, 2, 0.1); noise(c, 2.05, 0.2, 0.6, "lowpass", 900, 120, 1)
+@sound("lever", 0.5)
+def _(c):
+    for i in range(4): noise(c, i * 0.07, 0.03, 0.4, "bandpass", 2600, 1400, 3); tone(c, "square", 300, 210, i * 0.07, 0.03, 0.12)
+    noise(c, 0.3, 0.1, 0.7, "lowpass", 1300, 200, 1); tone(c, "sine", 190, 90, 0.3, 0.12, 0.5)
+@sound("plunge", 2.8)
+def _(c): noise(c, 0, 2.7, 0.55, "bandpass", 300, 1500, 1, 1.3); tone(c, "sawtooth", 210, 92, 0, 2.6, 0.2, 0.7); tone(c, "sawtooth", 317, 139, 0, 2.6, 0.12, 0.7)
+@sound("lamp", 0.4)
+def _(c): noise(c, 0, 0.03, 0.4, "bandpass", 2600, 1500, 2); tone(c, "sine", 740, 1110, 0.03, 0.3, 0.16, 0.02); tone(c, "sawtooth", 100, 100, 0.03, 0.3, 0.05, 0.05)
+@sound("alarm", 1.7)
+def _(c):
+    for i in range(3): tone(c, "square", 587, 587, i * 0.5, 0.2, 0.1, 0.01); tone(c, "square", 440, 440, i * 0.5 + 0.22, 0.2, 0.1, 0.01)
+
+
+def bed(name, seconds, layers, bumps=()):
+    """a loop without an audible seam: filtered noise whose end is blended into its start"""
+    n, k = int(seconds * RATE), int(0.5 * RATE)
+    c = Clip(seconds, loop=True)
+    for kind, f0, f1, q, vol, wobble in layers:
+        t = np.arange(n + k) / RATE
+        f = f0 + (f1 - f0) * (0.5 - 0.5 * np.cos(2 * np.pi * t / seconds * wobble))
+        x = biquad(rng.uniform(-1, 1, n + k), kind, f, q) * vol * (0.75 + 0.25 * np.cos(2 * np.pi * t / seconds * wobble))
+        up = np.sqrt(np.linspace(0, 1, k))
+        x[:k] = x[:k] * up + x[n:] * up[::-1]
+        c.a += x[:n]
+    for t, f, v in bumps:
+        noise(c, t, 0.09, v, "lowpass", f, f * 0.4, 2); tone(c, "sine", f * 0.3, f * 0.18, t, 0.09, v)
+    save(name, c, 0.8)
+
+
+bed("wind", 4.0, [("bandpass", 260, 760, 2.4, 0.9, 1), ("lowpass", 150, 210, 2, 0.7, 2), ("bandpass", 1500, 2600, 3, 0.16, 2)])
+bed("train", 2.0, [("lowpass", 200, 240, 2, 0.6, 1), ("bandpass", 1500, 1700, 1, 0.07, 4)], [(i * 0.5 + o, 420, 0.5) for i in range(4) for o in (0, 0.13)])
+bed("fire", 3.0, [("lowpass", 420, 620, 1, 0.3, 2), ("highpass", 3600, 4200, 1, 0.03, 3)], [(rng.random() * 2.9, 1500 + rng.random() * 1500, 0.1 + rng.random() * 0.2) for _ in range(26)])
+
+
 print("made", len([f for f in os.listdir(OUT) if f.endswith(".wav")]), "sounds")
