@@ -19,7 +19,7 @@ Setup, then six steps. Every step ends with an app on the phone. Tick the boxes 
 ## Step 0: Running on this computer
 - [x] Tools installed (`docs/SETUP.md`), core built for this computer and for Android
 - [x] `world_test` reports 0 failures, `smoke.gd` reports ok, pictures looked at
-- [ ] Starter app installed on the phone and driven by the owner
+- [x] Starter app installed on the phone and driven by the owner (done with the step 1 app)
 - [x] Project pushed to the GitHub repository
 
 **Done when** the owner has driven a tank on their phone.
@@ -36,7 +36,7 @@ Goal: FFA and TDM on the four existing maps, at least as good to play as the web
 - [x] Menu: mode, map, tank, difficulty, settings, results
 - [x] Basic sounds for shooting, hits, explosions, engine
 - [x] Ground pictures switched to compressed textures (Frontline: 160 MB in memory became 18 MB). Wall pictures stay as they were: compressing them made the app 60 MB bigger and saved only 35 MB of memory
-- [ ] Played by the owner on the phone: frame time, touch feel, sound, vibration
+- [x] Played by the owner on the phone (version 0.2.0, 2026-12-25): "60fps rock solid, audio and controller feels right"
 
 **Tests:** drive every bridge both ways; 16 bot-only matches (4 maps x 2 modes x 2 difficulties) finish normally with no tank stuck for more than 5 seconds; win rate per difficulty close to the web version; frame time on the phone.
 **Results on the computer (2026-12-25):** bridges 224/224, 126/126 and 196/196; all 16 bot matches end, longest stuck 2.5 s. Web version (240 matches per line) against C++ (400 per line), the simulated player tank with the same skill in both:
