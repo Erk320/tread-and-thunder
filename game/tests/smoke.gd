@@ -54,6 +54,7 @@ func run() -> void:
 			main.menu.show_page(p)
 			await picture(p)
 	var set_ := load("res://settings.gd")
+	set_.set("welcomed", true)
 	set_.set("map", args[1] if args.size() > 1 else "monsoon")
 	set_.set("mode", args[2] if args.size() > 2 else "ffa")
 	set_.set("bots", 7)

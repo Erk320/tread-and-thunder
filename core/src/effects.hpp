@@ -4,6 +4,7 @@
 #pragma once
 #include "frontline.hpp"
 #include "survival.hpp"
+#include "arena.hpp"
 
 namespace tt {
 struct Rgb {
@@ -31,6 +32,7 @@ struct View { double x0 = -1e9, y0 = -1e9, x1 = 1e9, y1 = 1e9; bool has(double x
 class Effects {
 public:
 	std::vector<Quad> low, mid, high, light;     // under the tanks, around the tanks, over everything, night light map
+	int boom = 0;                                // how the player's kills look: 0 like all others, 1 fireworks, 2 blue
 	std::vector<Mark> marks;                     // new marks on the ground since the last take
 	std::vector<Flash> flashes;                  // the few brightest spots, for real lights that shape the pictures
 	float wind = 0;                              // how hard it blows, 0 to 1; the map decides
@@ -51,7 +53,8 @@ public:
 		for (const Json *j : { &surv, &runs }) for (const auto &m : (*j)["machines"].obj) flash_size_.push_back({ m.first, m.second["flash"].n(1) });
 		slide_time_ = float(runs["events"]["crash"]["slide_time"].n(1.7));
 	}
-	void start(const Battle &b, const std::string &theme) {
+	void start(const Battle &b, const std::string &theme, const Features *features = nullptr) {
+		feats_ = features && !features->list.empty() ? features : nullptr;
 		const Json &t = themes_[theme.c_str()];
 		dust_ = Rgb::hex(t["dustColor"].str); wall_lo_ = Rgb::hex(t["wallLo"].str); crate_ = Rgb::hex(t["crate"].str); crate_light_ = Rgb::hex(t["crateLight"].str);
 		brick_top_ = Rgb::hex(t["brickTop"].str); brick_side_ = Rgb::hex(t["brickSide"].str);
@@ -109,6 +112,7 @@ public:
 			case EV_SCRAP: pickup(x, y, rgb(0x3ddc84)); break;
 			case EV_KILL: if (t) {
 				explosion(b, x, y, float(clampd(t->r() / 15, 0.7, 3)), tank_color(b, *t).mix({ 0, 0, 0 }, 0.4f));
+				if (boom && e.id2 >= 0 && e.id2 < int(b.tanks.size()) && b.tanks[size_t(e.id2)].player) own_kill(x, y);
 				wrecks_.push_back({ x, y, 11, 0 });
 				if (wrecks_.size() > 14) wrecks_.erase(wrecks_.begin());
 			} break;
@@ -128,6 +132,7 @@ public:
 			case EV_SITE_HIT: sparks(x + rnd(-14, 14), y + rnd(-14, 14), -1.57f, 1.6f, n(4), 60, 220, 0.1f, 0.25f, 1.4f, 1.4f, rgb(0xffe0a0), 5); break;
 			case EV_SITE_ALARM: if (int(e.a) != FE_WEATHER) ring(x, y, 20, 200, rgb(0xff4a32), 0.7f, 6); break;
 			case EV_SITE_GO: site_go(b, x, y, int(e.a), e.id); break;
+			case EV_FEATURE_HIT: case EV_FEATURE_ALARM: case EV_FEATURE_GO: case EV_FEATURE_END: case EV_FEATURE_READY: case EV_GLASS: arena_event(b, e); break;
 			default: if (b.cfg.mode == SURVIVAL) surv_event(static_cast<const Survival &>(b), e, t); break;
 		}
 	}
@@ -200,6 +205,7 @@ public:
 		for (size_t i = 0; i < casings_.size();) { if ((casings_[i].t -= dt) <= 0) { mark(b, M_CASING, casings_[i].x, casings_[i].y, rnd(0, 6.28f), 6, 3); casings_[i] = casings_.back(); casings_.pop_back(); } else i++; }
 		if (f) front_effects(*f, dt, view);
 		if (s) surv_effects(*s, dt, view);
+		if (feats_) arena_effects(b, dt, view);
 		move(low_, dt); move(high_, dt);
 	}
 
@@ -209,6 +215,7 @@ public:
 		const Survival *s = b.cfg.mode == SURVIVAL ? static_cast<const Survival *>(&b) : nullptr;
 		low.clear(); mid.clear(); high.clear(); light.clear();
 		if (f) { front_floor(*f, v, where); front_air(*f, v, ahead, where, lob); }
+		if (feats_) { arena_floor(b, v); arena_air(b, v, ahead); }
 		if (s) { surv_floor(*s, v, where); surv_air(*s, v, ahead, where); }
 		for (const Particle &p : low_) quad(low, p, v);
 		for (const Particle &p : high_) quad(high, p, v);
@@ -217,7 +224,7 @@ public:
 		shells(b, v, ahead);
 		items_glow(b, v);
 		pick_flashes(v);
-		if (night_) { lights(b, v, ahead, where); if (s) surv_lights(*s, v); }
+		if (night_) { lights(b, v, ahead, where); if (s) surv_lights(*s, v); if (feats_) arena_lights(b, v, ahead); }
 	}
 	// Survival: the burning transport before it hits the ground. z = how high, 0 = it slides
 	struct Falling { bool on = false; float x = 0, y = 0, z = 0, a = 0; };
@@ -266,6 +273,14 @@ private:
 	std::vector<Bolt> bolts_;
 	float slide_time_ = 1.7f;
 
+	// things on the map that can be used, in arena_effects.hpp
+	const Features *feats_ = nullptr;
+	void arena_event(const Battle &b, const Event &e);
+	void arena_effects(const Battle &b, float dt, const View &v);
+	void arena_floor(const Battle &b, const View &v);
+	void arena_air(const Battle &b, const View &v, double ahead);
+	void arena_lights(const Battle &b, const View &v, double ahead);
+	void lava_from(const Battle &b);
 	// Survival, in surv_effects.hpp
 	void surv_event(const Survival &s, const Event &e, const Unit *t);
 	void surv_effects(const Survival &s, float dt, const View &v);
@@ -351,6 +366,15 @@ private:
 			fly(p, a, sp, drag); p.vz = rnd(z0, z1); p.vr = rnd(-14, 14);
 		}
 	}
+	// how the player's own kills look: only colour, never bigger or longer than others
+	void own_kill(float x, float y) {
+		if (boom == 1) for (int i = 0; i < 5; i++) {
+			static const int C[5] = { 0xff5a7a, 0xffd23a, 0x5fe08a, 0x5fb8ff, 0xc98aff };
+			const float a = rnd(0, 6.28f), d = rnd(10, 46), px = x + std::cos(a) * d, py = y + std::sin(a) * d;
+			sparks(px, py, 0, 3.14f, n(11), 130, 330, 0.35f, 0.8f, 1.8f, 1.6f, rgb(C[i]), 3);
+			ring(px, py, 4, 40, rgb(C[i]), 0.4f, 2.5f, 0.8f);
+		} else { ring(x, y, 12, 92, rgb(0x4fa8ff), 0.45f, 7); glows(x, y, n(22), 30, 190, 0.5f, 1.2f, 5, 13, rgb(0x3f8dff), 2.4f); glows(x, y, n(8), 10, 70, 0.4f, 0.8f, 6, 14, rgb(0xbfe4ff), 2); }
+	}
 	void explosion(const Battle &b, float x, float y, float s, const Rgb &chunks) {
 		add(high_, FLASH, x, y, 0.2f, 60 * s, 130 * s, rgb(0xffe2a0)).w = 2;
 		add(high_, GLOW, x, y, 0.55f, 96 * s, 50 * s, rgb(0xff8a2a), 0.7f).w = 1;
@@ -418,7 +442,7 @@ private:
 		if (gone > 120 || t.flying || t.ghost || t.decor) { m.lx = x; m.ly = y; m.la = float(t.angle); }
 		else if (gone > 26 || turned > 0.22f) {
 			const float len = std::max(9.f, gone + 3);
-			mark(b, M_TRACK, (x + m.lx) / 2, (y + m.ly) / 2, float(t.angle), len, float(t.half_w) * 2, 0.24f);
+			mark(b, M_TRACK, (x + m.lx) / 2, (y + m.ly) / 2, float(t.angle), len, float(t.half_w) * 2, t.player ? 1.0f : 0.24f);
 			m.lx = x; m.ly = y; m.la = float(t.angle);
 		}
 		if (!v.has(x, y, 100) || t.cloaked() || t.ghost || t.veil > 0.3) return;
@@ -558,7 +582,7 @@ private:
 		const float t = float(clock);
 		const float age = float(s.max - s.t), a = std::min(1.f, std::min(age * 2.2f, float(s.t) * 0.8f)), r = float(s.r);
 		const int count = quality > 0.6f ? 15 : 9;
-		const Rgb c1 = s.team < 0 ? rgb(0xe0cb8a) : rgb(0xd6d2c6), c2 = s.team < 0 ? rgb(0xc4a860) : rgb(0xb7b3a8);
+		const Rgb c1 = s.team < -1 ? rgb(0xf6f8f7) : s.team < 0 ? rgb(0xe0cb8a) : rgb(0xd6d2c6), c2 = s.team < -1 ? rgb(0xdbe2e2) : s.team < 0 ? rgb(0xc4a860) : rgb(0xb7b3a8);
 		for (int i = 0; i < count; i++) {
 			const float q = i ? std::sqrt(float(i) / float(count)) : 0, g = float(i) * 2.4f + float(s.seed);
 			const float x = float(s.x) + std::cos(g) * r * 0.72f * q + std::sin(t * 0.5f + float(i)) * 8, y = float(s.y) + std::sin(g) * r * 0.72f * q + std::cos(t * 0.4f + float(i) * 2) * 7;
@@ -731,7 +755,7 @@ private:
 	void lights(const Battle &b, const View &v, double ahead, const std::vector<Point> &where) {
 		auto spot = [&](double x, double y, double r, double a) { if (v.has(x, y, r) && a > 0.01) put(light, float(x), float(y), float(r), float(r), 0, Rgb(), float(std::min(1.0, a)), L_ROUND); };
 		for (const Lamp &l : b.lamps) if (!l.off) spot(l.x, l.y + 24, l.r * 1.25, 0.95);
-		for (const Point &p : lava_) spot(p.x, p.y, 170, 0.6);
+		for (const Point &p : lava_) spot(p.x, p.y, 210, 0.8);
 		for (const Point &p : tele_) spot(p.x, p.y, 130, 0.8);
 		for (const Arrow &p : boost_) spot(p.x, p.y, 70, 0.5);
 		for (const Item &i : b.items) spot(i.x, i.y, 100, 0.75);
@@ -763,3 +787,4 @@ private:
 };
 } // namespace tt
 #include "surv_effects.hpp"
+#include "arena_effects.hpp"

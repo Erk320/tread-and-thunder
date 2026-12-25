@@ -10,6 +10,7 @@ var scape := Soundscape.new()
 var playing := false
 var _ended := 0.0
 var _practice := -1 # which boss is practised, -1 = a real run
+var _mission := "" # the mission of the campaign that is played
 var _last_map := ""
 
 func _ready() -> void:
@@ -40,8 +41,10 @@ func _ready() -> void:
 	controls.next_pressed.connect(func(): if hud.run: hud.run.next())
 	controls.shop_pressed.connect(func(): if hud.run: hud.run.shop())
 	menu.event_test.connect(func(kind): view.core.set_off(kind); resume())
-	menu.play.connect(func(): _practice = -1; play())
-	menu.practice.connect(func(which): _practice = which; Settings.mode = "surv"; play())
+	controls.horn_pressed.connect(func(): if playing: view.honk())
+	menu.play.connect(func(): _practice = -1; _mission = ""; play())
+	menu.practice.connect(func(which): _practice = which; _mission = ""; Settings.mode = "surv"; play())
+	menu.start_mission.connect(func(id): _practice = -1; _mission = id; play())
 	menu.restart.connect(play)
 	menu.resume.connect(resume)
 	menu.leave.connect(attract)
@@ -68,7 +71,7 @@ func attract() -> void:
 	scape.stop()
 	Sound.duck(false)
 	Sound.music("menu")
-	menu.show_page("main")
+	menu.show_page("main" if Settings.welcomed or Settings.battles or Settings.runs else "welcome")
 
 func _scores() -> void:
 	if hud.run: _map()
@@ -92,12 +95,16 @@ func play() -> void:
 	menu.show_page("wait") # loading a map takes a moment on the phone
 	for i in 2: await get_tree().process_frame
 	menu.hide_all()
-	menu.view_practice = _practice if Settings.mode == "surv" else -1
-	var front := Settings.mode == "front"
-	var surv := Settings.mode == "surv"
-	var problem := view.start({ map = "frontline" if front else "blackout" if surv else Settings.map, mode = Settings.mode, bots = 0 if surv else Settings.bots, difficulty = Settings.difficulty, attract = false,
-		tank = Settings.front_tank if front else Settings.surv_tank if surv else Settings.tank, skin = Settings.skin, color = Settings.color,
-		score_limit = Settings.front_kills if front else Settings.score_ffa if Settings.mode == "ffa" else Settings.score_tdm, time_limit = 1800 if front else 360000 if surv else Settings.time_limit,
+	var plan := Campaign.mission(_mission)
+	var mode: String = "surv" if plan else Settings.mode
+	menu.view_practice = _practice if mode == "surv" else -1
+	menu.playing_mission = _mission
+	var front := mode == "front"
+	var surv := mode == "surv"
+	Progress.check()
+	var problem := view.start({ map = plan.map if plan else "frontline" if front else "blackout" if surv else Settings.map, mode = mode, mission = _mission, bots = 0 if surv else Settings.bots, difficulty = Settings.difficulty, attract = false,
+		tank = (plan.tank if plan.tank else Settings.mission_tank) if plan else Settings.front_tank if front else Settings.surv_tank if surv else Settings.tank, skin = Settings.skin, color = Settings.color,
+		score_limit = Settings.front_kills if front else Settings.score_ffa if mode == "ffa" else Settings.score_tdm, time_limit = 1800 if front else 360000 if surv else Settings.time_limit,
 		size = Settings.front_size, kills_rule = Settings.front_rule == "kills", tickets = Settings.tickets, events = Settings.events,
 		armory = PackedInt32Array(Settings.armory), deck = Settings.deck, event = Settings.run_event, practice = menu.view_practice })
 	if problem: attract(); return
@@ -111,7 +118,7 @@ func play() -> void:
 	scape.start(view)
 	Sound.duck(false)
 	Sound.heat(0)
-	Sound.music("valley" if surv else "battle")
+	Sound.music("battle" if plan or not surv else "valley")
 	if controls.device == Controls.KEYS: Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func pause() -> void:
@@ -146,15 +153,21 @@ func _process(dt: float) -> void:
 	scape.step(dt, _ended > 0)
 	if int(view.state[S.STATE]) == S.ENDED:
 		if _ended == 0:
-			var won := _won()
+			var won := view.won()
 			hud.show_scores = false
-			if view.run:
+			if view.mission:
+				_bank()
+				hud._news.clear()
+				hud.say(tr("Mission complete") if won > 0 else tr("Mission failed"), "", Ui.GOLD if won > 0 else Color("ff5a4e"), 3.0)
+			elif view.run:
 				_bank()
 				var r: Dictionary = view.core.run_result()
 				hud._news.clear()
 				if _practice >= 0: hud.say(tr("Boss beaten") if won > 0 else tr("Try again"), "", Ui.GOLD if won > 0 else Color("ff5a4e"), 3.0)
 				else: hud.say(tr("Evacuated") if r.evac else tr("Overrun"), tr("Out with %d cores") % r.cores if r.evac else tr("You reached wave %d") % r.wave, Ui.GOLD if r.evac else Color("ff5a4e"), 3.0)
-			else: hud.say(tr("Victory") if won > 0 else tr("Draw") if won == 0 else tr("Defeat"), "", Ui.GOLD if won > 0 else Color("ff5a4e") if won < 0 else Color.WHITE, 3.0)
+			else:
+				_bank()
+				hud.say(tr("Victory") if won > 0 else tr("Draw") if won == 0 else tr("Defeat"), "", Ui.GOLD if won > 0 else Color("ff5a4e") if won < 0 else Color.WHITE, 3.0)
 			Sound.music("victory" if won > 0 else "defeat")
 		_ended += dt
 		if _ended > 3.2:
@@ -167,7 +180,7 @@ func _process(dt: float) -> void:
 
 # a run that is left early counts like one that was lost: the cores are kept
 func _end_run() -> void:
-	if not playing or not view.run or _ended > 0: return
+	if not playing or not view.run or view.mission or _ended > 0: return
 	view.core.act(S.LEAVE, 0)
 	_bank()
 	playing = false
@@ -175,7 +188,9 @@ func _end_run() -> void:
 	Sound.quiet()
 
 func _bank() -> void:
-	if _practice >= 0: return
+	if view.run and not view.mission and _practice < 0 and view.core.run_result().evac: Settings.lived |= int(view.core.run_result().events)
+	Progress.bank(view, _mission, _practice >= 0 and view.run != null)
+	if _practice >= 0 or not view.run or view.mission: return
 	var r: Dictionary = view.core.run_result()
 	menu.record = r.wave > Settings.best_wave and Settings.runs > 0
 	Settings.best_wave = maxi(Settings.best_wave, r.wave)
@@ -191,14 +206,6 @@ func _bank() -> void:
 	for i in S.RUN_EVENTS.size(): left += Settings.deck >> i & 1
 	if left < 2: Settings.deck = 63 & ~int(r.events)
 	Settings.save()
-
-# 1 won, 0 draw, -1 lost
-func _won() -> int:
-	if view.run:
-		var r: Dictionary = view.core.run_result()
-		return 1 if r.evac or (_practice >= 0 and r.killer < 0 and r.bosses) else -1
-	if view.roster[1] >= 0: return signi(int(view.state[S.SCORE_BLUE]) - int(view.state[S.SCORE_RED]))
-	return 1 if view.core.standings()[0] == view.player else -1
 
 func _notification(what: int) -> void:
 	match what:

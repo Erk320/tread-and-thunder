@@ -1,0 +1,98 @@
+{
+ "note": "The campaign. Places in tiles. spawn: machine, how many, x, y, wakes up when you are this many tiles near (0 = at once, -1 = never). waves: when (seconds; on a convoy: tiles driven), machine, how many, x, y. say: who, what.",
+ "missions": [
+  {
+   "id": "training", "name": "First Drive", "map": "dunes", "tank": "striker", "act": 0, "start": [4, 20, 0], "strength": 1, "spare": 9, "minutes": 2, "brief": "Learn to drive, aim and use what lies around.", "teaches": "Driving, aiming, ability, pick-ups, pumps", "bonus": {"type": "none"}, "pickups": 0, "night": 0,
+   "steps": [
+    {"type": "do", "goal": "Drive with the left stick", "do": "drive", "time": 6, "say": [["Vale", "Welcome to the crew. Let us see if she still rolls."]]},
+    {"type": "do", "goal": "Aim with the right stick. Hold it out to fire", "do": "shoot", "time": 4},
+    {"type": "kill", "goal": "Destroy the two practice targets", "spawn": [["raider", 1, 13, 20.5, -1], ["raider", 1, 14, 22.5, -1]], "marked": 1, "say": [["Vale", "Two old wrecks ahead. They will not shoot back."]]},
+    {"type": "do", "goal": "Press the ability button", "do": "ability", "say": [["Pip", "Every tank has one trick of its own. Yours is a barrage."]]},
+    {"type": "do", "goal": "Drive over the repair kit", "at": [13, 16.5], "do": "item", "items": [["repair", 13, 16.5]]},
+    {"type": "do", "goal": "Shoot the oil pump", "at": [12, 13], "do": "thing", "say": [["Pip", "See the pump? Oil burns. Better it burns under them than under us."]]},
+    {"type": "kill", "goal": "Destroy the raiders", "spawn": [["raider", 2, 20, 20, 0], ["skitter", 2, 22, 21, 0]], "marked": 1, "say": [["Vale", "Now the real thing. Keep moving while you fire."]]}
+   ],
+   "end": [["Vale", "You are ready. The road is long, and it starts at dawn."]]
+  },
+  {
+   "id": "cold_start", "name": "Cold Start", "map": "frontline", "tank": "scout", "act": 1, "start": [6, 26, 0], "strength": 1, "spare": 3, "minutes": 5, "brief": "The machines woke up last night. Leave the base and open the bridge before they close it.", "teaches": "Fast driving and the dash", "bonus": {"type": "crates", "n": 3, "text": "Find 3 supply crates"}, "crates": [[18.5, 37.2], [29.5, 14.5], [24.5, 45.5]], "pickups": 1, "night": 0,
+   "steps": [
+    {"type": "go", "goal": "Drive to the crossroads", "at": [17, 26], "say": [["Vale", "All crews, this is Vale. The old machines are moving again. Nobody knows why."], ["Pip", "Engine is cold, but she runs. Go!"]]},
+    {"type": "kill", "goal": "Destroy the skitters", "spawn": [["skitter", 4, 24, 25.5, 8]], "camp": [15, 26], "say": [["Pip", "Small ones ahead. They blow up when they touch you, so shoot early."]]},
+    {"type": "go", "goal": "Check the farm in the south", "at": [18.5, 35.5], "spawn": [["raider", 2, 21, 36.5, 7]], "say": [["Vale", "The farm stopped answering an hour ago. Take a look."]]},
+    {"type": "kill", "goal": "Clear the road to the bridge", "spawn": [["raider", 2, 30, 30.5, 9], ["lancer", 1, 34, 26, 10], ["skitter", 3, 33, 29.5, 9]], "camp": [18.5, 34], "say": [["Pip", "That red line is a sniper. When it locks, dash!"]]},
+    {"type": "stay", "goal": "Hold the bridge", "at": [42, 26], "r": 3.4, "time": 24, "camp": [31, 28], "waves": [[3, "skitter", 4, 49, 25], [9, "raider", 2, 50, 27], [16, "brute", 1, 51, 26]], "say": [["Vale", "The bridge is the only way east. Hold it until the column is across."]]},
+    {"type": "go", "goal": "Cross to the east bank", "at": [50.5, 24], "r": 3}
+   ],
+   "end": [["Vale", "Bridge is ours. Good driving. There is fuel in the desert, and we need it."]]
+  },
+  {
+   "id": "dry_wells", "name": "Dry Wells", "map": "dunes", "tank": "striker", "act": 1, "start": [3, 13, 0], "strength": 2, "spare": 3, "minutes": 5, "brief": "Two oil pumps still work. Take both, and use the oil against them.", "teaches": "Barrage, cover and burning oil", "bonus": {"type": "burn", "n": 3, "text": "Destroy 3 machines with burning oil"}, "pickups": 1, "night": 0,
+   "steps": [
+    {"type": "kill", "goal": "Clear the west pump", "spawn": [["raider", 2, 12, 10.5, 7], ["skitter", 3, 13, 15.5, 7]], "say": [["Vale", "Without fuel this column stops for good. Take the pumps."], ["Pip", "Shoot a pump and it leaks. Shoot it again when they stand in it."]]},
+    {"type": "stay", "goal": "Hold the west pump", "at": [12, 14.5], "r": 3.6, "time": 26, "camp": [4, 13], "waves": [[3, "skitter", 5, 20, 19], [10, "raider", 2, 16, 5], [18, "brute", 1, 20, 8]]},
+    {"type": "kill", "goal": "Destroy the nest at the north wall", "spawn": [["nest", 1, 20, 4, 8], ["mortar", 1, 22, 7, 9]], "camp": [10, 16], "say": [["Pip", "Something is building new ones up there. Shut it down."]]},
+    {"type": "stay", "goal": "Hold the east pump", "at": [28, 14.5], "r": 3.6, "time": 28, "camp": [20, 20], "waves": [[3, "raider", 3, 36, 13], [11, "mortar", 1, 35, 4], [13, "skitter", 6, 35, 21], [20, "brute", 2, 36, 12]]},
+    {"type": "kill", "goal": "Stop the counterattack", "camp": [27.5, 17.5], "waves": [[1, "brute", 1, 36, 16], [4, "raider", 3, 36, 10], [12, "lancer", 1, 35, 18], [15, "brute", 1, 36, 13]], "say": [["Vale", "One last push. Make them pay for it."]]}
+   ],
+   "end": [["Pip", "Tanks full. I even found coffee."], ["Vale", "Then we keep going. The trucks are at the river."]]
+  },
+  {
+   "id": "the_ford", "name": "The Ford", "map": "monsoon", "tank": "guardian", "act": 1, "start": [5, 14.5, 0], "strength": 2, "spare": 3, "minutes": 5, "brief": "Three trucks carry everything we have left. Bring them through the ruins.", "teaches": "Repairing and staying with a group", "bonus": {"type": "trucks", "n": 3, "text": "Bring all three trucks through"}, "pickups": 1, "night": 0,
+   "steps": [
+    {"type": "convoy", "goal": "Bring the trucks to the east side", "path": [[6, 12.6], [12.5, 12.6], [15.5, 12.6], [16.6, 11], [16.6, 8.6], [19, 8.6], [23.5, 8.6], [23.6, 12.5], [28, 12.8], [36, 13.6]], "trucks": 3, "r": 3, "waves": [[1, "skitter", 4, 13, 20], [6, "raider", 2, 18, 4], [9, "skitter", 4, 12, 3], [12, "brute", 1, 20, 21], [15, "raider", 2, 24, 20.8], [17, "mortar", 1, 31, 20], [20, "skitter", 6, 30, 3], [23, "lancer", 2, 34, 18], [25, "brute", 2, 33, 6], [27, "raider", 3, 35, 20]], "say": [["Vale", "Stay close to the trucks. They wait when you are gone, and when something blocks the road."], ["Pip", "Park next to a damaged one and I will patch it up."]]},
+    {"type": "kill", "goal": "Destroy what follows", "waves": [[0.5, "jugg", 1, 25, 20.8]], "camp": [34, 13], "say": [["Vale", "Something big on our tail. Turn around!"]]}
+   ],
+   "end": [["Vale", "We made it across. All of us, or most of us. The mountains are next."]]
+  },
+  {
+   "id": "whiteout", "name": "Whiteout", "map": "frost", "tank": "longbow", "act": 2, "start": [4, 22.5, -20], "strength": 3, "spare": 3, "minutes": 5, "brief": "The pass is snowed in and full of guns. Strike from far away.", "teaches": "Range and the lance", "bonus": {"type": "far", "n": 6, "text": "Destroy 6 machines from far away"}, "pickups": 1, "night": 0,
+   "steps": [
+    {"type": "kill", "goal": "Destroy the patrol", "spawn": [["raider", 2, 13, 19.5, 9], ["skitter", 4, 16, 20, 9]], "say": [["Pip", "Long gun, thin armor. Do not let them get close."]]},
+    {"type": "kill", "goal": "Take out the bastion", "spawn": [["bastion", 1, 29, 19.5, 0], ["lancer", 1, 27, 17, 9]], "camp": [9, 20], "marked": 1, "say": [["Vale", "A gun in concrete, across the lake. You reach further than it does."]]},
+    {"type": "go", "goal": "Drive under the snow ledge", "at": [21, 6], "spawn": [["raider", 3, 20.5, 5.5, 9], ["brute", 1, 23, 5.5, 9]], "camp": [27, 21], "say": [["Pip", "That snow is loose. One shot up there, and it all comes down on them."]]},
+    {"type": "kill", "goal": "Clear the north shore", "spawn": [["bastion", 1, 32, 4, 0], ["mortar", 2, 30, 8, 9], ["lancer", 1, 35, 5, 9]], "camp": [13, 5], "marked": 1},
+    {"type": "kill", "goal": "Break the ambush", "waves": [[1, "brute", 1, 36, 12], [4, "raider", 3, 36, 16], [14, "lancer", 1, 36, 21], [17, "skitter", 7, 30, 22], [20, "brute", 1, 36, 14]], "camp": [22, 5.5]},
+    {"type": "go", "goal": "Leave the pass", "at": [36, 20], "camp": [27, 6]}
+   ],
+   "end": [["Vale", "The pass is open. There is a harbour below, and a night to survive."]]
+  },
+  {
+   "id": "night_shift", "name": "Night Shift", "map": "breakwater", "tank": "sapper", "act": 2, "start": [4, 13, 0], "strength": 3, "spare": 3, "minutes": 5, "night": 0.68, "brief": "Repairs take until dawn. Keep the depot standing.", "teaches": "Turrets and waves", "bonus": {"type": "post", "n": 60, "text": "Keep the depot above 60% health"}, "pickups": 1,
+   "steps": [
+    {"type": "go", "goal": "Drive to the depot", "at": [20, 16], "r": 3, "say": [["Vale", "We stop here tonight. Pip says the engines need until dawn."], ["Pip", "I packed turrets. Put them where the light ends."]]},
+    {"type": "guard", "goal": "Protect the depot", "at": [20, 17.5], "r": 5, "time": 195, "camp": [20, 15], "waves": [[8, "skitter", 5, 3, 13], [22, "raider", 3, 36, 13], [36, "skitter", 5, 20, 4], [38, "raider", 2, 3, 22], [54, "brute", 2, 36, 22], [58, "skitter", 4, 3, 4], [74, "mortar", 2, 35, 4], [78, "raider", 3, 3, 13], [96, "lancer", 2, 20, 4], [100, "skitter", 8, 36, 13], [118, "brute", 2, 3, 13], [122, "raider", 3, 36, 4], [140, "mortar", 2, 4, 22], [144, "skitter", 8, 20, 4], [158, "brute", 2, 36, 13], [162, "lancer", 2, 3, 4], [166, "raider", 4, 36, 22]]}
+   ],
+   "end": [["Pip", "Sunrise! She starts on the first try."], ["Vale", "Something fell from the sky in the north. We are not the only ones who saw it."]]
+  },
+  {
+   "id": "falling_star", "name": "Falling Star", "map": "frontline", "tank": "titan", "act": 2, "start": [46, 40.8, 0], "strength": 4, "spare": 3, "minutes": 5, "brief": "A plane came down in the orchard. Reach it before they do, then hold it.", "teaches": "Thick front armor", "bonus": {"type": "early", "n": 20, "text": "Arrive with 20 seconds left"}, "pickups": 1, "wreck": [66, 13.2, 30], "night": 0, "guards": [[63.5, 18.5], [67.5, 18.5]],
+   "steps": [
+    {"type": "race", "goal": "Reach the crashed plane", "at": [65.5, 16.5], "r": 3.2, "time": 80, "spawn": [["raider", 2, 57, 35, 8], ["skitter", 5, 60, 30, 8], ["brute", 1, 62, 24, 8]], "say": [["Vale", "The pilot is alive, and the pilot knows where the signal comes from. Move!"], ["Pip", "Keep the front toward them. Shells bounce off it."]]},
+    {"type": "guard", "goal": "Protect the pilot", "at": [65.5, 16.5], "r": 5, "time": 110, "camp": [63, 18], "waves": [[3, "skitter", 5, 75, 16], [12, "raider", 3, 66, 28], [26, "brute", 2, 78, 22], [40, "lancer", 2, 56, 10], [44, "skitter", 6, 66, 30], [60, "mortar", 2, 76, 10], [64, "raider", 4, 54, 20], [82, "brute", 2, 66, 29], [88, "skitter", 8, 78, 20]]},
+    {"type": "kill", "goal": "Destroy the hunter", "waves": [[0.5, "overseer", 1, 74, 21]], "camp": [63, 18], "say": [["Vale", "It came for the pilot itself. Bring it down."]]}
+   ],
+   "end": [["Vale", "One signal, one place. The valley where all of this began."], ["Pip", "And one fortress in front of it."]]
+  },
+  {
+   "id": "broken_arrow", "name": "Broken Arrow", "map": "foundry", "tank": "howitzer", "act": 3, "start": [4, 13, 0], "strength": 4, "spare": 4, "minutes": 6, "brief": "The fortress has walls on every side, but no roof.", "teaches": "Firing over walls", "bonus": {"type": "time", "n": 360, "text": "Finish within 6 minutes"}, "pickups": 1, "night": 0.6, "guards": [[8, 12], [8, 15]],
+   "steps": [
+    {"type": "kill", "goal": "Destroy the two outer guns", "spawn": [["bastion", 1, 12.5, 5.5, 0], ["bastion", 1, 12.5, 20.5, 0], ["skitter", 4, 14, 13, 8]], "marked": 1, "say": [["Vale", "The scouts marked their guns for you. You do not have to see them to hit them."]]},
+    {"type": "kill", "goal": "Destroy the gate guard", "spawn": [["raider", 2, 15, 12, 9], ["brute", 1, 20, 13, 9]], "camp": [6, 13], "say": [["Pip", "We are slow and thin. Smoke first, then move."]]},
+    {"type": "kill", "goal": "Destroy the guns behind the lava", "spawn": [["bastion", 1, 25.5, 9, 0], ["bastion", 1, 25.5, 16.5, 0], ["nest", 1, 30, 13, 9]], "marked": 1, "camp": [11, 13]},
+    {"type": "stay", "goal": "Take the furnace hall", "at": [20, 13], "r": 3, "time": 20, "camp": [13, 13], "waves": [[2, "raider", 2, 27, 13], [9, "skitter", 5, 33, 13], [15, "brute", 1, 30, 13]]},
+    {"type": "kill", "goal": "Break the fortress", "spawn": [["bastion", 1, 34, 10.5, 0], ["bastion", 1, 34, 15.5, 0], ["nest", 1, 36, 5, 9], ["nest", 1, 36, 20.5, 9]], "waves": [[2, "raider", 3, 36, 13], [14, "mortar", 2, 36, 13]], "marked": 1, "camp": [19, 13], "say": [["Vale", "That is the last wall. Bring it down."]]}
+   ],
+   "end": [["Vale", "The road is open. Sleep if you can. Tomorrow we end it."]]
+  },
+  {
+   "id": "the_machine", "name": "The Machine", "map": "blackout", "tank": "", "act": 3, "start": [33, 42, -90], "strength": 5, "spare": 4, "minutes": 6, "night": 0.55, "brief": "It wakes all the others. Drive into the valley and switch it off.", "teaches": "Everything you have learned", "bonus": {"type": "time", "n": 420, "text": "Finish within 7 minutes"}, "pickups": 1, "extra": ["repair", "salvo"], "guards": [[31, 30], [35, 30]],
+   "steps": [
+    {"type": "kill", "goal": "Clear the road to the old depot", "spawn": [["raider", 3, 33, 34, 9], ["skitter", 5, 30, 30, 9]], "say": [["Vale", "No more orders from me. You know what to do."], ["Pip", "Then let us switch this thing off."]]},
+    {"type": "kill", "goal": "Break the ring around it", "spawn": [["bastion", 1, 26, 24, 0], ["bastion", 1, 39, 24, 0]], "waves": [[3, "brute", 1, 33, 12], [10, "lancer", 1, 43, 24], [18, "skitter", 7, 20, 24]], "marked": 1, "camp": [33, 33]},
+    {"type": "kill", "goal": "Destroy the Machine", "waves": [[0.5, "colossus", 1, 33, 17]], "camp": [33, 31], "say": [["Vale", "There it is. Its armor needs power. Cut the power!"]]}
+   ],
+   "end": [["Pip", "It is so quiet."], ["Vale", "Yes. Listen to that. Let us go home."]]
+  }
+ ]
+}

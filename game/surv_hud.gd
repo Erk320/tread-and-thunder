@@ -51,8 +51,8 @@ func _init(h: Hud) -> void:
 	controls = h.controls
 
 func start() -> void:
-	_places = view.map.data.pois
-	_gates = view.map.data.gates
+	_places = view.map.data.get("pois", [])
+	_gates = view.map.data.get("gates", [])
 	_tips.clear()
 	_toast.clear()
 	_seen_ver = -1
@@ -313,28 +313,32 @@ func draw_panel(st: PackedFloat32Array) -> void:
 		hud.draw_rect(Rect2(r.position + Vector2(12, 32), Vector2(276, 7)), Color(0, 0, 0, 0.5))
 		hud.draw_rect(Rect2(r.position + Vector2(12, 32), Vector2(276 * part, 7)), Color("ff7a4a"))
 	var y := r.end.y + 5
-	var boss := int(v(S.V_BOSS))
-	if boss >= 0:
-		var o := S.HEAD + boss * S.PER_TANK
-		var part := st[o + S.HP] / st[o + S.MAX_HP]
-		var bits := int(st[o + S.BITS])
-		var shut := bits & S.SHUT > 0
-		var what: String = S.MACHINES[int(st[o + S.CLASS]) - S.MACHINE_CLASS]
-		_boss_hp = maxf(part, _boss_hp - 0.004)
-		var b := Rect2(c.x - 200, y, 400, 34)
-		hud.panel(b)
-		hud.write(boss_name(what, bits & S.REVENGE), b.position + Vector2(10, 17), 17, Color("ffb39f"), 0, 0, Ui.title)
-		hud.write("%d%%" % ceili(part * 100), Vector2(b.end.x - 10, y + 17), 16, Ui.CREAM, 2, 0)
-		hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380, 8)), Color(0, 0, 0, 0.6))
-		hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380 * _boss_hp, 8)), Color("fff1c8"))
-		hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380 * part, 8)), Color("7d8b99") if shut else Color("e2502e"))
-		if what in ["warden", "basilisk"]:
-			var left := int(v(S.V_PARTS))
-			var text := hud.tr("Armor closed: %d generators left") % left if shut and what == "warden" else hud.tr("Armor closed: use a mirror") if shut else hud.tr("Open for %d seconds") % ceili(v(S.V_OPEN)) if what == "basilisk" else hud.tr("Armor open")
-			hud.write(text, Vector2(c.x + 60, y + 17), 15, (POWER if what == "warden" else MIRROR) if shut else GREEN, 1, 0)
-		hud.draw_rect(Rect2(c.x - 1, y + 21, 2, 8), Color(0, 0, 0, 0.7))
-		y = b.end.y + 5
+	if v(S.V_BOSS) >= 0: y = _draw_boss(st, Vector2(c.x, y))
 	_draw_event(Vector2(c.x, y))
+
+# health of a boss, and what opens its armor; returns where the next thing can go
+func _draw_boss(st: PackedFloat32Array, c: Vector2) -> float:
+	var y := c.y
+	var boss := int(v(S.V_BOSS))
+	var o := S.HEAD + boss * S.PER_TANK
+	var part := st[o + S.HP] / st[o + S.MAX_HP]
+	var bits := int(st[o + S.BITS])
+	var shut := bits & S.SHUT > 0
+	var what: String = S.MACHINES[int(st[o + S.CLASS]) - S.MACHINE_CLASS]
+	_boss_hp = maxf(part, _boss_hp - 0.004)
+	var b := Rect2(c.x - 200, y, 400, 34)
+	hud.panel(b)
+	hud.write(boss_name(what, bits & S.REVENGE), b.position + Vector2(10, 17), 17, Color("ffb39f"), 0, 0, Ui.title)
+	hud.write("%d%%" % ceili(part * 100), Vector2(b.end.x - 10, y + 17), 16, Ui.CREAM, 2, 0)
+	hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380, 8)), Color(0, 0, 0, 0.6))
+	hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380 * _boss_hp, 8)), Color("fff1c8"))
+	hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380 * part, 8)), Color("7d8b99") if shut else Color("e2502e"))
+	if what in ["warden", "basilisk", "colossus"]:
+		var left := int(v(S.V_PARTS))
+		var text := hud.tr("Armor closed: %d generators left") % left if shut and what != "basilisk" else hud.tr("Armor closed: use a mirror") if shut else hud.tr("Open for %d seconds") % ceili(v(S.V_OPEN)) if what == "basilisk" else hud.tr("Armor open")
+		hud.write(text, Vector2(c.x + 60, y + 17), 15, (POWER if what != "basilisk" else MIRROR) if shut else GREEN, 1, 0)
+	hud.draw_rect(Rect2(c.x - 1, y + 21, 2, 8), Color(0, 0, 0, 0.7))
+	return b.end.y + 5
 
 # what goes on in the valley right now, and how long
 func _draw_event(c: Vector2) -> void:

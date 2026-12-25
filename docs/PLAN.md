@@ -15,8 +15,9 @@ Setup, then six steps. Every step ends with an app on the phone. Tick the boxes 
 | FFA and TDM in Godot (step 1) | Finished, played by the owner on the phone at a solid 60 fps |
 | Frontline in Godot (step 2) | Finished, played by the owner on the phone: 12 against 12 at a solid 60 fps |
 | Survival in Godot (step 3) | Finished, played by the owner on the phone: two runs, up to wave 20, at a solid 60 fps |
-| Additions to Survival | Five bosses and their returns, three abilities per run, boss practice (version 0.5.0). Tested on the computer, not yet on the phone |
-| Sound, music, effects (step 4) | Built and measured on the computer (version 0.5.0). Not yet heard by a person |
+| Additions to Survival | Finished, played by the owner on the phone (version 0.5.0) |
+| Sound, music, effects (step 4) | Finished, heard by the owner on the phone (version 0.5.0) |
+| New content (step 5) | Built and tested on the computer (version 0.6.0): seven maps, campaign, levels, skins, training. Not yet played on the phone |
 
 ---
 
@@ -144,7 +145,7 @@ Checks: 173 rule checks (every bridge both ways, every landmark and gate in ever
 - [x] Up to three abilities per run, stronger ones in later waves, with replacing
 - [x] Events can come back in long runs. No new kinds of events
 - [x] Boss practice in the Survival menu
-- [ ] Played by the owner on the phone
+- [x] Played by the owner on the phone (version 0.5.0): "looks good, framerate music, and bosses"
 
 **Results on the computer (2026-12-25)**, Veteran, a bot in the player's tank:
 
@@ -165,19 +166,22 @@ Average wave in 300 runs each: 19.7 without events, 20.9 with events drawn as in
 - [x] Effects pass: fire that lights its surroundings, water splashes, scorch marks, falling debris
 - [x] `CREDITS.md` complete, credits screen in the app
 
-- [ ] Heard and played by the owner on the phone (version 0.5.0), on the speaker and with headphones
+- [x] Heard and played by the owner on the phone (version 0.5.0): "looks good, framerate music, and bosses"
 
 **Checked on the computer:** every sound the game asks for exists (one was missing: the Stowaway fired silently). 20 seconds each of FFA, Frontline, Survival and a boss were recorded and measured: no overload beyond 0.2% of the time, which the limiter catches, and the music follows the fight. Sounds, music and wind cost 0.04 ms of a frame. **Nobody has listened to it yet**, numbers cannot tell whether it is nice.
 
 **Done when** the game sounds complete on phone speakers and headphones, and still runs at 60 fps in the heaviest scene.
 
 ## Step 5: New content
-- [ ] Four existing FFA/TDM maps improved, each with one interactive feature
-- [ ] Three new maps with their own feature
-- [ ] Bots know how to use every interactive object
-- [ ] Campaign of 8 missions
-- [ ] Levels 1 to 30, unlocks, new skins, tank customisation
-- [ ] First-time tutorial
+- [x] Four existing FFA/TDM maps improved: oil pumps, snow ledges and thin ice, furnace plates with lava, sluice and gong
+- [x] Three new maps: Switchyard (goods train), Breakwater (cranes and a lighthouse), Glasshouse (glass and steam)
+- [x] Bots know how to use every interactive object
+- [x] Campaign of 8 missions and a training, three medals each
+- [x] Levels 1 to 30: something new at every level, 11 new skins, flags, tread marks, headlights, horns, explosions, wrecks
+- [x] First-time tutorial: seven short lessons with touch, keyboard or controller texts, offered at the first start
+- [ ] Played by the owner on the phone (version 0.6.0)
+
+**Results (2026-12-25, on the computer):** 500 bot matches per map (half free-for-all, half team): in team battles the west side wins 47 to 54% on all seven maps, nobody gets stuck, no corner collects deaths. Every mission is finished by the test bot: on Recruit 189 of 192 tries, on Veteran 60 to 100% depending on the mission (hardest: Broken Arrow and The Machine). All missions and the training were also played from the menu to the result page in the real game, the training with pretend thumbs. Reachability and bridge crossing are tested in every state of every map.
 
 **Tests:** 20 bot matches per map per mode; heat map of deaths to find bad corners; both spawns win 45 to 55%; every campaign mission finished by a test bot or by hand.
 **Done when** the owner has finished the campaign's first act and unlocked something.

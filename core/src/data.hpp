@@ -54,8 +54,8 @@ struct EventData { EventDef kind[FE_COUNT]; int draw_min = 0, draw_max = 0; doub
 
 // ---------- Survival, from survival.json and runs.json ----------
 // The first twelve are in survival.json, the others in runs.json. Checked while loading.
-enum Machine : int { M_SKITTER, M_RAIDER, M_LANCER, M_BRUTE, M_MORTAR, M_MENDER, M_CARRIER, M_JUGG, M_OVERSEER, M_GOLIATH, M_SENTRY, M_DRONE, M_STOWAWAY, M_STORMCALLER, M_KITE, M_LURKER, M_BURROWER, M_RAILGUARD, M_ENGINE, M_WAGON, M_WARDEN, M_BASILISK, M_GENERATOR, M_MIRROR, M_COUNT };
-inline const char *const MACHINE_IDS[M_COUNT] = { "skitter", "raider", "lancer", "brute", "mortar", "mender", "carrier", "jugg", "overseer", "goliath", "sentry", "drone", "stowaway", "stormcaller", "kite", "lurker", "burrower", "railguard", "engine", "wagon", "warden", "basilisk", "generator", "mirror" };
+enum Machine : int { M_SKITTER, M_RAIDER, M_LANCER, M_BRUTE, M_MORTAR, M_MENDER, M_CARRIER, M_JUGG, M_OVERSEER, M_GOLIATH, M_SENTRY, M_DRONE, M_STOWAWAY, M_STORMCALLER, M_KITE, M_LURKER, M_BURROWER, M_RAILGUARD, M_ENGINE, M_WAGON, M_WARDEN, M_BASILISK, M_GENERATOR, M_MIRROR, M_TRUCK, M_POST, M_NEST, M_BASTION, M_COLOSSUS, M_COUNT }; // the last five are only in the campaign
+inline const char *const MACHINE_IDS[M_COUNT] = { "skitter", "raider", "lancer", "brute", "mortar", "mender", "carrier", "jugg", "overseer", "goliath", "sentry", "drone", "stowaway", "stormcaller", "kite", "lurker", "burrower", "railguard", "engine", "wagon", "warden", "basilisk", "generator", "mirror", "truck", "post", "nest", "bastion", "colossus" };
 constexpr int FIRST_NEW_MACHINE = M_STOWAWAY, MACHINE_CLASS = CLASS_COUNT + 1; // class number of a machine = MACHINE_CLASS + Machine
 enum Module : int { MO_HEAVY, MO_AUTO, MO_VELOCITY, MO_CRIT, MO_CRYO, MO_PLATE, MO_MECH, MO_TURBO, MO_OVER, MO_MAGNET, MO_TWIN, MO_PIERCE, MO_FRAG, MO_FIRE, MO_ARC, MO_REACT, MO_RAM, MO_CARGO, MO_BARRIER, MO_DRONE, MO_WIND, MO_COUNT };
 inline const char *const MODULE_IDS[MO_COUNT] = { "heavy", "auto", "velocity", "crit", "cryo", "plate", "mech", "turbo", "over", "magnet", "twin", "pierce", "frag", "fire", "arc", "react", "ram", "cargo", "barrier", "drone", "wind" };
@@ -180,6 +180,8 @@ struct Data {
 		front = f;
 		return f.heal_range > 0 && f.wave_r > 0 && f.mark_r > 0 && f.lance_charge > 0 && f.smoke_r > 0 && f.front_arc > 0 && f.turret_life > 0 ? "" : "frontline.json misses numbers";
 	}
+	Json arena;                              // numbers of the things on the maps that can be used
+	std::string load_arena(const std::string &text) { arena = Json::parse(text); return arena["pump"].kind == Json::OBJ ? "" : "arena.json cannot be read"; }
 	std::string load_events(const std::string &text) {
 		const Json j = Json::parse(text);
 		auto box = [](const Json &b) { return Box{ b[0].i(), b[1].i(), b[2].i(), b[3].i() }; };

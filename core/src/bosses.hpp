@@ -35,7 +35,7 @@ inline void Survival::raise_generators(Unit &t, Mind &m, int n) {
 }
 inline void Survival::mind_generator(Unit &t, Mind &m, Unit &, double d, double) {
 	t.x = m.hx; t.y = m.hy; t.vx = t.vy = 0; t.input.mx = t.input.my = 0; t.input.aim = t.turret + 0.02;
-	for (int i : mobs) if (machine(tanks[size_t(i)]) == M_WARDEN && m.n_links == 0) m.links[m.n_links++] = i;
+	for (int i : mobs) if ((machine(tanks[size_t(i)]) == M_WARDEN || machine(tanks[size_t(i)]) == M_COLOSSUS) && m.n_links == 0) m.links[m.n_links++] = i;
 	if (m.cd > 0 || !m.los || d > 420) return;
 	m.cd = 3.3;
 	const double o = rng.range(0, TAU);

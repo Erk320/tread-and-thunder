@@ -1,0 +1,16 @@
+{
+ "note": "Things on the maps that a player can use. Every map lists its own under 'features'; a value there replaces the one here. Seconds, units (64 = one tile) and damage. warn = time to get away, time = how long it lasts, rest = until it can be used again.",
+ "pump": { "hp": 60, "warn": 1.0, "time": 10, "rest": 14, "r": 200, "grip": 0.2, "light": 0.8, "fire": 3.5, "dmg": 24 },
+ "ledge": { "hp": 40, "warn": 1.2, "time": 15, "rest": 12, "dmg": 35, "snow": 45 },
+ "ice": { "warn": 1.2, "time": 8, "rest": 6, "dmg": 30 },
+ "plate": { "rest": 8 },
+ "lever": { "hp": 12, "rest": 8 },
+ "lava": { "warn": 1.6 },
+ "sluice": { "warn": 1.8 },
+ "crane": { "warn": 1.2, "time": 1.5, "dmg": 45 },
+ "train": { "first": 20, "every": 30, "warn": 3.5, "speed": 640, "len": 900, "half": 46, "dmg": 70 },
+ "gong": { "hp": 10, "time": 3, "rest": 20 },
+ "beam": { "r": 1150, "width": 0.2, "every": 11, "time": 0.6 },
+ "glass": { "hp": 24, "rest": 25 },
+ "steam": { "hp": 10, "warn": 0.4, "time": 8, "rest": 12, "r": 160 }
+}

@@ -3,7 +3,7 @@ extends Node
 # What is heard all the time during a battle: the player's engine, the three nearest others, the place, weather and fire. It also decides how hot the music gets.
 const ENGINES := { scout = "light", striker = "medium", titan = "heavy", guardian = "medium", sapper = "medium", longbow = "medium", howitzer = "heavy",
 	jugg = "heavy", goliath = "heavy", warden = "heavy", carrier = "heavy", brute = "heavy", railguard = "heavy", engine = "", wagon = "", turret = "", sentry = "", generator = "", mirror = "", drone = "", kite = "", burrower = "medium" }
-const PLACES := { desert = "amb_desert", snow = "amb_snow", foundry = "amb_foundry", jungle = "amb_jungle", steppe = "amb_steppe", valley = "amb_valley" }
+const PLACES := { desert = "amb_desert", snow = "amb_snow", foundry = "amb_foundry", jungle = "amb_jungle", steppe = "amb_steppe", valley = "amb_valley", yard = "amb_steppe", harbour = "amb_harbour", garden = "amb_garden" }
 const REACH := 760.0
 var view: BattleView
 var action := 0.0 # rises with every shot and blast nearby, falls by itself

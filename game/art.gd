@@ -54,6 +54,23 @@ static func team_material(mask: String, colour: Color) -> ShaderMaterial:
 	m.set_shader_parameter("team", colour.lerp(Color("6f6a5a"), 0.13))
 	return m
 
+# a skin that is drawn by a shader; seed: other places for each part of the tank
+static func live_material(style: int, mask: String, colour: Color, size: Dictionary, seed_: float) -> ShaderMaterial:
+	var m := team_material(mask, colour)
+	m.shader = preload("res://shaders/skin.gdshader")
+	m.set_shader_parameter("style", style)
+	m.set_shader_parameter("box", Vector2(size.w, size.get("h", size.w)))
+	m.set_shader_parameter("seed", seed_)
+	return m
+
+static func skin(id: String) -> Dictionary:
+	for s in json("tanks").skins: if s.id == id: return s
+	return json("tanks").skins[0]
+
+# the pictures a skin is painted on
+static func base_of(id: String) -> String:
+	return "standard" if skin(id).has("live") else id
+
 static func shader(name: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % name)
@@ -118,20 +135,23 @@ static func _machine(m: Dictionary, dir: String, colour: Color) -> Node2D:
 	return root
 
 # Hull, treads, barrel and turret. The turret is the child called "Turret"; treads are "TreadL" and "TreadR".
-static func tank(id: String, skin: String, colour: Color) -> Node2D:
+static func tank(id: String, skin_: String, colour: Color) -> Node2D:
 	var m := about(id)
 	var g: Dictionary = m.geom
 	var dir := folder(id)
 	if not info().tanks.has(id): return _machine(m, dir, colour)
+	var live := int(skin(skin_).get("live", 0))
+	var base := base_of(skin_)
+	var look := func(mask: String, size: Dictionary, n: float) -> ShaderMaterial: return live_material(live, mask, colour, size, n) if live else team_material(mask, colour)
 	var root := Node2D.new()
 	for side in [-1, 1]:
 		var t := sprite(lit(dir + "tread_0"), m.tread)
 		t.name = "TreadL" if side < 0 else "TreadR"
 		t.position.y = side * (g.W - g.tw) / 2.0
 		root.add_child(t)
-	var hull := sprite(lit(dir + "hull_" + skin, dir + "hull"), m.hull)
+	var hull := sprite(lit(dir + "hull_" + base, dir + "hull"), m.hull)
 	hull.name = "Hull"
-	hull.material = team_material(dir + "hull_%s_mask" % skin, colour)
+	hull.material = look.call(dir + "hull_%s_mask" % base, m.hull, 0.0)
 	root.add_child(hull)
 	var turret := Node2D.new()
 	turret.name = "Turret"
@@ -139,10 +159,10 @@ static func tank(id: String, skin: String, colour: Color) -> Node2D:
 	var barrel := sprite(lit(dir + "barrel"), m.barrel)
 	barrel.name = "Barrel"
 	barrel.position.x = m.barrel_x
-	barrel.material = team_material(dir + "barrel_mask", colour)
+	barrel.material = look.call(dir + "barrel_mask", m.barrel, 0.31)
 	turret.add_child(barrel)
-	var top := sprite(lit(dir + "turret_" + skin, dir + "turret"), m.turret)
+	var top := sprite(lit(dir + "turret_" + base, dir + "turret"), m.turret)
 	top.name = "Top"
-	top.material = team_material(dir + "turret_%s_mask" % skin, colour)
+	top.material = look.call(dir + "turret_%s_mask" % base, m.turret, 0.62)
 	turret.add_child(top)
 	return root

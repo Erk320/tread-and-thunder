@@ -15,7 +15,7 @@ int main(int argc, char **argv) {
 	const int per = argc > 2 ? std::atoi(argv[2]) : 40, first = argc > 3 ? std::atoi(argv[3]) : 1;
 	struct Job { int map, mode, diff; Sum sum; };
 	std::vector<Job> jobs;
-	for (int mode : { FFA, TDM }) for (int diff = 0; diff < 4; diff++) for (int m = 0; m < 4; m++) jobs.push_back({ m, mode, diff, Sum() });
+	for (int mode : { FFA, TDM }) for (int diff = 0; diff < 4; diff++) for (int m = 0; m < 7; m++) jobs.push_back({ m, mode, diff, Sum() });
 	std::vector<Json> maps;
 	for (const char *id : FFA_MAPS) maps.push_back(f.map(id));
 	std::atomic<size_t> next{ 0 };
@@ -23,7 +23,7 @@ int main(int argc, char **argv) {
 		for (size_t j; (j = next++) < jobs.size();) {
 			Job &job = jobs[j];
 			for (int i = 0; i < per; i++) {
-				Battle g(f.data);
+				Arena g(f.data);
 				Config c;
 				c.mode = job.mode; c.difficulty = job.diff; c.bots = 7; c.score_limit = job.mode == FFA ? 15 : 30; c.time_limit = 300; c.night = f.night(maps[size_t(job.map)]); c.seed = uint32_t(first * 7919 + i * 104729 + int(j) * 31);
 				g.start(c, maps[size_t(job.map)]);

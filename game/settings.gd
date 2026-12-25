@@ -44,11 +44,26 @@ static var bosses := 0
 static var seen := 0 # one bit for each machine that was met
 static var deck := 63 # run events that have not come up yet, one bit each
 static var run_event := -1 # which event comes; -1 = drawn from the deck, -2 = none (for tests)
+static var medals := [0, 0, 0, 0, 0, 0, 0, 0, 0] # of each mission of the campaign, one bit each (campaign.gd)
+static var mission := "" # the mission that was chosen
+static var mission_tank := "striker" # for the missions that leave the choice open
+static var welcomed := false # the training was offered
+# levels, and what the player chose to wear (data/progress.json)
+static var xp := 0
+static var battles := 0
+static var lived := 0 # events of Survival that were lived through, one bit each
+static var flag := 0
+static var tracks := 0
+static var lamp := 0
+static var horn := 0
+static var boom := 0
+static var wreck := 0
+static var told := [] # what can be used on a map and was explained once
 static var file := FILE # tests use another file, so they never touch the real one
 
 const SAVED := ["sound", "music", "mute", "vibrate", "aim_help", "left_handed", "stick_size", "stick_up", "stick_in", "effects", "shake", "smooth", "show_fps",
 	"mode", "map", "tank", "skin", "color", "difficulty", "bots", "score_ffa", "score_tdm", "time_limit", "front_tank", "front_rule", "front_size", "tickets", "front_kills",
-	"surv_tank", "armory", "cores", "best_wave", "runs", "evacuations", "machines", "bosses", "seen", "deck"]
+	"surv_tank", "armory", "cores", "best_wave", "runs", "evacuations", "machines", "bosses", "seen", "deck", "told", "medals", "mission", "mission_tank", "welcomed", "xp", "battles", "lived", "flag", "tracks", "lamp", "horn", "boom", "wreck"]
 
 static func read(key: String) -> Variant:
 	return (load("res://settings.gd") as GDScript).get(key)
@@ -62,6 +77,7 @@ static func open() -> void:
 	for key in SAVED:
 		var v: Variant = c.get_value("game", key, read(key))
 		if typeof(v) == typeof(read(key)): write(key, v)
+	if not c.has_section_key("game", "xp"): xp = mini(2400, machines + bosses * 25 + runs * 60) # played before there were levels: that counts too
 
 static func save() -> void:
 	var c := ConfigFile.new()

@@ -30,11 +30,12 @@ inline int Survival::spawn_mob(int m, double x, double y, bool minion, bool reve
 	t.spawn_prot = 0;
 	if (m == M_KITE || m == M_RAILGUARD) t.flying = true;
 	if (m == M_BURROWER) { t.flying = t.ghost = true; q.cd = 1.2; }
+	if (t.def->move.speed <= 0) t.angle = t.turret = 0;
 	if (m == M_LURKER) t.veil = 1;
 	mobs.push_back(i);
 	q.hx = t.x; q.hy = t.y;
 	if (c.boss) emit(EV_BOSS, x, y, m, t.revenge, 0, i);
-	else if (m == M_GENERATOR) return i;
+	else if (m == M_GENERATOR || m > M_MIRROR) return i;
 	else if (!(seen_machines >> m & 1)) emit(EV_NEW_MACHINE, x, y, m);
 	seen_machines |= 1 << m;
 	return i;
@@ -48,7 +49,7 @@ inline int Survival::nearest_mob(double x, double y, double range) const {
 inline int Survival::mob_target(const Unit &t) const {
 	int b = me().alive ? player : -1;
 	double bd = b >= 0 ? dist(t.x, t.y, me().x, me().y) : 1e9;
-	for (int i = SENTRIES; i < MACHINES; i++) { const Unit &o = tanks[size_t(i)]; const double d = dist(t.x, t.y, o.x, o.y); if (o.alive && d < 380 && d < bd * 0.6) { bd = d; b = i; } }
+	for (int i = SENTRIES; i < MACHINES; i++) { const Unit &o = tanks[size_t(i)]; if (!o.alive) continue; const double d = dist(t.x, t.y, o.x, o.y); if (d < lure(o, bd)) { bd = d; b = i; } }
 	return b;
 }
 inline void Survival::bullet(const Unit &t, double x, double y, double a, double dmg, double speed, double life, double r, double splash) {
@@ -63,6 +64,13 @@ inline void Survival::think(Unit &t, double dt) {
 	Input &in = t.input;
 	in.fire = false; in.mx = in.my = 0; m.n_links = 0;
 	m.defl = std::max(0.0, m.defl - dt); m.hit_t = std::max(0.0, m.hit_t - dt);
+	if (m.sleep > 0 || m.sleep < 0) { // waits at its place until somebody comes near or shoots; less than 0 = never wakes up
+		const double pd = dist(t.x, t.y, me().x, me().y);
+		if (m.sleep < 0 || !(t.hp < t.max_hp || (me().alive && pd < m.sleep && (pd < m.sleep * 0.6 || world.los(t.x, t.y, me().x, me().y))))) return;
+		for (int i : mobs) if (minds[size_t(i)].sleep > 0 && dist(tanks[size_t(i)].x, tanks[size_t(i)].y, t.x, t.y) < 420) minds[size_t(i)].sleep = 0;
+		m.sleep = 0;
+		emit(EV_MISSION, t.x, t.y, 5, 0, 0, t.id);
+	}
 	if (t.stun_t > 0) { m.laser = m.tell = -1; if (m.ph == 1) m.ph = 0; return; }
 	if ((m.look_t -= dt) <= 0) { m.look_t = 0.2 + rng.range(0, 0.1); m.tg = mob_target(t); m.los = m.tg >= 0 && world.los(t.x, t.y, tanks[size_t(m.tg)].x, tanks[size_t(m.tg)].y) && !(m.tg == player && hidden(t)); }
 	if (m.tg < 0 || !tanks[size_t(m.tg)].alive) return;
@@ -93,6 +101,9 @@ inline void Survival::think(Unit &t, double dt) {
 		case M_WARDEN: mv = mind_warden(t, m, tg, d, dt); break;
 		case M_BASILISK: mv = mind_basilisk(t, m, tg, d, dt); break;
 		case M_GENERATOR: mind_generator(t, m, tg, d, dt); return;
+		case M_NEST: mind_nest(t, m, tg, d, dt); return;
+		case M_BASTION: mind_bastion(t, m, tg, d, dt); return;
+		case M_COLOSSUS: mv = mind_colossus(t, m, tg, d, dt); break;
 		default: break;
 	}
 	if (!t.alive) return;

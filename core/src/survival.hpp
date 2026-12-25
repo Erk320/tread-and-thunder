@@ -45,6 +45,8 @@ constexpr int UPGRADE = 100;                                                    
 struct Mind {
 	int tg = -1, ph = 0, burst = 0, shots = 0, seq = 0, n_links = 0, links[6] = {}, plate = -1;
 	double look_t = 0, cd = 1, ph_t = 0, side = 1, side_t = 1, sh_t = 0, move = 0, un = 0, ua = 0, sc = 0.6, lx = 0, ly = 0, aim = 0, spin = 0, near_d = -1, far_t = 0, ux = 1, uy = 0, life = 0, hit_t = 0;
+	bool post2 = false;                         // campaign: has to be destroyed in this step
+	double sleep = 0;                           // campaign: stays where it is until somebody comes this near
 	double laser = -1, fan = 0, tell = -1, tell_len = 0, defl = 0;              // for drawing: 0 to 1 while it gets ready
 	bool los = false, lock = false, marked = false, post = false;
 	double hx = 0, hy = 0, open = 0;            // where a machine that cannot move stands; seconds until the armor closes again
@@ -118,8 +120,9 @@ public:
 	// ---------- setup ----------
 	std::string start(const Config &c, const Json &map) override {
 		Config q = c;
-		q.mode = SURVIVAL; q.time_limit = 0; q.score_limit = 1 << 30; q.attract = false; q.night = true;
-		if (map["gates"].size() == 0 || map["pois"].size() != POI_COUNT) return "this map has no gates and landmarks";
+		valley = !mission() && map["gates"].size() > 0 && map["pois"].size() == POI_COUNT;
+		q.mode = SURVIVAL; q.time_limit = 0; q.score_limit = 1 << 30; q.attract = false; q.night = by_night();
+		if (!valley && !mission()) return "this map has no gates and landmarks";
 		map_ = &map;
 		const std::string wrong = Battle::start(q, map);
 		map_ = nullptr;
@@ -133,6 +136,8 @@ public:
 		Battle::update(dt);
 	}
 	std::vector<int> standings() const override { return { player }; }
+	bool valley = true;                      // false = a mission of the campaign (mission.hpp) on any map
+	virtual bool mission() const { return false; }
 	bool is_mob(const Unit &t) const { return t.alive && t.team == 1 && !t.decor && t.id != engine; }
 	int machine(const Unit &t) const { return t.cls_i - MACHINE_CLASS; }
 	int lv(int m) const { return levels[m]; }
@@ -232,6 +237,9 @@ protected:
 		flow_t_ = burn_t_ = react_t_ = arc_t_ = barrier_t_ = quiet_t_ = explore_t_ = dir_t_ = spawn_t_ = slow_mo_ = 0; bat_t_ = 6; director_ = D_BUILD; last_tick_s_ = 99; gun_aim = -2.3; gun_recoil = 0;
 		result = RunResult(); rod_ready = wagon_shop = false; wagon_sold = 0;
 		avoid_.assign(world.tiles.size(), 0); avoid_ver_ = -1;
+		depot = depot_yard = { -1e6, -1e6 };
+		if (!valley) for (int k = 0; k < POI_COUNT; k++) { Landmark l; l.id = k; l.x = l.y = -1e6; pois.push_back(l); }
+		else {
 		depot = { m["depot"]["x"].n() * TILE, m["depot"]["y"].n() * TILE };
 		depot_yard = { 32.5 * TILE, 26 * TILE };
 		for (const Json &g : m["gates"].arr) gates.push_back({ g["x"].n() * TILE, g["y"].n() * TILE, false });
@@ -248,8 +256,9 @@ protected:
 		for (const Json &c : m["caches"].arr) caches.push_back({ c[0].n() * TILE, c[1].n() * TILE });
 		order = shuffled(int(caches.size()));
 		for (int k = 0; k < 10; k++) caches[size_t(order[size_t(k)])].on = true;
+		}
 		explored.assign(world.tiles.size(), 0); explored_ver = 0;
-		build_track();
+		if (valley) build_track();
 
 		// every tank that can ever exist gets its place now, so numbers and references stay valid for the whole run
 		tanks.reserve(size_t(POOL));
@@ -264,6 +273,7 @@ protected:
 		bots.assign(tanks.size(), Bot()); minds.assign(tanks.size(), Mind()); died_.assign(tanks.size(), -99.0); mobs.clear();
 		Unit &me = tanks[0];
 		recalc(true);
+		if (!valley) { reveal(world.w * 32, world.h * 32, 99); start_kit(me); start_mission(); return; }
 		place(me, depot_yard.x, depot_yard.y + 40, PI / 2, true);
 		const int kit = run.armory[AR_POCKETS];
 		if (kit > 0) add_item(P_REPAIR, 1, true);
@@ -276,6 +286,24 @@ protected:
 		if (in_practice()) start_practice();
 	}
 	std::vector<double> died_;
+	// what a mission of the campaign does in its own way
+	virtual bool by_night() const { return true; }
+	virtual void start_mission() {}
+	virtual void think_ally(Unit &t, double dt) { think_sentry(t, dt); }
+	virtual Point flow_to() const { return { me().x, me().y }; }          // where the machines are heading
+	virtual double lure(const Unit &o, double player_d) const { (void)o; return std::min(380.0, player_d * 0.6); } // from how far this friend draws them away from the player
+	virtual double want_dark() const { return std::min(0.92, (phase == PH_WAVE ? 0.7 : wave == 0 ? 0.5 + (0.12 - 0.5) * clampd(rest_t / rest_max, 0, 1) : 0.3) + rain * S.ev[RE_STORM]["dark"].n() + fog * S.ev[RE_FOG]["dark"].n()); }
+	virtual void loot(Unit &v) {
+		const ClassDef &c = *v.def;
+		if (!v.minion || rng.chance(0.3)) drop_metal(v.x, v.y, c.scrap * (v.elite ? 2.2 : 1) * (1 + 0.12 * lv(MO_MAGNET)) * D.scrap, v.r());
+		if (!v.minion && !c.boss) { const double k = v.elite ? 0.3 : c.cost > 3 ? 0.1 : 0.035; if (rng.chance(k)) drop_item(v.x, v.y); }
+	}
+	virtual void boss_loot(Unit &v, int m) {
+		const int core = 4 + wave / 5 * 2 + (v.revenge ? 4 : 0);
+		cores += core; time_scale = 0.35; slow_mo_ = 0.9;
+		for (int k = 0; k < 3; k++) { const double x = v.x + rng.range(-70, 70), y = v.y + rng.range(-70, 70); drop_item(x, y); }
+		emit(EV_BOSS_DOWN, v.x, v.y, m, core, 0, v.id);
+	}
 	Unit make_machine(int m, int id) {
 		Unit t;
 		t.id = id; t.cls_i = MACHINE_CLASS + m; t.def = &S.machines[size_t(m)]; t.cls = t.def->move; t.half_w = t.def->half_w;
@@ -454,6 +482,7 @@ protected:
 		if (i < 0) { for (int k = SENTRIES; k < MACHINES; k++) if (!minds[size_t(k)].post && (i < 0 || minds[size_t(k)].life < minds[size_t(i)].life)) i = k; if (i < 0) return; }
 		if (!world.walkable(world.index_at(x, y))) { const int n = world.nearest_walkable(world.index_at(x, y), 4); if (n >= 0) { x = n % world.w * TILE + 32; y = n / world.w * TILE + 32; } }
 		Unit &t = tanks[size_t(i)];
+		if (machine(t) != M_SENTRY) { t = make_machine(M_SENTRY, i); t.team = 0; t.color = cfg.player_color; t.regen = 0; } // a truck of the campaign stood here
 		t.turret_of = player; t.max_hp = t.def->hp * (1 + 0.06 * wave); t.mods = Mods(); t.mods.dmg = 1 + 0.05 * wave;
 		bots[size_t(i)].skill.turret = 9;
 		minds[size_t(i)] = Mind(); minds[size_t(i)].life = life; minds[size_t(i)].post = post;
@@ -578,7 +607,7 @@ protected:
 		const Unit &s = tanks[size_t(src)];
 		Mind &m = minds[size_t(t.id)];
 		const bool plate = machine(t) == M_STOWAWAY;
-		if (machine(t) == M_GENERATOR && src == player) for (int i : mobs) if (machine(tanks[size_t(i)]) == M_WARDEN) minds[size_t(i)].jump = t.id;
+		if (machine(t) == M_GENERATOR && src == player) for (int i : mobs) if (machine(tanks[size_t(i)]) == M_WARDEN || machine(tanks[size_t(i)]) == M_COLOSSUS) minds[size_t(i)].jump = t.id;
 		if (m.shut) { // the armor of a puzzle boss
 			m.defl = 0.4;
 			if (rng.chance(0.5)) { const double a = std::atan2(s.y - t.y, s.x - t.x); emit(EV_ARMOR, t.x + std::cos(a) * t.r(), t.y + std::sin(a) * t.r(), a, 0, 0, t.id); }
@@ -675,8 +704,7 @@ protected:
 		if (v.fake) { emit(EV_BLAST, v.x, v.y, 90, 3); return true; } // only a mirage
 		kills++; p.stats.kills++; p.stats.score += chief ? 200 : int(c.cost * 10); combo++; combo_t = 2.6;
 		if (combo % 10 == 0) { const int b = int(std::round(4 + combo / 5.0)); add_scrap(b); emit(EV_NOTE, p.x, p.y - 48, NOTE_CHAIN, b, combo); }
-		if (!v.minion || rng.chance(0.3)) drop_metal(v.x, v.y, c.scrap * (v.elite ? 2.2 : 1) * (1 + 0.12 * lv(MO_MAGNET)) * D.scrap, v.r());
-		if (!v.minion && !c.boss) { const double k = v.elite ? 0.3 : c.cost > 3 ? 0.1 : 0.035; if (rng.chance(k)) drop_item(v.x, v.y); }
+		loot(v);
 		if (v.elite == EL_VOLATILE) strikes.push_back({ v.x, v.y, 105, 24 * v.mods.dmg, 0.8, 0.8, v.id, SL_BLAST, v.x, v.y });
 		if (lv(MO_FRAG) && kind != K_FRAG && bullets.size() < 150) {
 			const int n = 3 + 2 * lv(MO_FRAG);
@@ -696,10 +724,7 @@ protected:
 		machine_gone(v, m);
 		if (chief) {
 			bosses_down++;
-			const int core = 4 + wave / 5 * 2 + (v.revenge ? 4 : 0);
-			cores += core; time_scale = 0.35; slow_mo_ = 0.9;
-			for (int k = 0; k < 3; k++) { const double x = v.x + rng.range(-70, 70), y = v.y + rng.range(-70, 70); drop_item(x, y); }
-			emit(EV_BOSS_DOWN, v.x, v.y, m, core, 0, v.id);
+			boss_loot(v, m);
 			const std::vector<int> list = mobs;
 			bool other = false; // two bosses: the helpers of the other one stay
 			for (int i : list) other = other || (tanks[size_t(i)].alive && tanks[size_t(i)].def->boss && !tanks[size_t(i)].fake);
@@ -903,7 +928,7 @@ protected:
 		else if (q.id == POI_BOMBER) { add_item(G_AIRSTRIKE, 2, false); open_draft(DT_BOMBER, 2); }
 		else if (q.id == POI_VAULT) { add_scrap(140); cores += 5; open_draft(DT_VAULT, 2); open_draft(DT_VAULT_2, 1, 0.5); }
 	}
-	void explore(double dt) {
+	virtual void explore(double dt) {
 		Unit &p = tanks[size_t(player)];
 		if (!p.alive) return;
 		if ((explore_t_ -= dt) <= 0) { explore_t_ = 0.2; reveal(p.x, p.y, fog > 0.5 ? 4 : 7); }
@@ -975,7 +1000,7 @@ protected:
 		bullets.insert(bullets.end(), fragments_.begin(), fragments_.end()); fragments_.clear();
 		list_mobs(); fill_hazards();
 		for (Unit &t : tanks) { t.bonus_k = 1; t.road_k = 1; t.grip = 1; if (t.alive && !t.flying) ground_effects(t); }
-		for (int i = DRONES; i < MACHINES; i++) if (tanks[size_t(i)].alive) { if (i < SENTRIES) think_drone(tanks[size_t(i)], dt); else think_sentry(tanks[size_t(i)], dt); }
+		for (int i = DRONES; i < MACHINES; i++) if (tanks[size_t(i)].alive) { if (i < SENTRIES) think_drone(tanks[size_t(i)], dt); else think_ally(tanks[size_t(i)], dt); }
 		run_abilities(dt);
 		const std::vector<int> list = mobs;
 		for (int i : list) if (tanks[size_t(i)].alive) think(tanks[size_t(i)], dt * pace(tanks[size_t(i)]));
@@ -986,7 +1011,7 @@ protected:
 		react_t_ -= dt; arc_t_ -= dt; scrap_pop = std::max(0.0, scrap_pop - dt * 4);
 		if (combo_t > 0 && (combo_t -= dt) <= 0) combo = 0;
 		if (barrier_max > 0 && (barrier_t_ -= dt) <= 0) barrier = std::min(barrier_max, barrier + barrier_max * 0.5 * dt);
-		const double want = std::min(0.92, (phase == PH_WAVE ? 0.7 : wave == 0 ? 0.5 + (0.12 - 0.5) * clampd(rest_t / rest_max, 0, 1) : 0.3) + rain * S.ev[RE_STORM]["dark"].n() + fog * S.ev[RE_FOG]["dark"].n());
+		const double want = want_dark();
 		darkness += clampd(want - darkness, -0.09 * dt, 0.09 * dt);
 		for (size_t i = 0; i < strikes.size(); i++) {
 			if ((strikes[i].t -= dt * (strikes[i].src > 0 ? pace(tanks[size_t(strikes[i].src)]) : 1)) > 0) continue;
@@ -1009,10 +1034,11 @@ protected:
 		explore(dt);
 		if ((flow_t_ -= dt) <= 0 && !mobs.empty()) {
 			flow_t_ = 0.32;
-			flow_.build(world, me().x, me().y, avoid_);
+			const Point aim = flow_to();
+			flow_.build(world, aim.x, aim.y, avoid_);
 			bool big = false;
 			for (int i : mobs) big = big || tanks[size_t(i)].r() > 40;
-			if (big) flow_big_.build(world, me().x, me().y, avoid_);
+			if (big) flow_big_.build(world, aim.x, aim.y, avoid_);
 		}
 		for (int i : mobs) if (tanks[size_t(i)].alive && tanks[size_t(i)].r() > 40) smash(tanks[size_t(i)]);
 		update_event(dt);
@@ -1024,6 +1050,9 @@ protected:
 		}
 		if (state != PLAYING) return;
 		list_mobs();
+		run_battle(dt);
+	}
+	virtual void run_battle(double dt) {
 		if (phase == PH_REST) {
 			if (dialogs.empty() && !(event_busy() && rest_t < 4)) rest_t -= dt;
 			const int s = int(std::ceil(rest_t));
@@ -1144,6 +1173,9 @@ protected:
 	Pt mind_warden(Unit &, Mind &, Unit &, double, double);
 	Pt mind_basilisk(Unit &, Mind &, Unit &, double, double);
 	void mind_generator(Unit &, Mind &, Unit &, double, double);
+	void mind_nest(Unit &, Mind &, Unit &, double, double);
+	void mind_bastion(Unit &, Mind &, Unit &, double, double);
+	Pt mind_colossus(Unit &, Mind &, Unit &, double, double);
 	void raise_generators(Unit &t, Mind &m, int n);
 	void set_armor(Unit &t, Mind &m, bool shut, int parts);
 	bool post_place(double from, double to, double apart, int kind, Pt &out);
@@ -1189,3 +1221,4 @@ public:
 #include "bosses.hpp"
 #include "abilities.hpp"
 #include "run_events.hpp"
+#include "mission.hpp"

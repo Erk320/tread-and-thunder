@@ -205,3 +205,23 @@ Avoid Sonniss until its licence has been read; it could not be opened before.
 - **Wind** is one number per map that comes in gusts. Trees, leaves, dust, snow, mist, rain and the sound of the place all follow it.
 - **Mist** drifts over all maps, thin enough to never hide a tank. With effects set to "Few" it is off.
 - **Fires** after big explosions burn 3 to 6 seconds and light what stands around them. They do no damage: they are only a picture.
+
+---
+
+## Maps, campaign and levels (as built in step 5)
+**Maps** (`tools/build_maps.py` makes the seven, `core/src/features.hpp` has the rules)
+- Lava changes sides only when somebody drives over a plate, and stays. On a timer it was only an annoyance.
+- Oil also burns when the leaking pump is shot again or a tank blows up in it. Thin ice breaks only from explosions, never from driving. A dash breaks glass.
+
+**Campaign** (`game/data/missions.json`, rules in `core/src/mission.hpp`, built on top of Survival)
+- Your tank has 40% more armor than elsewhere, and three or four spare ones: one tank against twenty has no other side to share the hits.
+- The depot has to hold three minutes instead of five. Trucks and depot are repaired when any tank stays near, the Guardian does it more than twice as fast.
+- The last mission leaves the choice of the tank open and gives two extra abilities.
+- A mission is a list of steps (go, kill, stay, guard, convoy, race, do). A new mission needs only an entry in the file, no code.
+
+**Levels** (`game/data/progress.json`, `game/progress.gd`)
+- Something new at every level up to 30, not only up to 10: flags, treads, headlights, horns, explosions and wrecks have two to four choices each, spread over the levels.
+- New skins are drawn by one shader (`game/shaders/skin.gdshader`) on the plain pictures. They take no space in the app, and only the player's tank uses it. Each keeps a good part of the team colour.
+- Five special skins: one for each act, one for all 24 medals, one for flying out of Survival after each of the six events.
+- Who played before there were levels gets points for it once, at most 2400 (about level 8).
+- The horn does nothing in the rules. Bots do not hear it.

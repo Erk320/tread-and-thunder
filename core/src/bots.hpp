@@ -477,7 +477,7 @@ inline void Bot::aim_and_fire(Battle &g, int foe, double dt) {
 		return;
 	}
 	Point object;
-	if (skill.bank > 0 && g.object_shot(*this, object)) { in.aim = std::atan2(object.y - t.y, object.x - t.x); in.fire = std::fabs(ang_diff(t.turret, in.aim)) < 0.06; return; }
+	if (g.uses_objects(*this) && g.object_shot(*this, object)) { in.aim = std::atan2(object.y - t.y, object.x - t.x); in.fire = std::fabs(ang_diff(t.turret, in.aim)) < 0.06; return; }
 	if (foe < 0) {
 		in.fire = false;
 		if (t.weapon == W_RICOCHET && skill.bank > 0 && target >= 0) {

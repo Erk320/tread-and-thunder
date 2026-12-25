@@ -14,11 +14,11 @@ var _last := Vector2.INF
 
 func _init(theme: Dictionary, amount: float) -> void:
 	_kind = theme.ambient
-	var n := int({ "rain": 150, "snow": 100, "dust": 80, "embers": 80, "pollen": 46, "fireflies": 44 }.get(_kind, 60) * amount)
+	var n := int({ "rain": 150, "snow": 100, "dust": 80, "embers": 80, "pollen": 46, "fireflies": 44, "mist": 26 }.get(_kind, 60) * amount)
 	var q := Art.quads(n, CanvasItemMaterial.new())
 	(q.material as CanvasItemMaterial).light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	if _kind in ["embers", "fireflies"]: (q.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	if _kind in ["snow", "embers", "fireflies", "pollen"]: q.texture = Pictures.glow()
+	if _kind in ["snow", "embers", "fireflies", "pollen", "mist"]: q.texture = Pictures.glow()
 	add_child(q)
 	_mm = q.multimesh
 	_mm.visible_instance_count = n
@@ -32,6 +32,7 @@ func _init(theme: Dictionary, amount: float) -> void:
 			"dust": c = Color(Color(theme.dustColor), 0.24 * _z[i])
 			"pollen": c = Color(1, 0.96, 0.75, 0.3 * _z[i])
 			"fireflies": c = Color(0.8, 1, 0.45)
+			"mist": c = Color(0.75, 0.84, 0.92, 0.035 + 0.03 * _z[i])
 			_: c = Color("ffb03a") if _z[i] > 1 else Color("ff6a1a")
 		_mm.set_instance_color(i, c)
 
@@ -61,6 +62,7 @@ func follow(cam: Vector2, dt: float) -> void:
 			"snow": v = Vector2(sin(_t * 0.8 + i) * 20 + 12 + 190 * wind * wind, 58 + 30 * wind) * z
 			"dust": v = Vector2((40 + 330 * wind * wind) * z, sin(_t + i) * 12)
 			"embers": v = Vector2(sin(_t * 1.7 + i) * 16, -40 * z)
+			"mist": v = Vector2(16 + 40 * wind, sin(_t * 0.3 + i) * 5) * z
 			"pollen": v = Vector2(12 + 70 * wind * wind + sin(_t * 0.7 + i) * 10, 8 * sin(_t * 0.9 + i * 2)) * z
 			"fireflies": v = Vector2(sin(_t * 0.6 + i * 1.7), cos(_t * 0.5 + i * 2.3)) * 18 * z
 		var p := _p[i] + v * dt - gone * z
@@ -71,5 +73,6 @@ func follow(cam: Vector2, dt: float) -> void:
 			"rain": _mm.set_instance_transform_2d(i, Transform2D(Vector2(0.1 + 0.17 * wind, -1) * (7.5 * z + 4), Vector2(0.6, 0.1), at))
 			"dust": _mm.set_instance_transform_2d(i, Transform2D(Vector2(2 + z * 3.5, 0), Vector2(0, 0.4 + z * 0.3), at))
 			"fireflies": _mm.set_instance_transform_2d(i, Transform2D(Vector2(6.5 * z * maxf(0.0, sin(_t * 1.6 + i * 1.3)), 0), Vector2(0, 6.5 * z * maxf(0.0, sin(_t * 1.6 + i * 1.3))), at))
+			"mist": _mm.set_instance_transform_2d(i, Transform2D(Vector2(150 + 90 * z, 0), Vector2(0, 46 + 26 * z), at))
 			"embers": _mm.set_instance_transform_2d(i, Transform2D(Vector2(3.4 * z * (0.7 + 0.3 * sin(_t * 5 + i)), 0), Vector2(0, 3.4 * z), at))
 			_: _mm.set_instance_transform_2d(i, Transform2D(Vector2(1.6 + z * 2.2, 0), Vector2(0, 1.6 + z * 2.2), at))

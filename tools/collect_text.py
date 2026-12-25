@@ -17,8 +17,11 @@ def add(t):
 
 for f in sorted(glob.glob("game/*.gd")):
     s = open(f, encoding="utf8").read()
-    for m in re.finditer(r'\btr\("((?:[^"\\]|\\.)*)"', s):
+    for m in re.finditer(r'\btr_?\("((?:[^"\\]|\\.)*)"', s):
         add(m[1])
+    for m in re.finditer(r"^const (?:HINTS|LESSON_KEYS|LESSON_PAD) := \{[\s\S]*?\}", s, re.M):
+        for t in re.findall(r'"((?:[^"\\]|\\.)*)"', m[0]):
+            add(t)
     if f.endswith(("menu.gd", "hud.gd")):  # lists whose entries go through tr() later
         for m in re.finditer(r"^const (?:MULTI|STREAK|LEVEL_NAMES|LEVEL_TEXT|AWARDS|ALARMS|USES|GO_LINES|FREE_LINES|EVENT_NAMES|FOUND|AWAKE|WORKING|GATES|SPECIAL|HARDNESS|TIERS|UPGRADES)\b.*$|^\s+for l in \[\[[\s\S]*?\]\]:", s, re.M):
             for t in re.findall(r'"((?:[^"\\]|\\.)*)"', m[0]):
@@ -39,7 +42,22 @@ for t in [*tanks["roles"].values(), tanks["role_tips"], data("frontline")["zone_
     for v in t.values():
         add(v)
 for t in tanks["skins"]:
-    add(t["name"])
+    add(t["name"]); add(t.get("from"))
+progress = data("progress")
+for t in progress["ranks"]:
+    add(t)
+for look in progress["looks"].values():
+    add(look["name"])
+    for o in look["options"]:
+        add(o[0])
+for m in data("missions")["missions"]:
+    for k in ("name", "brief", "teaches"):
+        add(m.get(k))
+    add(m["bonus"].get("text"))
+    for s in m["steps"]:
+        add(s["goal"])
+    for who, text in [l for s in m["steps"] for l in s.get("say", [])] + m.get("end", []):
+        add(who); add(text)
 for t in data("items")["powerups"].values():
     add(t["name"]); add(t["desc"])
 lines = data("bots")["lines"]

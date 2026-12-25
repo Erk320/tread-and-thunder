@@ -371,15 +371,15 @@ inline void Effects::surv_boss(const Survival &s, const View &v, const Unit &u, 
 	if (u.fake) { put(high, x, y, r * 1.2f, r * 1.2f, t * 3, rgb(0xff8ab0), 0.25f + 0.15f * std::sin(t * 23 + x), Q_DASHES, 0.95f, 0.06f, 14); return; }
 	if (u.revenge) put(low, x, y, r * 2.7f, r * 2.7f, 0, rgb(0xff2a1a), 0.42f + 0.14f * std::sin(t * 4), Q_GLOW);
 	if (u.loose) for (int i = 0; i < 2; i++) put(low, x, y, r * (1.5f + 0.3f * float(i)), r * (1.5f + 0.3f * float(i)), t * (i ? -5.f : 4.f), rgb(0xff8a2a), 0.7f, Q_ARC, 0.94f, 0.07f, 1.4f);
-	if (k != M_WARDEN && k != M_BASILISK) return;
-	const Rgb c = k == M_WARDEN ? rgb(0x5fc8ff) : rgb(0xffb84a);
+	if (k != M_WARDEN && k != M_BASILISK && k != M_COLOSSUS) return;
+	const Rgb c = k != M_BASILISK ? rgb(0x5fc8ff) : rgb(0xffb84a);
 	const float o = r + 15;
 	if (m.shut) {
 		put(high, x, y, o * 1.3f, o * 1.3f, 0, c, 0.28f + 0.08f * std::sin(t * 4), Q_GLOW);
 		put(high, x, y, o, o, 0, c, 0.75f, Q_RING, 0.95f, 0.06f);
 		for (int i = 0; i < 6; i++) put(high, x, y, o - 5, o - 5, t * 0.5f + float(i) * 1.047f, c, 0.7f, Q_ARC, 0.9f, 0.12f, 0.75f); // plates of the armor
 	} else if (k == M_BASILISK) put(high, x, y, o, o, -1.571f, rgb(0x7ee08a), 0.9f, Q_ARC, 0.94f, 0.07f, float(6.2832 * clampd(m.open / s.data.surv.boss[u.revenge ? "gaze_open_revenge" : "gaze_open"].n(9), 0, 1))); // how long it stays open
-	if (k == M_WARDEN && m.shut) for (int i : s.mobs) { // the way to each generator: pulses run along the ground
+	if (k != M_BASILISK && m.shut) for (int i : s.mobs) { // the way to each generator: pulses run along the ground
 		const Unit &g = s.tanks[size_t(i)];
 		if (!g.alive || s.machine(g) != M_GENERATOR) continue;
 		const float gx = float(where[size_t(i)].x), gy = float(where[size_t(i)].y), d = std::max(1.f, std::hypot(gx - x, gy - y)), a = std::atan2(y - gy, x - gx);

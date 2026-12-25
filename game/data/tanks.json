@@ -330,6 +330,72 @@
    "id": "gold",
    "name": "Gold",
    "level": 12
+  },
+  {
+   "id": "weathered",
+   "name": "Weathered",
+   "level": 10,
+   "live": 1
+  },
+  {
+   "id": "circuit",
+   "name": "Circuit",
+   "level": 14,
+   "live": 2
+  },
+  {
+   "id": "winter",
+   "name": "Winter",
+   "level": 16,
+   "live": 3
+  },
+  {
+   "id": "hazard",
+   "name": "Hazard",
+   "level": 22,
+   "live": 4
+  },
+  {
+   "id": "ember",
+   "name": "Ember",
+   "level": 25,
+   "live": 5
+  },
+  {
+   "id": "blueprint",
+   "name": "Blueprint",
+   "level": 30,
+   "live": 6
+  },
+  {
+   "id": "sandstorm",
+   "name": "Sandstorm",
+   "from": "Finish the first act of the campaign",
+   "live": 7
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora",
+   "from": "Finish the second act of the campaign",
+   "live": 8
+  },
+  {
+   "id": "machine",
+   "name": "Machine",
+   "from": "Finish the campaign",
+   "live": 9
+  },
+  {
+   "id": "laurel",
+   "name": "Laurel",
+   "from": "Earn every campaign medal",
+   "live": 10
+  },
+  {
+   "id": "tempest",
+   "name": "Tempest",
+   "from": "Fly out of Survival after each of the six events",
+   "live": 11
   }
  ],
  "team_colors": [

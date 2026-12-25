@@ -1,5 +1,6 @@
 // Shared by the tests and the match runner: reads the game's own number and map files.
 #pragma once
+#include "arena.hpp"
 #include "frontline.hpp"
 #include "survival.hpp"
 #include <cstdio>
@@ -20,6 +21,7 @@ struct Files {
 		dir = d;
 		themes = tt::Json::parse(slurp(dir + "/themes.json"));
 		std::string err = data.load(slurp(dir + "/tanks.json"), slurp(dir + "/items.json"), slurp(dir + "/bots.json"), slurp(dir + "/art.json"));
+		if (err.empty()) err = data.load_arena(slurp(dir + "/arena.json"));
 		if (err.empty()) err = data.load_front(slurp(dir + "/frontline.json"));
 		if (err.empty()) err = data.load_events(slurp(dir + "/events.json"));
 		if (err.empty()) err = data.load_survival(slurp(dir + "/survival.json"), slurp(dir + "/runs.json"), slurp(dir + "/items.json"), slurp(dir + "/art.json"));
@@ -29,4 +31,4 @@ struct Files {
 	tt::Json map(const std::string &id) const { return tt::Json::parse(slurp(dir + "/maps/" + id + ".json")); }
 	bool night(const tt::Json &map) const { return themes[map["theme"].str.c_str()]["night"].n() > 0; }
 };
-inline const char *const FFA_MAPS[] = { "dunes", "frost", "foundry", "monsoon" };
+inline const char *const FFA_MAPS[] = { "dunes", "frost", "foundry", "monsoon", "switchyard", "breakwater", "glasshouse" };

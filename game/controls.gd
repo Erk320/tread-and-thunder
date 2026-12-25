@@ -8,6 +8,7 @@ signal map_pressed
 signal order_pressed(zone: int) # keys 1 to 6
 signal next_pressed # key N
 signal shop_pressed # key B
+signal horn_pressed # key H, or a tap on the own tank
 signal pad_pressed(way: Vector2i) # the cross of a game controller; (0, 0) = its A button while the sticks are off
 const TAP_TIME := 0.23
 const TAP_MOVE := 16.0
@@ -34,6 +35,7 @@ var move := Vector2.ZERO
 var _tap := false
 var _ability := 0 # one bit for each that was pressed
 var _down_at := 0.0
+var tank_at_ := Vector2.ZERO # where the player's tank is on the screen
 var _busy := false # the mouse button went down on something else than the battlefield
 
 func layout(room: Rect2) -> void: # room = the screen without the camera hole and the rounded corners
@@ -86,6 +88,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6: order_pressed.emit(e.physical_keycode - KEY_1)
 			elif e.physical_keycode == KEY_N: next_pressed.emit()
 			elif e.physical_keycode == KEY_B: shop_pressed.emit()
+			elif e.physical_keycode == KEY_H: horn_pressed.emit()
 			elif e.physical_keycode in [KEY_SHIFT, KEY_Q]: _ability |= 1
 			elif e.physical_keycode == KEY_E: _ability |= 2 if abilities > 1 else 1
 			elif e.physical_keycode in [KEY_R, KEY_F] and abilities > 2: _ability |= 4
@@ -94,6 +97,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == JOY_BUTTON_START: pause_pressed.emit()
 		elif e.button_index == JOY_BUTTON_BACK: score_pressed.emit()
 		elif e.button_index >= JOY_BUTTON_DPAD_UP and e.button_index <= JOY_BUTTON_DPAD_RIGHT: pad_pressed.emit([Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT][e.button_index - JOY_BUTTON_DPAD_UP])
+		elif e.button_index == JOY_BUTTON_LEFT_STICK: horn_pressed.emit()
 		elif not sticks:
 			if e.button_index == JOY_BUTTON_A: pad_pressed.emit(Vector2i.ZERO)
 		elif e.button_index == JOY_BUTTON_RIGHT_SHOULDER: _ability |= 1
@@ -122,13 +126,14 @@ func _finger_down(index: int, at: Vector2) -> void:
 	st.base = at
 	st.now = at
 	st.v = Vector2.ZERO
-	if st == aim: _down_at = Time.get_ticks_msec() / 1000.0
+	if st == aim or drive.finger < 0 or aim.finger < 0: _down_at = Time.get_ticks_msec() / 1000.0
 
 func _finger_up(index: int) -> void:
 	ability_down = -1
 	for st in [drive, aim]:
 		if st.finger != index: continue
-		if st == aim and Time.get_ticks_msec() / 1000.0 - _down_at < TAP_TIME and st.now.distance_to(st.base) < TAP_MOVE: _tap = true
+		if Settings.horn and Time.get_ticks_msec() / 1000.0 - _down_at < TAP_TIME and st.now.distance_to(st.base) < TAP_MOVE and st.base.distance_to(tank_at_) < 40: horn_pressed.emit()
+		elif st == aim and Time.get_ticks_msec() / 1000.0 - _down_at < TAP_TIME and st.now.distance_to(st.base) < TAP_MOVE: _tap = true
 		st.finger = -1
 		st.v = Vector2.ZERO
 
@@ -138,6 +143,7 @@ static func _stick(x: JoyAxis, y: JoyAxis) -> Vector2:
 
 # works out move, angle and flags for this frame; tank_at = where the player's tank is on the screen
 func read(tank_at: Vector2) -> void:
+	tank_at_ = tank_at
 	flags = S.ASSIST if Settings.aim_help else 0
 	match device:
 		TOUCH:

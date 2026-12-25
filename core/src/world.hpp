@@ -9,7 +9,7 @@
 
 namespace tt {
 constexpr double TILE = 64.0, PI = 3.14159265358979323846, TAU = PI * 2;
-enum Tile : uint8_t { FLOOR, WALL, BRICK, WATER, LAVA, ICE, BUSH, BOOST, TELE, OBJECT }; // OBJECT = part of a battlefield event, solid like a wall
+enum Tile : uint8_t { FLOOR, WALL, BRICK, WATER, LAVA, ICE, BUSH, BOOST, TELE, OBJECT, GLASS }; // OBJECT = part of something on the map that can be used or set off, solid like a wall; GLASS = solid, but you can see through it
 
 inline double clampd(double v, double a, double b) { return v < a ? a : v > b ? b : v; }
 inline double ang_norm(double a) { a = std::fmod(a + PI, TAU); if (a < 0) a += TAU; return a - PI; }
@@ -45,6 +45,7 @@ struct Tank {
 };
 struct Hit { bool hit = false; double t = 1, nx = 0, ny = 0; int tx = 0, ty = 0, prop = -1; uint8_t tile = FLOOR; };
 struct PathPoint { double x, y; int i; bool tp; };
+struct Mover { double x0, y0, x1, y1; };                              // something big that drives through: tanks, shells and eyes do not get past it
 
 class World {
 public:
@@ -55,7 +56,8 @@ public:
 	std::vector<Prop> props;
 	std::vector<double> brick_hp, extra_cost;
 	int version = 0;                                                 // goes up whenever a tile or prop changes; bots plan again when it does
-	double full_brick_hp = 80;
+	double full_brick_hp = 80, full_glass_hp = 24;
+	std::vector<Mover> movers;
 
 	void load(int w_, int h_, const uint8_t *data) {
 		w = w_; h = h_;
@@ -66,7 +68,8 @@ public:
 		for (int i = 0; i < w * h; i++) if (tiles[i] == BRICK) brick_hp[i] = full_brick_hp;
 		extra_cost.assign(w * h, 0.0);
 		g_.assign(w * h, 0.0f); f_.assign(w * h, 0.0f); came_.assign(w * h, 0); stamp_.assign(w * h, 0); closed_.assign(w * h, 0);
-		cur_stamp_ = 0; version = 0;
+		cur_stamp_ = 0; version = 0; movers.clear();
+		for (int i = 0; i < w * h; i++) if (tiles[i] == GLASS) brick_hp[i] = full_glass_hp;
 	}
 	static double prop_hp(int type) { return type == CRATE ? 30 : type == BARREL ? 1 : 1e9; }
 	int add_prop(int tx, int ty, int type) {
@@ -94,7 +97,7 @@ public:
 	}
 	bool damage_brick(int tx, int ty, double dmg) { // true when the brick is gone
 		const int i = ty * w + tx;
-		if (tile(tx, ty) != BRICK) return false;
+		if (tile(tx, ty) != BRICK && tile(tx, ty) != GLASS) return false;
 		if ((brick_hp[i] -= dmg) > 0) return false;
 		tiles[i] = FLOOR;
 		terrain_changed();
@@ -108,7 +111,7 @@ public:
 		prop_at[index_at(p.x, p.y)] = alive ? idx : -1;
 		terrain_changed();
 	}
-	bool walkable(int i) const { const uint8_t t = tiles[i]; return t != WALL && t != BRICK && t != WATER && t != OBJECT && prop_at[i] < 0; }
+	bool walkable(int i) const { const uint8_t t = tiles[i]; return t != WALL && t != BRICK && t != WATER && t != OBJECT && t != GLASS && prop_at[i] < 0; }
 	uint8_t tile(int tx, int ty) const { return tx < 0 || ty < 0 || tx >= w || ty >= h ? uint8_t(WALL) : tiles[ty * w + tx]; }
 	int index_at(double x, double y) const {
 		return int(clampd(std::floor(y / TILE), 0, h - 1)) * w + int(clampd(std::floor(x / TILE), 0, w - 1));
@@ -142,12 +145,13 @@ public:
 			const int y0 = int(std::floor((e.y - r) / TILE)), y1 = int(std::floor((e.y + r) / TILE));
 			for (int ty = y0; ty <= y1; ty++) for (int tx = x0; tx <= x1; tx++) {
 				const uint8_t t = tile(tx, ty);
-				if (t == WALL || t == BRICK || t == WATER || t == OBJECT) hit |= push_out_box(e, r, tx * TILE, ty * TILE, tx * TILE + TILE, ty * TILE + TILE);
+				if (t == WALL || t == BRICK || t == WATER || t == OBJECT || t == GLASS) hit |= push_out_box(e, r, tx * TILE, ty * TILE, tx * TILE + TILE, ty * TILE + TILE);
 				else if (tx >= 0 && ty >= 0 && tx < w && ty < h && prop_at[ty * w + tx] >= 0) {
 					const Prop &p = props[prop_at[ty * w + tx]];
 					hit |= p.box ? push_out_box(e, r, p.x - p.size, p.y - p.size, p.x + p.size, p.y + p.size) : push_out_circle(e, r, p.x, p.y, p.size);
 				}
 			}
+			for (const Mover &m : movers) hit |= push_out_box(e, r, m.x0, m.y0, m.x1, m.y1);
 		}
 		e.x = clampd(e.x, r + 1, w * TILE - r - 1); e.y = clampd(e.y, r + 1, h * TILE - r - 1);
 		return hit;
@@ -156,7 +160,19 @@ public:
 	// ---------- line of sight ----------
 	// walks the grid cell by cell; walls, bricks and props stop it, water does not.
 	// walk = true asks "could a tank go here" instead: water, teleporters and lava stop it too
-	Hit raycast(double x0, double y0, double x1, double y1, bool walk = false, bool avoid_lava = true) const {
+	// see = true looks through glass
+	Hit raycast(double x0, double y0, double x1, double y1, bool walk = false, bool avoid_lava = true, bool see = false) const {
+		const Hit h = cast(x0, y0, x1, y1, walk, avoid_lava, see);
+		if (movers.empty()) return h;
+		Hit best = h;
+		for (const Mover &m : movers) {
+			double at = 0, nx = 0, ny = 0;
+			if (!seg_rect(x0, y0, x1 - x0, y1 - y0, m, at, nx, ny) || (best.hit && at >= best.t)) continue;
+			best = Hit(); best.hit = true; best.t = at; best.nx = nx; best.ny = ny; best.tx = best.ty = -9; best.tile = OBJECT;
+		}
+		return best;
+	}
+	Hit cast(double x0, double y0, double x1, double y1, bool walk, bool avoid_lava, bool see) const {
 		const double dx = x1 - x0, dy = y1 - y0, adx = std::fabs(dx), ady = std::fabs(dy), INF = 1e300;
 		int tx = int(std::floor(x0 / TILE)), ty = int(std::floor(y0 / TILE));
 		const int sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
@@ -167,7 +183,7 @@ public:
 		for (int guard = 0; guard < 300; guard++) {
 			r.tx = tx; r.ty = ty;
 			const uint8_t t = tile(tx, ty);
-			if (t == WALL || t == BRICK || t == OBJECT || (walk && (t == WATER || t == TELE || (avoid_lava && t == LAVA)))) { r.hit = true; r.tile = t; if (!guard) r.t = 0; return r; }
+			if (t == WALL || t == BRICK || t == OBJECT || (t == GLASS && !see) || (walk && (t == WATER || t == TELE || (avoid_lava && t == LAVA)))) { r.hit = true; r.tile = t; if (!guard) r.t = 0; return r; }
 			if (tx >= 0 && ty >= 0 && tx < w && ty < h && prop_at[ty * w + tx] >= 0) {
 				const Prop &p = props[prop_at[ty * w + tx]];
 				double at, nx = 0, ny = 0;
@@ -184,7 +200,7 @@ public:
 		return Hit{};
 	}
 
-	bool los(double x0, double y0, double x1, double y1) const { return !raycast(x0, y0, x1, y1).hit; }
+	bool los(double x0, double y0, double x1, double y1) const { return !raycast(x0, y0, x1, y1, false, true, true).hit; }
 	// can something this wide drive straight there? three parallel rays
 	bool walk_line(double x0, double y0, double x1, double y1, double r, bool avoid_lava = true) const {
 		const double dx = x1 - x0, dy = y1 - y0, l = std::hypot(dx, dy), len = l > 0 ? l : 1, px = -dy / len * r, py = dx / len * r;
@@ -351,6 +367,20 @@ private:
 		if (a < 1e-12 || disc < 0) return false;
 		t = (-b - std::sqrt(disc)) / (2 * a);
 		return t >= 0 && t <= 1;
+	}
+	static bool seg_rect(double x0, double y0, double dx, double dy, const Mover &m, double &t, double &nx, double &ny) {
+		double lo = 0, hi = 1;
+		const double o[2] = { x0, y0 }, d[2] = { dx, dy }, mn[2] = { m.x0, m.y0 }, mx[2] = { m.x1, m.y1 };
+		for (int k = 0; k < 2; k++) {
+			if (std::fabs(d[k]) < 1e-9) { if (o[k] < mn[k] || o[k] > mx[k]) return false; continue; }
+			double a = (mn[k] - o[k]) / d[k], b = (mx[k] - o[k]) / d[k], n = -1;
+			if (a > b) { std::swap(a, b); n = 1; }
+			if (a > lo) { lo = a; nx = k ? 0 : n; ny = k ? n : 0; }
+			hi = std::min(hi, b);
+			if (lo > hi) return false;
+		}
+		t = lo;
+		return true;
 	}
 	static bool seg_box(double x0, double y0, double dx, double dy, const Prop &p, double &t, double &nx, double &ny) {
 		double lo = 0, hi = 1;

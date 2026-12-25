@@ -27,13 +27,22 @@ class BattleCore : public RefCounted {
 	enum { F_HEAD = 44, PER_ZONE = 10, PER_STRIKE = 4, PER_DROP = 3, PER_PLANE = 3, PER_SITE = 21, PER_SMOKE = 4, PER_INTEL = 4 };
 	// and so does Survival; HEAD[26] says where it starts
 	enum { V_HEAD = 90, V_PRICES = 10, PER_POI = 3, PER_SLOT = 2, PER_CACHE = 6, PER_CELL = 3, PER_WARNING = 4, PER_FLYER = 3, PER_PLATE = 4, V_FIXED = tt::MO_COUNT + V_PRICES + tt::POI_COUNT * PER_POI };
+	// things on the map that can be used; HEAD[27] says where it starts
+	enum { A_HEAD = 4, PER_FEATURE = 12 };
+	enum { M_HEAD = 28 };
 	tt::Data data;
-	tt::Battle skirmish{ data };
+	tt::Arena skirmish{ data };
 	tt::Frontline front{ data };
 	tt::Survival surv{ data };
+	tt::Mission mission{ data };
+	tt::Json missions;
 	tt::Battle *now = &skirmish; // the one that is being played
 	bool fronted() const { return now == &front; }
-	bool survived() const { return now == &surv; }
+	bool sent() const { return now == &mission; }                // a mission of the campaign, which is a Survival battle of its own kind
+	bool survived() const { return now == &surv || sent(); }
+	tt::Survival &sv() { return sent() ? mission : surv; }
+	const tt::Survival &sv() const { return sent() ? mission : surv; }
+	const tt::Features *features() const { return now == &skirmish ? &skirmish.features : sent() ? &mission.features : nullptr; }
 	tt::Effects fx;
 	struct Before { double x, y, angle, turret; };
 	std::vector<Before> before;
@@ -62,7 +71,7 @@ class BattleCore : public RefCounted {
 
 protected:
 	static void _bind_methods() {
-		ClassDB::bind_method(D_METHOD("load_data", "tanks", "items", "bots", "art", "themes", "frontline", "events", "survival", "runs"), &BattleCore::load_data);
+		ClassDB::bind_method(D_METHOD("load_data", "tanks", "items", "bots", "art", "themes", "frontline", "events", "survival", "runs", "arena", "missions"), &BattleCore::load_data);
 		ClassDB::bind_method(D_METHOD("start", "settings", "map"), &BattleCore::start);
 		ClassDB::bind_method(D_METHOD("frame", "dt", "move", "aim", "flags", "view", "reach"), &BattleCore::frame);
 		ClassDB::bind_method(D_METHOD("take_events"), &BattleCore::take_events);
@@ -75,6 +84,7 @@ protected:
 		ClassDB::bind_method(D_METHOD("lamps"), &BattleCore::lamps);
 		ClassDB::bind_method(D_METHOD("turret_landed", "at"), &BattleCore::turret_landed);
 		ClassDB::bind_method(D_METHOD("set_quality", "quality"), &BattleCore::set_quality);
+		ClassDB::bind_method(D_METHOD("set_boom", "style"), &BattleCore::set_boom);
 		ClassDB::bind_method(D_METHOD("set_wind", "strength"), &BattleCore::set_wind);
 		ClassDB::bind_method(D_METHOD("layout"), &BattleCore::layout);
 		ClassDB::bind_method(D_METHOD("deploy", "zone", "tank", "go"), &BattleCore::deploy);
@@ -85,17 +95,21 @@ protected:
 		ClassDB::bind_method(D_METHOD("tiles"), &BattleCore::tiles);
 		ClassDB::bind_method(D_METHOD("props"), &BattleCore::props);
 		ClassDB::bind_method(D_METHOD("run_places"), &BattleCore::run_places);
+		ClassDB::bind_method(D_METHOD("mission_result"), &BattleCore::mission_result);
 		ClassDB::bind_method(D_METHOD("run_result"), &BattleCore::run_result);
 		ClassDB::bind_method(D_METHOD("lab", "what", "x", "y"), &BattleCore::lab);
 	}
 
 public:
 	// Returns an empty text, or what is wrong.
-	String load_data(const String &tanks, const String &items, const String &bots, const String &art, const String &themes, const String &frontline, const String &happenings, const String &survival, const String &runs) {
+	String load_data(const String &tanks, const String &items, const String &bots, const String &art, const String &themes, const String &frontline, const String &happenings, const String &survival, const String &runs, const String &arena, const String &tasks) {
 		std::string error = data.load(text(tanks), text(items), text(bots), text(art));
 		if (error.empty()) error = data.load_front(text(frontline));
 		if (error.empty()) error = data.load_events(text(happenings));
 		if (error.empty()) error = data.load_survival(text(survival), text(runs), text(items), text(art));
+		if (error.empty()) error = data.load_arena(text(arena));
+		missions = tt::Json::parse(text(tasks));
+		if (error.empty() && missions["missions"].size() == 0) error = "missions.json is empty";
 		if (!error.empty()) return String(error.c_str());
 		fx.load(tt::Json::parse(text(themes)), tt::Json::parse(text(tanks)), tt::Json::parse(text(items)));
 		fx.load_survival(tt::Json::parse(text(survival)), tt::Json::parse(text(runs)), tt::Json::parse(text(items)));
@@ -112,17 +126,22 @@ public:
 		c.size = int(s.get("size", 12)); c.kills_rule = bool(s.get("kills_rule", false)); c.tickets = int(tt::clampd(int(s.get("tickets", 250)), 10, 2000)); c.events = int(s.get("events", -1));
 		c.truck_spot = int(s.get("truck_spot", -1));
 		now = c.mode == tt::FRONT ? static_cast<tt::Battle *>(&front) : c.mode == tt::SURVIVAL ? static_cast<tt::Battle *>(&surv) : &skirmish;
+		const std::string task = text(s.get("mission", ""));
+		if (!task.empty()) {
+			now = &mission; mission.plan_ = tt::Json();
+			for (const tt::Json &m : missions["missions"].arr) if (m["id"].str == task) mission.plan_ = m;
+		}
 		if (survived()) {
-			surv.run = tt::RunConfig();
+			sv().run = tt::RunConfig();
 			const PackedInt32Array bought = s.get("armory", PackedInt32Array());
-			for (int i = 0; i < tt::AR_COUNT && i < bought.size(); i++) surv.run.armory[i] = int(tt::clampd(bought[i], 0, data.surv.armory_max[i]));
-			surv.run.deck = int(s.get("deck", (1 << tt::RE_COUNT) - 1)); surv.run.event = int(s.get("event", -1)); surv.run.event_wave = int(s.get("event_wave", 0)); surv.run.practice = int(s.get("practice", -1));
+			for (int i = 0; i < tt::AR_COUNT && i < bought.size(); i++) sv().run.armory[i] = int(tt::clampd(bought[i], 0, data.surv.armory_max[i]));
+			sv().run.deck = int(s.get("deck", (1 << tt::RE_COUNT) - 1)); sv().run.event = int(s.get("event", -1)); sv().run.event_wave = int(s.get("event_wave", 0)); sv().run.practice = int(s.get("practice", -1));
 		}
 		const tt::Json map = tt::Json::parse(text(map_text));
 		const std::string error = now->start(c, map);
 		if (!error.empty()) return String(error.c_str());
 		events.clear(); ahead = 0;
-		fx.start(*now, map["theme"].str);
+		fx.start(*now, map["theme"].str, features());
 		remember();
 		return "";
 	}
@@ -160,63 +179,65 @@ public:
 	PackedFloat32Array layer(int which, int size) const { return quads(which == 0 ? fx.low : which == 1 ? fx.mid : which == 2 ? fx.high : fx.light, size); }
 	PackedFloat32Array flashes() const { return floats(fx.flashes); }
 	// ---------- Frontline ----------
+	Dictionary mission_result() const { const tt::MissionResult &r = mission.end; Dictionary d; d["done"] = r.done; d["won"] = r.won; d["bonus"] = r.bonus; d["deaths"] = r.deaths; d["kills"] = r.kills; d["time"] = r.time; return d; }
 	void deploy(int zone, int tank, bool go) { if (fronted()) front.choose_deploy(zone, tank, go); }
 	void order(int zone) { if (fronted()) front.order_squad(zone); }
-	void set_off(int event) { if (fronted()) front.set_off(event); else if (survived()) { surv.force_event(event); pass_on(); } } // the hidden test menu
+	void set_off(int event) { if (fronted()) front.set_off(event); else if (now == &surv) { surv.force_event(event); pass_on(); } else if (sent()) { mission.features.set_off(event); pass_on(); } else { skirmish.features.set_off(event); pass_on(); } } // the hidden test menu
 	// ---------- Survival ----------
 	bool act(int what, int value) {
 		if (!survived()) return false;
-		const bool ok = surv.act(what, value);
+		const bool ok = sv().act(what, value);
 		pass_on();
 		return ok;
 	}
 	// what happened between two steps, because the player tapped something
 	void pass_on() { for (const tt::Event &e : now->events) { fx.event(*now, e); if (events.size() < 2048) events.push_back(e); } now->events.clear(); }
 	// a picture of what the player has not seen yet: brightness and cover per tile
-	PackedByteArray explored() const { PackedByteArray out; if (survived()) { out.resize(int64_t(surv.explored.size()) * 2); uint8_t *p = out.ptrw(); for (uint8_t q : surv.explored) { *p++ = 14; *p++ = q ? 0 : 238; } } return out; }
+	PackedByteArray explored() const { PackedByteArray out; if (survived()) { out.resize(int64_t(sv().explored.size()) * 2); uint8_t *p = out.ptrw(); for (uint8_t q : sv().explored) { *p++ = 14; *p++ = q ? 0 : 238; } } return out; }
 	PackedByteArray tiles() const { PackedByteArray out; const auto &t = now->world.tiles; out.resize(int64_t(t.size())); for (size_t i = 0; i < t.size(); i++) out.set(int64_t(i), t[i]); return out; }
 	PackedFloat32Array props() const { PackedFloat32Array out; for (const tt::Prop &q : now->world.props) for (double v : { q.x, q.y, double(q.alive) }) out.push_back(float(v)); return out; } // x, y, is it there
 	Dictionary run_places() const { // the tiles that a run event changed, and the line it follows
 		Dictionary d;
 		auto list = [](const std::vector<int> &v) { PackedInt32Array out; for (int i : v) out.push_back(i); return out; };
 		PackedVector2Array line;
-		for (const tt::Pt &q : surv.ev_line) line.push_back(Vector2(float(q.x), float(q.y)));
-		d["line"] = line; d["wreck"] = list(surv.wreck_tiles); d["pit"] = list(surv.pit_tiles); d["rock"] = list(surv.rock_tiles); d["tunnel"] = list({ surv.tunnel_a, surv.tunnel_b }); d["cars"] = list(surv.cars);
-		d["bridge"] = Vector2i(surv.bridge_x0, surv.bridge_x1); d["track"] = Vector3(float(surv.track_from), float(surv.track_to), float(surv.track_y));
+		for (const tt::Pt &q : sv().ev_line) line.push_back(Vector2(float(q.x), float(q.y)));
+		d["line"] = line; d["wreck"] = list(sv().wreck_tiles); d["pit"] = list(sv().pit_tiles); d["rock"] = list(sv().rock_tiles); d["tunnel"] = list({ sv().tunnel_a, sv().tunnel_b }); d["cars"] = list(sv().cars);
+		d["bridge"] = Vector2i(sv().bridge_x0, sv().bridge_x1); d["track"] = Vector3(float(sv().track_from), float(sv().track_to), float(sv().track_y));
 		PackedFloat32Array pools;
-		for (const tt::Pool &q : surv.pools) for (double v : { q.x, q.y, q.rx, q.ry }) pools.push_back(float(v));
+		for (const tt::Pool &q : sv().pools) for (double v : { q.x, q.y, q.rx, q.ry }) pools.push_back(float(v));
 		d["pools"] = pools;
 		return d;
 	}
 	Dictionary run_result() const {
-		const tt::RunResult &r = surv.result;
+		const tt::RunResult &r = sv().result;
 		Dictionary d;
 		d["done"] = r.done; d["evac"] = r.evac; d["wave"] = r.wave; d["cleared"] = r.cleared; d["kills"] = r.kills; d["scrap"] = r.scrap; d["cores"] = r.cores; d["bosses"] = r.bosses; d["found"] = r.found; d["killer"] = r.killer; d["events"] = r.events_seen;
-		d["machines"] = surv.seen_machines; d["time"] = surv.time;
+		d["machines"] = sv().seen_machines; d["time"] = sv().time;
 		return d;
 	}
 	// only for tests: 0 go to this wave, 1 scrap, 2 fit a module, 3 put the player here, 4 full armor, 5 a machine here, 6 a prototype, 7 a power cell, 8 landmark on, 9 let the bot drive, 10 no machines, 11 an ability in slot y, 12 ready again, 13 the boss at this part of its health, 14 a machine that came back, 15 offer an ability
 	void lab(int what, double x, double y) {
 		if (what == 16 && now) { fx.event(*now, tt::Event{ float(tt::EV_EXPLOSION), float(x), float(y), 95, 0, 0, -1, -1 }); return; } // only the picture of a blast
-		if (!survived() || surv.player < 0) return;
-		tt::Unit &p = surv.tanks[size_t(surv.player)];
+		if (!survived() || sv().player < 0) return;
+		tt::Unit &p = sv().tanks[size_t(sv().player)];
 		const int n = int(x);
-		if (what == 0) surv.set_wave(n);
-		else if (what == 1) surv.add_scrap(n);
-		else if (what == 2 && n >= 0 && n < tt::MO_COUNT) surv.fit(n);
+		if (what == 0) sv().set_wave(n);
+		else if (what == 1) sv().add_scrap(n);
+		else if (what == 2 && n >= 0 && n < tt::MO_COUNT) sv().fit(n);
 		else if (what == 3) { p.x = x; p.y = y; p.vx = p.vy = 0; }
 		else if (what == 4) p.hp = p.max_hp;
-		else if (what == 5 && n >= 0 && n < tt::M_COUNT) { const double a = y, d = 330; surv.spawn_mob(n, p.x + std::cos(a) * d, p.y + std::sin(a) * d); }
-		else if (what == 6 && n >= 0 && n < tt::PR_COUNT) { surv.proto[n] = true; if (n == tt::PR_ROD) surv.rod_ready = true; }
-		else if (what == 7) surv.cells_held = std::min(3, surv.cells_held + 1);
-		else if (what == 8 && n >= 0 && n < tt::POI_COUNT) surv.pois[size_t(n)].prog = 1;
-		else if (what == 9) surv.autopilot(data.skill_at(x));
-		else if (what == 10) for (int i : surv.mobs) surv.tanks[size_t(i)].alive = false; // clears the field
-		else if (what == 11 && n > 0 && n < tt::A_COUNT) surv.give_ability(n, int(y));
-		else if (what == 12) { p.ability_t = 0; for (tt::Kit &k : surv.kit) k.t = 0; }
-		else if (what == 13) { for (int i : surv.mobs) if (surv.tanks[size_t(i)].def->boss) surv.tanks[size_t(i)].hp = surv.tanks[size_t(i)].max_hp * x; }
-		else if (what == 14 && n >= 0 && n < tt::M_COUNT) surv.spawn_mob(n, p.x + std::cos(y) * 380, p.y + std::sin(y) * 380, false, true);
-		else if (what == 15) { tt::Dialog d; d.type = tt::DLG_ABILITY; d.rarity = n; surv.dialogs.push_back(d); }
+		else if (what == 5 && n >= 0 && n < tt::M_COUNT) { const double a = y, d = 330; sv().spawn_mob(n, p.x + std::cos(a) * d, p.y + std::sin(a) * d); }
+		else if (what == 6 && n >= 0 && n < tt::PR_COUNT) { sv().proto[n] = true; if (n == tt::PR_ROD) sv().rod_ready = true; }
+		else if (what == 7) sv().cells_held = std::min(3, sv().cells_held + 1);
+		else if (what == 8 && n >= 0 && n < tt::POI_COUNT) sv().pois[size_t(n)].prog = 1;
+		else if (what == 9 && x < 0) p.bot = false; // the person drives again
+		else if (what == 9) sv().autopilot(data.skill_at(x));
+		else if (what == 10) for (int i : sv().mobs) sv().tanks[size_t(i)].alive = false; // clears the field
+		else if (what == 11 && n > 0 && n < tt::A_COUNT) sv().give_ability(n, int(y));
+		else if (what == 12) { p.ability_t = 0; for (tt::Kit &k : sv().kit) k.t = 0; }
+		else if (what == 13) { for (int i : sv().mobs) if (sv().tanks[size_t(i)].def->boss) sv().tanks[size_t(i)].hp = sv().tanks[size_t(i)].max_hp * x; }
+		else if (what == 14 && n >= 0 && n < tt::M_COUNT) sv().spawn_mob(n, p.x + std::cos(y) * 380, p.y + std::sin(y) * 380, false, true);
+		else if (what == 15) { tt::Dialog d; d.type = tt::DLG_ABILITY; d.rarity = n; sv().dialogs.push_back(d); }
 		pass_on();
 	}
 	// per tank: class at the start, team, colour, skin, name, is it the player, squad, tank that built this gun turret
@@ -235,9 +256,10 @@ public:
 	PackedFloat32Array lamps() const { PackedFloat32Array out; for (const tt::Lamp &l : now->lamps) for (double v : { l.x, l.y, l.r, double(l.bare), double(l.off) }) out.push_back(float(v)); return out; } // bare = light of a building, there is no lamp to draw
 	void turret_landed(Vector2 at) { fx.turret_landed(at.x, at.y); }
 	void set_wind(double w) { fx.wind = float(tt::clampd(w, 0, 2)); } // now and then, not every frame
+	void set_boom(int style) { fx.boom = style; }
 	void set_quality(double q) { fx.quality = float(tt::clampd(q, 0.3, 1)); }
 	// sizes of the blocks in the state list and the number of event types, so a test can compare them with state.gd
-	PackedInt32Array layout() const { PackedInt32Array out; for (int v : { int(HEAD), int(PER_TANK), int(PER_BULLET), int(PER_MINE), int(PER_ITEM), int(PER_SCRAP), int(PER_SPOT), int(tt::EV_TOTAL), int(PER_ROSTER), int(PER_RESULT), int(F_HEAD), int(PER_ZONE), int(PER_STRIKE), int(PER_DROP), int(PER_PLANE), int(PER_SITE), int(PER_SMOKE), int(PER_INTEL), int(V_HEAD), int(V_FIXED), int(PER_CACHE), int(PER_WARNING), int(PER_PLATE) }) out.push_back(v); return out; }
+	PackedInt32Array layout() const { PackedInt32Array out; for (int v : { int(HEAD), int(PER_TANK), int(PER_BULLET), int(PER_MINE), int(PER_ITEM), int(PER_SCRAP), int(PER_SPOT), int(tt::EV_TOTAL), int(PER_ROSTER), int(PER_RESULT), int(F_HEAD), int(PER_ZONE), int(PER_STRIKE), int(PER_DROP), int(PER_PLANE), int(PER_SITE), int(PER_SMOKE), int(PER_INTEL), int(V_HEAD), int(V_FIXED), int(PER_CACHE), int(PER_WARNING), int(PER_PLATE), int(A_HEAD), int(PER_FEATURE) }) out.push_back(v); return out; }
 
 private:
 	void remember() { before.clear(); for (const tt::Unit &t : now->tanks) before.push_back({ t.x, t.y, t.angle, t.turret }); }
@@ -250,11 +272,11 @@ private:
 	tt::LobAim lob;
 	void find_lob() {
 		lob = tt::LobAim();
-		if (!fronted() || front.player < 0 || front.state != tt::PLAYING) return;
-		const tt::Unit &t = front.tanks[size_t(front.player)];
-		if (!t.alive || t.def->lob_r <= 0 || !front.input.aiming) return;
+		if (!(fronted() || sent()) || now->player < 0 || now->state != tt::PLAYING) return;
+		const tt::Unit &t = now->tanks[size_t(now->player)];
+		if (!t.alive || t.def->lob_r <= 0 || !now->input.aiming) return;
 		tt::Point at{ 0, 0 }; int target = -1;
-		lob.on = front.lob_point(t, nullptr, at, target);
+		lob.on = fronted() ? front.lob_point(t, nullptr, at, target) : mission.lob_point(t, at, target);
 		lob.x = float(at.x); lob.y = float(at.y); lob.r = float(t.def->lob_r) * 0.9f; lob.ready = t.fire_t <= 0; lob.locked = target >= 0;
 	}
 	// what the player's side heard by radio in the last moments but cannot see
@@ -298,8 +320,31 @@ private:
 		for (const tt::Smoke &s : f.smokes) for (double v : { s.x, s.y, s.r, s.t }) *p++ = float(v);
 		for (const auto &i : known) for (float v : i) *p++ = v;
 	}
+	void add_features(PackedFloat32Array &out) const {
+		const tt::Features &q = *features();
+		const int64_t from = out.size();
+		out.resize(from + int64_t(A_HEAD + q.list.size() * PER_FEATURE));
+		float *p = out.ptrw() + from;
+		for (double v : { double(q.list.size()), std::max(0.0, q.gong_t), 0.0, 0.0 }) *p++ = float(v);
+		for (const tt::Feature &f : q.list) for (double v : { double(f.kind), double(f.state), f.t, f.max, f.hp / f.max_hp, double(f.pos), double(f.next), f.x, f.y,
+				f.kind == tt::FX_TRAIN ? f.front : f.kind == tt::FX_PUMP ? q.oil_radius(f) : f.kind == tt::FX_BEAM ? q.beam_angle(f, ahead) : 0.0, double(q.burning(f)), double(f.link) }) *p++ = float(v);
+	}
+	// how the mission is going; the last number of the Survival head says where it starts
+	void add_mission(PackedFloat32Array &out) const {
+		const tt::Mission &m = mission;
+		const int64_t from = out.size();
+		out.resize(from + int64_t(M_HEAD + m.convoy.size() + m.crates.size() * 2));
+		float *p = out.ptrw() + from, *start = p;
+		std::memset(p, 0, size_t(out.size() - from) * sizeof(float));
+		int alive = 0;
+		for (int i : m.convoy) alive += m.tanks[size_t(i)].alive;
+		for (double v : { double(m.step), double(m.steps()), double(m.type), m.x, m.y, m.r, m.type == tt::ST_CONVOY || m.type == tt::ST_DO ? m.prog : m.need > 0 ? m.prog / m.need : 0, m.left, double(m.deaths), double(m.spare), double(m.bonus_now), double(m.bonus_need), double(m.targets()), double(alive), double(m.trucks), double(m.post), m.post_part(), double(m.halted), double(m.won), double(m.heal_to), double(m.what), double(m.bonus), m.need, double(m.convoy.size()), double(m.crates.size()) }) *p++ = float(v);
+		p = start + M_HEAD;
+		for (int i : m.convoy) *p++ = float(i);
+		for (const tt::Point &c : m.crates) { *p++ = float(c.x); *p++ = float(c.y); }
+	}
 	void add_surv(PackedFloat32Array &out) const {
-		const tt::Survival &s = surv;
+		const tt::Survival &s = sv();
 		const int64_t from = out.size();
 		out.resize(from + int64_t(V_HEAD + V_FIXED + s.slots.size() * PER_SLOT + s.caches.size() * PER_CACHE + s.cells.size() * PER_CELL + s.warnings.size() * PER_WARNING + s.planes.size() * PER_FLYER + s.plates.size() * PER_PLATE));
 		float *p = out.ptrw() + from, *start = p;
@@ -335,8 +380,8 @@ private:
 	// what is going on with one tank, one bit each: stunned, on fire, shield plate thrown, below or above the ground, only scenery, shown on the map, boss, flying
 	int bits(const tt::Unit &t) const {
 		if (!survived()) return 0;
-		const tt::Mind &m = surv.minds[size_t(t.id)];
-		return int(t.stun_t > 0) | int(t.burn_t > 0) << 1 | int(m.plate >= 0) << 2 | int(t.ghost) << 3 | int(t.decor) << 4 | int(m.marked) << 5 | int(t.def->boss) << 6 | int(t.flying) << 7 | int(t.fake) << 8 | int(t.revenge) << 9 | int(m.shut) << 10 | int(t.loose) << 11 | int(surv.brake_t > 0 && t.team == 1 && !t.decor) << 12;
+		const tt::Mind &m = sv().minds[size_t(t.id)];
+		return int(t.stun_t > 0) | int(t.burn_t > 0) << 1 | int(m.plate >= 0) << 2 | int(t.ghost) << 3 | int(t.decor) << 4 | int(m.marked) << 5 | int(t.def->boss) << 6 | int(t.flying) << 7 | int(t.fake) << 8 | int(t.revenge) << 9 | int(m.shut) << 10 | int(t.loose) << 11 | int(sv().brake_t > 0 && t.team == 1 && !t.decor) << 12;
 	}
 	PackedFloat32Array state(double k, int steps) const {
 		const tt::Battle &b = *now;
@@ -355,7 +400,7 @@ private:
 		}
 		for (double v : { b.time, double(b.state), b.countdown, b.time_left, double(b.score[0]), double(b.score[1]), double(b.tanks.size()), double(b.bullets.size()), double(b.mines.size()), double(b.items.size()), double(b.scraps.size()), double(b.spots.size()),
 				double(b.world.version), double(b.player), double(b.star), b.time_scale, double(steps), b.end_t, aiming, ax, ay, double(fx.low.size()), double(fx.mid.size()), double(fx.high.size()), double(fx.light.size()),
-				fronted() ? double(out.size()) : 0.0, survived() ? double(out.size()) : 0.0 }) *p++ = float(v);
+				fronted() ? double(out.size()) : 0.0, survived() ? double(out.size()) : 0.0, 0.0 }) *p++ = float(v);
 		p = out.ptrw() + HEAD;
 		for (const tt::Unit &t : b.tanks) {
 			const Before &o = before[size_t(t.id)];
@@ -373,7 +418,8 @@ private:
 		for (const tt::Scrap &s : b.scraps) { p[0] = float(s.x); p[1] = float(s.y); p[2] = float(s.t); p[3] = float(s.life); p[4] = float(s.uid); p += PER_SCRAP; }
 		for (const tt::Spot &s : b.spots) { p[0] = float(s.x); p[1] = float(s.y); p[2] = float(s.timer); p[3] = float(s.item >= 0); p += PER_SPOT; }
 		if (fronted()) add_front(out);
-		if (survived()) add_surv(out);
+		if (survived()) { const int64_t at = out.size(); add_surv(out); if (sent()) { const int64_t to = out.size(); add_mission(out); out.ptrw()[at + V_HEAD - 1] = float(to); } }
+		if (features() && !features()->list.empty()) { const int64_t at = out.size(); add_features(out); out.ptrw()[HEAD - 1] = float(at); }
 		return out;
 	}
 };

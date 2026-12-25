@@ -8,8 +8,9 @@ signal leave # back to the start screen
 signal give_up # stop a Survival run and keep its cores
 signal changed # a setting that something else has to react to
 signal practice(which: int) # one boss of Survival: 0 to 4, or 5 to 9 for its return
+signal start_mission(id: String)
 signal event_test(kind: int) # hidden page: start a battlefield event now, -1 = all
-const MAPS := ["dunes", "frost", "foundry", "monsoon"]
+const MAPS := ["dunes", "frost", "foundry", "monsoon", "switchyard", "breakwater", "glasshouse"]
 const TANKS := ["scout", "striker", "titan"]
 const LEVELS := ["easy", "normal", "hard", "insane", "adaptive"]
 const LEVEL_NAMES := ["Recruit", "Veteran", "Elite", "Legend", "Adaptive"]
@@ -23,7 +24,10 @@ const EVENT_NAMES := ["Fuel truck", "Church tower", "Logs", "Silos", "Bridge", "
 var _heading_taps := 0
 var view_practice := -1 # the boss of the practice that just ended
 var record := false # was the last run the best so far
+var playing_mission := "" # "" = no mission
 var page := ""
+var _tab := "skin" # of the garage
+var _from := "main" # where the garage was opened
 var _back_to := "main"
 var _root := Control.new()
 
@@ -48,6 +52,7 @@ func show_page(id: String) -> void:
 		"setup": _setup()
 		"help": _help()
 		"settings": _settings()
+		"things": _things()
 		"credits": _credits()
 		"licences": _licences()
 		"pause": _pause()
@@ -55,6 +60,9 @@ func show_page(id: String) -> void:
 		"run_events": _run_events()
 		"armory": _armory()
 		"bosses": _bosses()
+		"campaign": _campaign()
+		"garage": _garage()
+		"welcome": _welcome()
 		"wait":
 			_shade(0.8)
 			var l := Ui.label(tr("Loading"), 34, Ui.CREAM, Ui.title)
@@ -71,13 +79,15 @@ func _focus() -> void:
 # false = there was nothing to go back from
 func back() -> bool:
 	match page:
-		"setup", "help": Settings.save(); show_page("main")
+		"setup", "help", "campaign": Settings.save(); show_page("main")
 		"settings": Settings.save(); show_page(_back_to)
 		"credits": show_page("settings")
 		"licences": show_page("credits")
 		"pause": resume.emit()
 		"events", "run_events": show_page("pause")
 		"armory", "bosses": Settings.save(); show_page("setup")
+		"garage": Settings.save(); show_page(_from)
+		"welcome": Settings.welcomed = true; Settings.save(); show_page("main")
 		"result": leave.emit()
 		_: return false
 	return true
@@ -135,14 +145,288 @@ func _main() -> void:
 	var logo := Ui.row([Ui.label("TREAD", 70, Ui.CREAM, Ui.title), Ui.label("&", 50, Ui.RED, Ui.title), Ui.label("THUNDER", 70, Ui.CREAM, Ui.title)], 14)
 	_place(logo, Rect2(room.position, Vector2(640, 80)))
 	_place(Ui.label(tr("Tank battles against bots that see, hear and plan"), 21, Color(Ui.CREAM, 0.85), Ui.medium), Rect2(room.position + Vector2(3, 78), Vector2(600, 30)))
-	var go := Ui.button(tr("Play"), func(): play.emit(), "Primary", Vector2(330, 84))
+	var go := Ui.button(tr("Play"), func(): play.emit(), "Primary", Vector2(350, 78))
 	go.add_theme_font_override("font", Ui.title)
-	go.add_theme_font_size_override("font_size", 40)
+	go.add_theme_font_size_override("font_size", 38)
 	var info := Ui.label(summary(), 18, Color(Ui.CREAM, 0.9))
-	var list := Ui.row([go, info, Ui.button(tr("Battle setup"), show_page.bind("setup"), "", Vector2(330, 56)),
+	var road := Ui.button(tr("Campaign"), show_page.bind("campaign"), "", Vector2(350, 60))
+	road.add_theme_font_size_override("font_size", 24)
+	var list := Ui.row([go, info, road,
+		Ui.row([Ui.wide(Ui.button(tr("Battle setup"), show_page.bind("setup"))), Ui.wide(Ui.button(tr("My tank"), _to_garage.bind("main")))]),
 		Ui.row([Ui.wide(Ui.button(tr("How to play"), show_page.bind("help"))), Ui.wide(Ui.button(tr("Settings"), func(): _back_to = "main"; show_page("settings")))])], 10, true)
 	list.size = list.get_combined_minimum_size()
-	_place(list, Rect2(Vector2(room.position.x, room.end.y - 266), Vector2(330, 266)))
+	_place(list, Rect2(Vector2(room.position.x, room.end.y - 324), Vector2(350, 324)))
+	# who is playing: rank, level, the way to the next one
+	var lv := Progress.info(Settings.xp)
+	var chip := PanelContainer.new()
+	chip.add_theme_stylebox_override("panel", Ui.box(Color(0.08, 0.075, 0.06, 0.72), 9, Color.TRANSPARENT, 0, Vector2(16, 10)))
+	var next := _next_unlock(lv.level)
+	chip.add_child(Ui.row([Ui.row([_badge(lv.level), Ui.row([Ui.label(tr(Progress.rank(lv.level)), 21, Ui.CREAM), Ui.label(tr("%d XP to level %d") % [lv.need - lv.into, lv.level + 1], 17, Color(Ui.CREAM, 0.75), Ui.medium)], -3, true)], 12),
+		_bar(float(lv.into) / lv.need), Ui.label(tr("Next: %s") % next if next else tr("Everything is unlocked"), 17, Ui.GOLD, Ui.medium)], 6, true))
+	_place(chip, Rect2(Vector2(room.end.x - 290, room.position.y), Vector2(290, 0)))
+
+func _to_garage(from: String) -> void:
+	_from = from
+	show_page("garage")
+
+# the level in a shield; gold from level 30
+func _badge(level: int, size := 48.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(size, size)
+	c.draw.connect(func():
+		var k := size / 48.0
+		var shape := PackedVector2Array([Vector2(24, 1), Vector2(45, 8), Vector2(43, 30), Vector2(24, 47), Vector2(5, 30), Vector2(3, 8)])
+		c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * k)
+		c.draw_colored_polygon(shape, Color("8a5a10") if level >= 30 else Color("20201a"))
+		c.draw_set_transform(Vector2(24, 24) * k * 0.12, 0, Vector2.ONE * k * 0.88)
+		c.draw_colored_polygon(shape, Ui.GOLD if level >= 30 else Ui.RED)
+		c.draw_set_transform(Vector2.ZERO)
+		c.draw_string(Ui.title, Vector2(0, 32 * k), str(level), HORIZONTAL_ALIGNMENT_CENTER, size, int(22 * k), Color("4a2c00") if level >= 30 else Color.WHITE))
+	return c
+
+func _bar(part: float, colour := Ui.GOLD, dark := true) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, 8)
+	c.draw.connect(func():
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0, 0, 0, 0.5 if dark else 0.25))
+		c.draw_rect(Rect2(Vector2.ZERO, Vector2(c.size.x * clampf(part, 0, 1), c.size.y)), colour))
+	return c
+
+func _next_unlock(level: int) -> String:
+	for n in range(level + 1, 31):
+		for q in Art.json("tanks").skins: if int(q.get("level", 0)) == n: return tr("%s skin at level %d") % [tr(q.name), n]
+		for k in Progress.LOOKS: for o in Progress.options(k): if int(o[1]) == n: return tr("%s (%s) at level %d") % [tr(o[0]), tr(Progress.data().looks[k].name).to_lower(), n]
+	return ""
+
+# the very first start
+func _welcome() -> void:
+	_shade(0.5)
+	var body := _sheet(tr("Welcome, driver"), 620, 300, null, false)
+	body.add_child(_text(tr("A short training shows you how to drive, aim and use what lies around. It takes about two minutes."), 21, Ui.INK))
+	body.add_child(_text(tr("You can also start it later: it is the first entry of the campaign."), 18))
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(gap)
+	body.add_child(Ui.row([Ui.wide(Ui.button(tr("Skip"), back, "", Vector2(0, 58))), Ui.wide(Ui.button(tr("Start the training"), func(): Settings.welcomed = true; start_mission.emit("training"), "Primary", Vector2(0, 58)), 2)], 12))
+
+# ---------- campaign ----------
+func _stars(have: int, size := 22.0, dark := Color(0, 0, 0, 0.3)) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(size * 3 + 6, size)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func(): for i in 3: _star(c, Vector2(size * (i + 0.5) + i * 3, size / 2), size / 2, Ui.GOLD if have >> i & 1 else dark, have >> i & 1))
+	return c
+
+static func _star(c: CanvasItem, at: Vector2, r: float, colour: Color, edge: bool) -> void:
+	var p := PackedVector2Array()
+	for i in 10: p.append(at + Vector2.from_angle(-PI / 2 + i * PI / 5) * (r if i % 2 == 0 else r * 0.46))
+	c.draw_colored_polygon(p, colour)
+	if edge:
+		p.append(p[0])
+		c.draw_polyline(p, Color("6e4a00"), 1.4, true)
+
+func _campaign() -> void:
+	_shade(0.45)
+	var all := Campaign.all()
+	var at := Campaign.number(Settings.mission)
+	if at < 0 or not Campaign.open(at): at = Campaign.next()
+	var m: Dictionary = all[at]
+	var go := Ui.button(tr("Start"), func(): Settings.save(); start_mission.emit(m.id), "Primary", Vector2(190, 50))
+	var sum := Ui.row([_stars(1, 24).duplicate(), Ui.label("%d / %d" % [Campaign.total(), (all.size() - 1) * 3], 22)], 6)
+	sum.get_child(0).queue_free()
+	var body := _sheet(tr("The Long Road"), 1090, 500, Ui.row([sum, go], 18))
+	var left := Ui.row([], 4, true)
+	for act in range(1, 4):
+		left.add_child(Ui.label(["", tr("Act 1: The machines wake"), tr("Act 2: Holding on"), tr("Act 3: Switch it off")][act], 17, Ui.INK2))
+		var line := Ui.row([], 8)
+		for i in all.size():
+			var a := int(all[i].act)
+			if a == act or (a == 0 and act == 3): line.add_child(Ui.wide(_mission_card(i, i == at)))
+		if act == 3: line.move_child(line.get_child(0), -1) # the training fills the last place
+		left.add_child(line)
+	var right := Ui.row([], 7, true)
+	right.add_child(Ui.label(tr(m.name), 27, Ui.INK, Ui.title))
+	right.add_child(_text(tr(m.brief), 19, Ui.INK))
+	var data: Dictionary = Art.json("tanks")
+	var id: String = m.tank if m.tank else Settings.mission_tank
+	var pic := Garage.new()
+	pic.custom_minimum_size = Vector2(130, 84)
+	pic.show_tank(id, Settings.skin if Progress.has_skin(Art.skin(Settings.skin)) else "standard", Color(data.ffa_colors[Settings.color]), 1.55)
+	var facts := Ui.row([Ui.label("%s, %s" % [tr(data.tanks[id].name), tr(Art.json("maps/" + m.map).name)], 19), _text(tr("About %d minutes") % int(m.minutes), 17), _text(tr("You learn: %s") % tr(m.teaches).to_lower() if m.teaches else "", 17)], 0, true)
+	right.add_child(Ui.row([pic, Ui.wide(facts)], 10))
+	if not m.tank: right.add_child(_stepper(tr("Your tank"), data.order, "mission_tank", func(v): return tr(data.tanks[v].name)))
+	if at > 0:
+		var goals := [tr("Finish the mission"), tr("Lose no tank"), tr(m.bonus.text)]
+		for i in 3:
+			var one := _stars(0, 22)
+			var got := Campaign.medals(at) >> i & 1
+			one = Control.new()
+			one.custom_minimum_size = Vector2(24, 22)
+			one.draw.connect(func(): _star(one, Vector2(12, 11), 11, Ui.GOLD if got else Color(0, 0, 0, 0.25), got))
+			right.add_child(Ui.row([one, Ui.label(goals[i], 19, Ui.INK if got else Ui.INK2)], 8))
+	right.add_child(_stepper(tr("Difficulty"), LEVELS, "difficulty", func(v): return tr(LEVEL_NAMES[LEVELS.find(v)])))
+	body.add_child(Ui.row([Ui.wide(left, 1.5), Ui.wide(right)], 20))
+
+func _mission_card(i: int, on: bool) -> Button:
+	var m: Dictionary = Campaign.all()[i]
+	var open := Campaign.open(i)
+	var c := _card((("%d  " % i) if i else "") + tr(m.name) if open else tr("Locked"), on, _pick.bind("mission", m.id), 104)
+	c.disabled = not open
+	var pic := _picture(load("res://art/previews/%s.webp" % m.map), Vector2(80, 40))
+	if not open: pic.modulate = Color(0.45, 0.43, 0.4, 0.6)
+	elif float(m.get("night", 0)) > 0: pic.modulate = Color(0.5, 0.55, 0.78)
+	_inside(c, pic, 25)
+	if i > 0 and open:
+		var s := _stars(Campaign.medals(i), 21, Color(0, 0, 0, 0.55))
+		pic.add_child(s)
+		s.position = Vector2(5, 5)
+	return c
+
+func _result_mission(view: BattleView) -> void:
+	var r: Dictionary = view.core.mission_result()
+	var m := view.mission
+	var at := Campaign.number(m.id)
+	var foot := Ui.row([Ui.button(tr("Main menu"), func(): leave.emit(), "", Vector2(130, 50)), Ui.button(tr("Campaign"), func(): leave.emit(); show_page("campaign"), "", Vector2(130, 50))])
+	if r.won and at + 1 < Campaign.all().size():
+		foot.add_child(Ui.button(tr("Play again"), func(): restart.emit(), "", Vector2(120, 50)))
+		foot.add_child(Ui.button(tr("Next mission"), func(): Settings.mission = Campaign.all()[at + 1].id; leave.emit(); show_page("campaign"), "Primary", Vector2(170, 50)))
+	else: foot.add_child(Ui.button(tr("Play again") if r.won else tr("Try again"), func(): restart.emit(), "Primary", Vector2(170, 50)))
+	var body := _sheet(tr(m.name) + ": " + (tr("complete") if r.won else tr("failed")), 1000, 440, foot, false)
+	if r.won: for l in m.get("end", []):
+		body.add_child(Ui.row([Ui.label(tr(l[0]), 18, Color("8a2f1c"), Ui.title), Ui.wide(_text(tr(l[1]), 20, Ui.INK))], 12))
+	else: body.add_child(_text(tr("No tank was left, or what you had to protect was lost. The spare tanks are full again when you start over."), 20, Ui.INK))
+	if at > 0:
+		var line := Ui.row([], 12)
+		var now := ((1 if r.won else 0) | (2 if r.won and r.deaths == 0 else 0) | (4 if r.won and r.bonus else 0))
+		var goals := [tr("Mission finished"), tr("No tank lost") if r.deaths == 0 else tr("%d tanks lost") % r.deaths if r.deaths > 1 else tr("1 tank lost"), tr(m.bonus.text)]
+		for i in 3:
+			var p := PanelContainer.new()
+			p.add_theme_stylebox_override("panel", Ui.box(Color("cfbe90"), 7, Color.TRANSPARENT, 0, Vector2(12, 10)))
+			var got := now >> i & 1
+			var one := Control.new()
+			one.custom_minimum_size = Vector2(0, 44)
+			one.draw.connect(func(): _star(one, one.size / 2, 22, Ui.GOLD if got else Color(0, 0, 0, 0.2), got))
+			var t := Ui.label(goals[i], 19, Ui.INK if got else Ui.INK2)
+			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			p.add_child(Ui.row([one, t], 4, true))
+			line.add_child(Ui.wide(p))
+		body.add_child(line)
+	body.add_child(_text(tr("%s, %d machines destroyed") % [Hud.clock(r.time), r.kills], 18))
+	body.add_child(_gain())
+
+# what the battle brought: points, level, unlocks
+func _gain(narrow := false) -> Control:
+	var g := Progress.last
+	var box := Ui.row([], 4, true)
+	if not g: return box
+	var a := Progress.info(g.before)
+	var b := Progress.info(g.after)
+	var bar := _bar(0, Color("d9560f"), false)
+	bar.queue_free()
+	bar = Control.new()
+	bar.custom_minimum_size = Vector2(0, 12)
+	var from: float = 0.0 if g.up else float(a.into) / a.need
+	var to: float = float(b.into) / b.need
+	var t := { v = from }
+	bar.draw.connect(func():
+		bar.draw_rect(Rect2(Vector2.ZERO, bar.size), Color(0, 0, 0, 0.22))
+		bar.draw_rect(Rect2(Vector2.ZERO, Vector2(bar.size.x * t.v, bar.size.y)), Color("d9560f"))
+		bar.draw_rect(Rect2(Vector2.ZERO, Vector2(bar.size.x * from, bar.size.y)), Color("8a3a10")))
+	var move := bar.create_tween()
+	move.tween_method(func(v: float): t.v = v; bar.queue_redraw(), from, to, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_delay(0.25)
+	var how := []
+	for l in g.lines: how.append("%s %d" % [l[0], l[1]])
+	var head := Ui.row([Ui.label(tr("+%d XP") % g.gained, 26), Ui.wide(Ui.label(tr("Level %d") % b.level + ("  " + tr("Level up!") if g.up else ""), 20, Color("a92c1a") if g.up else Ui.INK2))], 12)
+	if not narrow: head.add_child(Ui.label(",  ".join(how), 16, Ui.INK2, Ui.medium))
+	box.add_child(head)
+	box.add_child(bar)
+	if g.fresh:
+		var names: Array = g.fresh.map(func(o): return "%s (%s)" % [tr(o[1]), o[0].to_lower()])
+		var text := _text(tr("Unlocked: %s") % ", ".join(names), 18, Color("a92c1a"))
+		if narrow: box.add_child(text)
+		else: box.add_child(Ui.row([Ui.wide(text), Ui.button(tr("Try it on"), func(): leave.emit(); _to_garage("main"), "", Vector2(130, 44))], 10))
+		Sound.play_here("upgrade")
+	return box
+
+# ---------- my tank: skins and other looks ----------
+func _garage() -> void:
+	_shade(0.5)
+	Progress.check()
+	var lv := Progress.info(Settings.xp)
+	var top := Ui.row([_badge(lv.level, 42), Ui.row([Ui.label(tr("%d XP to level %d") % [lv.need - lv.into, lv.level + 1], 17, Ui.INK2, Ui.medium), _bar(float(lv.into) / lv.need, Color("d9560f"), false)], 2, true)], 10)
+	var body := _sheet(tr("My tank"), 1090, 500, top)
+	var data: Dictionary = Art.json("tanks")
+	var left := Ui.row([], 8, true)
+	var show := Garage.new()
+	show.custom_minimum_size = Vector2(0, 176)
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", Ui.box(Color("7d7458"), 8, Color("5b5442"), 2, Vector2.ZERO))
+	plate.add_child(show)
+	left.add_child(plate)
+	show.show_tank(Settings.mission_tank, Settings.skin, Color(data.ffa_colors[Settings.color]), 2.7)
+	left.add_child(_stepper(tr("Shown on"), data.order, "mission_tank", func(v): return tr(data.tanks[v].name)))
+	left.add_child(_paints(false))
+	left.add_child(_text(tr("In team battles you wear the colour of your side. All of this is only for looks.") , 16))
+	var right := Ui.row([], 8, true)
+	var tabs := Ui.row([], 6)
+	for t in [["skin", tr("Skins")], ["more", tr("Flag, horn and more")]]:
+		var b := Button.new()
+		b.text = t[1]
+		b.theme_type_variation = "Card"
+		b.toggle_mode = true
+		b.button_pressed = _tab == t[0]
+		b.custom_minimum_size.y = 46
+		b.pressed.connect(func(): _tab = t[0]; Sound.play_here("click", 0.8); show_page.call_deferred("garage"))
+		tabs.add_child(Ui.wide(b))
+	right.add_child(tabs)
+	if _tab == "skin":
+		var grid := GridContainer.new()
+		grid.columns = 5
+		for k in ["h_separation", "v_separation"]: grid.add_theme_constant_override(k, 7)
+		for q in data.skins:
+			var open := Progress.has_skin(q)
+			var c := _card(tr(q.name), q.id == Settings.skin, _pick.bind("skin", q.id), 82)
+			if not open:
+				c.disabled = true
+				(c.get_child(0) as Label).text = tr("Level %d") % int(q.level) if q.has("level") else tr(q.name)
+				(c.get_child(0) as Label).add_theme_color_override("font_color", Ui.INK2)
+			var n := Art.tank("striker", q.id, Color(data.ffa_colors[Settings.color]))
+			n.scale = Vector2.ONE * 1.02
+			Garage.set_live(n, 0.7, 0.8, 0.5)
+			if not open: n.modulate = Color(0.62, 0.6, 0.55, 0.75)
+			var hold := Control.new()
+			hold.resized.connect(func(): n.position = hold.size / 2 - Vector2(5, 0))
+			hold.add_child(n)
+			_inside(c, hold, 25)
+			grid.add_child(Ui.wide(c))
+		var scroll := _long(right)
+		scroll.add_child(grid)
+		scroll.add_child(_text(tr("Special skins:"), 17, Ui.INK))
+		for q in data.skins: if q.has("from"): scroll.add_child(_text("%s: %s%s" % [tr(q.name), tr(q.from), "  ✓" if Progress.has_skin(q) else ""], 17))
+	else:
+		var rows := _long(right)
+		for k in Progress.LOOKS: rows.add_child(_look(k))
+		rows.add_child(_text(tr("Tap your own tank to sound the horn. Headlights show on dark maps."), 17))
+	body.add_child(Ui.row([Ui.wide(left), Ui.wide(right, 1.75)], 20))
+	(body.get_child(-1) as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+func _look(k: String) -> Control:
+	var line := Ui.row([Ui.label(tr(Progress.data().looks[k].name), 19)], 6)
+	(line.get_child(0) as Label).custom_minimum_size.x = 118
+	for i in Progress.options(k).size():
+		var o: Array = Progress.options(k)[i]
+		var open := Progress.has_look(k, i)
+		var b := Button.new()
+		b.text = tr(o[0]) if open else tr("Level %d") % int(o[1])
+		b.theme_type_variation = "Card"
+		b.toggle_mode = true
+		b.button_pressed = Settings.read(k) == i
+		b.disabled = not open
+		b.custom_minimum_size.y = 44
+		b.add_theme_font_size_override("font_size", 17)
+		b.pressed.connect(func(): _pick(k, i); if k == "horn" and i: Sound.play_here("honk_%d" % i))
+		line.add_child(Ui.wide(b))
+	return line
 
 # ---------- setup ----------
 func _setup() -> void:
@@ -156,14 +440,16 @@ func _setup() -> void:
 	left.add_child(_choice([["ffa", tr("Free-for-all")], ["tdm", tr("Team deathmatch")], ["front", tr("Frontline")], ["surv", tr("Survival")]], "mode", 50, 19))
 	if Settings.mode == "front": _setup_front(left, right); return
 	if Settings.mode == "surv": _setup_surv(left, right); return
-	var maps := Ui.row([], 8)
+	var maps := GridContainer.new()
+	maps.columns = 4
+	for k in ["h_separation", "v_separation"]: maps.add_theme_constant_override(k, 8)
 	for m in MAPS:
-		var c := _card(tr(Art.json("maps/" + m).name), m == Settings.map, _pick.bind("map", m), 138)
+		var c := _card(tr(Art.json("maps/" + m).name), m == Settings.map, _pick.bind("map", m), 84)
 		var pic := TextureRect.new()
 		pic.texture = load("res://art/previews/%s.webp" % m)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		_inside(c, pic, 27)
+		_inside(c, pic, 25)
 		maps.add_child(Ui.wide(c))
 	left.add_child(maps)
 	left.add_child(Ui.label(tr(Art.json("maps/" + Settings.map).blurb), 17, Ui.INK2, Ui.medium))
@@ -190,9 +476,10 @@ func _setup() -> void:
 	right.add_child(Ui.label("%s: %s" % [tr(d.abilityName), tr(data.ability_text[d.ability])], 17, Ui.INK))
 	right.add_child(_paints(Settings.mode == "tdm"))
 	if Settings.mode == "tdm": right.add_child(Ui.label(tr("In a team battle you wear blue."), 16, Ui.INK2, Ui.medium))
-	var skins := []
-	for s in data.skins: skins.append([s.id, tr(s.name)])
-	right.add_child(_choice(skins, "skin", 44, 17))
+	right.add_child(_wear())
+
+func _wear() -> Control: # the skin has a page of its own
+	return Ui.button(tr("My tank: %s") % tr(Art.skin(Settings.skin).name), _to_garage.bind("setup"), "", Vector2(0, 46))
 
 func _paints(off: bool) -> Control:
 	var data: Dictionary = Art.json("tanks")
@@ -244,9 +531,7 @@ func _setup_front(left: BoxContainer, right: BoxContainer) -> void:
 	right.add_child(Ui.label("%s: %s" % [tr(role.role), tr(role.trait)], 20))
 	right.add_child(_text(tr(role.line) + " " + tr(role.best)))
 	right.add_child(_text("%s: %s" % [tr(d.abilityName), tr(data.ability_text[d.ability])], 17, Ui.INK))
-	var skins := []
-	for s in data.skins: skins.append([s.id, tr(s.name)])
-	right.add_child(_choice(skins, "skin", 44, 17))
+	right.add_child(_wear())
 
 func _picture(tex: Texture2D, size: Vector2) -> TextureRect:
 	var pic := TextureRect.new()
@@ -285,9 +570,7 @@ func _setup_surv(left: BoxContainer, right: BoxContainer) -> void:
 	right.add_child(_text(tr(d.desc)))
 	right.add_child(_text("%s: %s" % [tr(d.abilityName), tr(data.ability_text[d.ability])], 17, Ui.INK))
 	right.add_child(_paints(false))
-	var skins := []
-	for s in data.skins: skins.append([s.id, tr(s.name)])
-	right.add_child(_choice(skins, "skin", 44, 17))
+	right.add_child(_wear())
 	right.add_child(Ui.button(tr("Boss practice"), show_page.bind("bosses"), "", Vector2(0, 50)))
 
 # upgrades that stay, paid with cores
@@ -505,12 +788,13 @@ func _pause() -> void:
 	hidden.flat = true
 	hidden.custom_minimum_size = Vector2(180, 44)
 	hidden.focus_mode = Control.FOCUS_NONE
-	hidden.pressed.connect(func(): _heading_taps += 1; if _heading_taps >= 5 and Settings.mode in ["front", "surv"]: show_page("events" if Settings.mode == "front" else "run_events"))
+	hidden.pressed.connect(func(): _heading_taps += 1; if _heading_taps >= 5: show_page("things" if playing_mission else { front = "events", surv = "run_events" }.get(Settings.mode, "things")))
 	var body := _sheet(tr("Paused"), 400, 360, hidden, false)
 	body.add_child(Ui.button(tr("Continue"), func(): resume.emit(), "Primary", Vector2(0, 62)))
 	body.add_child(Ui.button(tr("Settings"), func(): _back_to = "pause"; show_page("settings")))
 	body.add_child(Ui.button(tr("Start again"), func(): restart.emit()))
-	if Settings.mode == "surv": body.add_child(Ui.button(tr("End the practice") if view_practice >= 0 else tr("End the run and keep the cores"), func(): give_up.emit()))
+	if playing_mission: body.add_child(Ui.button(tr("Leave the mission"), func(): leave.emit()))
+	elif Settings.mode == "surv": body.add_child(Ui.button(tr("End the practice") if view_practice >= 0 else tr("End the run and keep the cores"), func(): give_up.emit()))
 	else: body.add_child(Ui.button(tr("Leave the battle"), func(): leave.emit()))
 
 func _events() -> void:
@@ -559,6 +843,16 @@ func _run_events() -> void:
 	for i in S.RUN_EVENTS.size(): grid.add_child(Ui.wide(Ui.button(tr(Art.json("runs").events[S.RUN_EVENTS[i]].name), func(): event_test.emit(i))))
 	body.add_child(grid)
 
+# Free for all and team deathmatch: everything on this map that can be used
+func _things() -> void:
+	_shade(0.55)
+	var list: Array = Art.json("maps/" + (Campaign.mission(playing_mission).map if playing_mission else Settings.map)).get("features", [])
+	var body := _sheet(tr("Test page"), 620, 420, Ui.button(tr("Back"), func(): show_page("pause")))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	for i in list.size(): grid.add_child(Ui.wide(Ui.button("%d  %s" % [i + 1, (list[i].type as String).capitalize()], func(): event_test.emit(i))))
+	body.add_child(grid)
+
 # Survival: how far it went and what it brought
 func _result_run(res: Dictionary, body: BoxContainer) -> void:
 	var why := tr("Flown out in time.") if res.evac else tr("Destroyed by: %s.") % tr(BattleView.about(S.MACHINES[res.killer]).name) if res.killer >= 0 else tr("The run is over.")
@@ -583,6 +877,7 @@ func _result_run(res: Dictionary, body: BoxContainer) -> void:
 	for i in S.RUN_EVENTS.size(): if int(res.events) >> i & 1: names.append(tr(Art.json("runs").events[S.RUN_EVENTS[i]].name))
 	body.add_child(_text(tr("What happened in the valley: %s") % (", ".join(names) if names else tr("nothing unusual")), 18))
 	body.add_child(Ui.row([_core(40), Ui.wide(Ui.row([Ui.label(tr("+%d cores") % res.cores, 28), _text(tr("%d in the bank") % Settings.cores, 18)], -4, true)), Ui.button(tr("Open the armory"), func(): leave.emit(); show_page("armory"), "", Vector2(200, 56))], 12))
+	body.add_child(_gain())
 
 # Frontline: both sides next to each other, and what the player did
 func _result_front(view: BattleView, res: PackedFloat32Array, body: BoxContainer) -> void:
@@ -593,6 +888,7 @@ func _result_front(view: BattleView, res: PackedFloat32Array, body: BoxContainer
 			[tr("Spotted"), str(mine.call(S.T_SPOTTED))], [tr("Best streak"), str(mine.call(S.T_BEST))], [tr("Time"), Hud.clock(view.settings.time_limit - view.state[S.TIME_LEFT])]]:
 		top.add_child(Ui.wide(Ui.row([Ui.label(f[0], 16, Ui.INK2, Ui.medium), Ui.label(f[1], 24)], 0, true)))
 	body.add_child(top)
+	if Progress.last: body.add_child(_gain())
 	var both := Ui.row([], 34)
 	var data: Dictionary = Art.json("tanks")
 	for side in 2:
@@ -628,10 +924,14 @@ func show_result(view: BattleView) -> void:
 	hide_all()
 	page = "result"
 	_shade(0.5)
+	if view.mission:
+		_result_mission(view)
+		if Input.get_connected_joypads(): _focus.call_deferred()
+		return
 	if view.run:
 		var run: Dictionary = view.core.run_result()
 		var below := Ui.row([Ui.button(tr("Main menu"), func(): leave.emit(), "", Vector2(130, 50)), Ui.button(tr("Play again"), func(): restart.emit(), "Primary", Vector2(170, 50))])
-		_result_run(run, _sheet((tr("Boss beaten") if run.bosses and run.killer < 0 else tr("Try again")) if view_practice >= 0 else tr("Evacuated") if run.evac else tr("Overrun") if run.killer >= 0 else tr("Run ended"), 1000, 440, below, false))
+		_result_run(run, _sheet((tr("Boss beaten") if run.bosses and run.killer < 0 else tr("Try again")) if view_practice >= 0 else tr("Evacuated") if run.evac else tr("Overrun") if run.killer >= 0 else tr("Run ended"), 1000, 490, below, false))
 		if Input.get_connected_joypads(): _focus.call_deferred()
 		return
 	var order: PackedInt32Array = view.core.standings()
@@ -665,6 +965,7 @@ func show_result(view: BattleView) -> void:
 	for f in [[tr("Hits"), "%d%%" % (100 * mine.call(6) / maxi(1, mine.call(5)))], [tr("Damage"), str(mine.call(4))], [tr("Best streak"), str(mine.call(7))], [tr("Time"), Hud.clock(view.settings.time_limit - view.state[S.TIME_LEFT])]]:
 		facts.add_child(Ui.row([Ui.wide(Ui.label(f[0], 20, Ui.INK2, Ui.medium)), Ui.label(f[1], 24)]))
 	facts.custom_minimum_size.x = 250
+	facts.add_child(_gain(true))
 	var all := Ui.row([Ui.wide(table), facts], 40)
 	body.add_child(all)
 	if Input.get_connected_joypads(): _focus.call_deferred()

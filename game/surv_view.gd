@@ -145,6 +145,14 @@ func _pool(at: Vector2, size: Vector2) -> void:
 func update(dt: float) -> void:
 	_clock += dt
 	var st := view.state
+	_landmarks_turn(dt)
+	_treasure(st)
+	FrontView.fly_planes(map, _planes, st, view.at_flyers, int(view.surv(S.V_PLANES)))
+	_shields(st)
+	_valley()
+	_weather()
+
+func _landmarks_turn(dt: float) -> void:
 	_rotor.rotation += dt * (1.32 if on(S.POWER) else 0.21) * (1 + 4 * view.surv(S.V_WIND))
 	_rotor_shade.rotation = _rotor.rotation
 	_gun.rotation = view.surv(S.V_GUN_AIM)
@@ -152,9 +160,8 @@ func update(dt: float) -> void:
 	_gun_shade.rotation = _gun.rotation
 	_gun_shade.position = _gun.position + Vector2(9, 12)
 	_dish.queue_redraw()
-	_treasure(st)
-	FrontView.fly_planes(map, _planes, st, view.at_flyers, int(view.surv(S.V_PLANES)))
-	_shields(st)
+
+func _valley() -> void: # what the run events do
 	_fall()
 	var open := int(view.surv(S.V_ROOFS))
 	if open != _roofs:
@@ -164,7 +171,6 @@ func update(dt: float) -> void:
 	var flood := view.surv(S.V_FLOOD)
 	for m in _pools: m.set_shader_parameter("level", flood)
 	for n in map.get_children(): if n.has_meta("pool"): n.visible = flood > 0.01
-	_weather()
 	var shaking := view.surv(S.V_QUAKE)
 	if shaking > 0: view._trauma = maxf(view._trauma, minf(0.75, shaking * 0.62))
 	Sound.loop("wind", view.surv(S.V_WIND) * (1.0 if int(view.surv(S.V_EVENT)) != S.TORNADO else clampf(1.25 - Vector2(view.surv(S.V_TX), view.surv(S.V_TY)).distance_to(view.tank_at(view.player)) / 2200, 0.35, 1.0)))

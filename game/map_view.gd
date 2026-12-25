@@ -8,6 +8,7 @@ const SPOTS := 256
 const DARK := Color(0.06, 0.05, 0.1)
 var data: Dictionary
 var theme: Dictionary
+var own_tracks := 0 # the pattern of the player's treads
 var floor_layer := Node2D.new()
 var tanks := Node2D.new()
 var air := Node2D.new()
@@ -40,7 +41,7 @@ func build(id: String, picture_only := false) -> void:
 	w = int(data.w)
 	h = int(data.h)
 	tiles.resize(w * h)
-	for y in h: for x in w: tiles[y * w + x] = int((data.tiles[y] as String)[x])
+	for y in h: for x in w: tiles[y * w + x] = (data.tiles[y] as String).unicode_at(x) - 48 # 10 = glass is written as ":"
 	var art := Art.info()
 	var g: Dictionary = art.ground[id]
 	for y in int(g.ny): for x in int(g.nx):
@@ -138,7 +139,7 @@ func tile(x: int, y: int) -> int:
 	return tiles[y * w + x] if x >= 0 and y >= 0 and x < w and y < h else 1
 
 func solid(p: Vector2) -> bool:
-	return tile(int(p.x / T), int(p.y / T)) in [1, 2, 9]
+	return tile(int(p.x / T), int(p.y / T)) in [1, 2, 9, 10]
 
 func _plant(key: String, at: Vector2) -> Sprite2D:
 	key = "%s/%s" % [data.theme, key]
@@ -276,7 +277,7 @@ func add_marks(list: PackedFloat32Array) -> void:
 			n = _track_n % TRACKS
 			_track_n += 1
 			colour = Color(1, 1, 1, 0.13) if list[i + 7] == 5 else Color(theme.track[0] / 255.0, theme.track[1] / 255.0, theme.track[2] / 255.0, theme.trackAlpha * 1.25)
-			extra = Color(0, list[i + 4], _clock, 55)
+			extra = Color(own_tracks * 0.1 if list[i + 6] > 0.5 else 0.0, list[i + 4], _clock, 55)
 			m.visible_instance_count = mini(_track_n, TRACKS)
 		else:
 			m = _spots.multimesh

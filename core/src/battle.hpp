@@ -119,6 +119,14 @@ enum EventType {
 	EV_MIRROR,        // a mirror rises (a 1) or is trampled (a 0): id
 	EV_SPLIT,         // a boss splits into mirages: id
 	EV_LOOSE,         // a boss throws off its armor: id
+	// things on the map that can be used: a which kind (FeatureKind), id feature
+	EV_FEATURE_HIT,   // somebody shot at it: b health left 0 to 1
+	EV_FEATURE_ALARM, // about to happen: b seconds left, c which place, id2 who
+	EV_FEATURE_GO,    // it happens: b which place, id2 who
+	EV_FEATURE_END,   // it is over: b which place
+	EV_FEATURE_READY, // can be used again
+	EV_MISSION,       // campaign, a: 0 a step begins (b which), 1 tank lost (b tanks left), 2 a truck is gone, 3 bonus task (b how many), 4 it is over (b won), 5 a machine woke up
+	EV_GLASS,         // a 1 = a pane broke, 0 = it is back, b tile
 	EV_TOTAL
 };
 enum Note { NOTE_FULL, NOTE_EARLY, NOTE_CHAIN, NOTE_ARMOR_FULL, NOTE_WITHDRAWN };
@@ -296,6 +304,7 @@ struct PlayerInput {
 };
 
 class Battle {
+	friend class Features;                      // the things on the map that can be used (features.hpp) are part of the rules
 public:
 	const Data &data;
 	Config cfg;
@@ -351,6 +360,8 @@ public:
 		last_beep_ = 4; last_tick_ = 99; warned_ = first_blood_ = false; adapt_ = 0.38; adapt_t_ = 14; chat_t_ = 0; vis_t_ = 0; leader_ = -1; next_uid_ = 1; star = -1; star_t_ = 0;
 		time_up = false;
 		input = PlayerInput(); tap_shot_ = 0;
+		const std::string wrong = prepare(map);
+		if (!wrong.empty()) return wrong;
 		if (cfg.night) compute_lights(map);
 		start_tanks();
 		visible.assign(tanks.size(), 0);
@@ -528,7 +539,7 @@ public:
 		}
 		const int tr = int(std::ceil(radius / TILE)), cx = int(std::floor(x / TILE)), cy = int(std::floor(y / TILE));
 		for (int ty = cy - tr; ty <= cy + tr; ty++) for (int tx = cx - tr; tx <= cx + tr; tx++)
-			if (world.tile(tx, ty) == BRICK && dist(x, y, tx * TILE + TILE / 2, ty * TILE + TILE / 2) < radius + 24) hit_brick(tx, ty, dmg);
+			if ((world.tile(tx, ty) == BRICK || world.tile(tx, ty) == GLASS) && dist(x, y, tx * TILE + TILE / 2, ty * TILE + TILE / 2) < radius + 24) hit_brick(tx, ty, dmg);
 		blast_object(x, y, radius, dmg, src);
 		for (Mine &m : mines) if (m.alive && dist(x, y, m.x, m.y) < radius * 0.8) { m.alive = false; explode(m.x, m.y, 95, 58, m.owner, K_MINE); }
 	}
@@ -540,12 +551,16 @@ public:
 
 protected:
 	// ---------- what the big modes will replace ----------
+	virtual std::string prepare(const Json &) { return ""; } // before lamps and tanks: things that belong to the map
 	virtual void mode_update(double) {}
 	virtual void ready_to_respawn(Unit &t) { spawn(t, false); }
 	virtual double mod_damage(const Unit &, double dmg, int, int) { return dmg; }
 	virtual void think_extra(double) {}                // gun turrets decide here
 	virtual void hit_object(int, int, double, int) {}  // a shell hits a tile of a battlefield event
 	virtual void blast_object(double, double, double, double, int) {}
+	virtual void steam(double x, double y, double r, double seconds) { smokes.push_back({ x, y, r, seconds, seconds, -2, x + y * 7 }); }
+	int owner_of(int by) const { return by >= 0 && tanks[size_t(by)].turret_of >= 0 ? tanks[size_t(by)].turret_of : by; } // what a gun turret does counts for its builder
+	virtual void heavy_hit(double, double, double, int) {} // a shell with a big splash came down here
 	virtual bool special_fire(Unit &) { return false; } // true = this tank does not shoot straight
 	virtual void role_ability(Unit &) {}
 	virtual void ability_used(Unit &) {}
@@ -573,6 +588,7 @@ public:
 	virtual bool bot_lob(const Unit &, const Skill &, Point &) { return false; }
 	virtual bool zone_circle(int, double &, double &, double &) const { return false; }
 	virtual bool object_shot(const Bot &, Point &) const { return false; } // something worth shooting at next to an enemy
+	virtual bool uses_objects(const Bot &b) const { return b.skill.bank > 0; }
 
 protected:
 	std::vector<Point> spawns_[3];                     // blue, red, free for all
@@ -604,6 +620,9 @@ protected:
 			const double x = tx * TILE + TILE / 2, y = ty * TILE + TILE / 2 - WALL_HEIGHT;
 			if (far_from_all(x, y, 4 * TILE)) lamps.push_back({ x, y, 230 });
 		}
+		light_tiles();
+	}
+	void light_tiles() {
 		lit_.assign(world.tiles.size(), 0);
 		for (int ty = 0; ty < world.h; ty++) for (int tx = 0; tx < world.w; tx++) {
 			bool l = false;
@@ -901,7 +920,7 @@ protected:
 				}
 				b.alive = false;
 				if (wall.prop >= 0) { damage_prop(wall.prop, b.dmg, b.owner); emit(EV_PROP_HIT, hx, hy, wall.nx, wall.ny, 0, wall.prop); }
-				else { emit(EV_WALL_HIT, hx, hy, wall.nx, wall.ny); if (wall.tile == BRICK) hit_brick(wall.tx, wall.ty, own.mods.drill ? 1e4 : b.dmg); else if (wall.tile == OBJECT) hit_object(wall.tx, wall.ty, b.dmg, b.owner); }
+				else { emit(EV_WALL_HIT, hx, hy, wall.nx, wall.ny); if (wall.tile == BRICK || wall.tile == GLASS) hit_brick(wall.tx, wall.ty, own.mods.drill ? 1e4 : b.dmg); else if (wall.tile == OBJECT) hit_object(wall.tx, wall.ty, b.dmg, b.owner); }
 				if (b.splash > 0) splash(b, hx, hy, -1);
 			}
 		}
@@ -932,6 +951,7 @@ protected:
 	}
 	void splash(const Bullet &b, double x, double y, int except) {
 		emit(EV_SPLASH, x, y, b.splash);
+		if (b.splash >= 40) heavy_hit(x, y, b.dmg, b.owner);
 		for (Unit &t : tanks) {
 			if (!t.alive || t.ghost || t.id == except || !tanks[b.owner].enemy_of(t)) continue;
 			const double d = dist(x, y, t.x, t.y);
@@ -957,7 +977,7 @@ protected:
 		if (any) own.stats.hits++;
 		if (hit.hit) {
 			if (hit.prop >= 0) damage_prop(hit.prop, dmg, own.id);
-			else { emit(EV_WALL_HIT, hx, hy, hit.nx, hit.ny); if (hit.tile == BRICK) hit_brick(hit.tx, hit.ty, dmg); else if (hit.tile == OBJECT) hit_object(hit.tx, hit.ty, dmg, own.id); }
+			else { emit(EV_WALL_HIT, hx, hy, hit.nx, hit.ny); if (hit.tile == BRICK || hit.tile == GLASS) hit_brick(hit.tx, hit.ty, dmg); else if (hit.tile == OBJECT) hit_object(hit.tx, hit.ty, dmg, own.id); }
 		}
 		emit(EV_RAIL, x, y, hx, hy, lance ? 1 : own.def->machine ? 2 : 0, own.id);
 	}
@@ -988,6 +1008,7 @@ protected:
 	void detonate(Mine &m) { if (!m.alive) return; m.alive = false; explode(m.x, m.y, 95, 58, m.owner, K_MINE); }
 	void hit_brick(int tx, int ty, double dmg) {
 		const double x = tx * TILE + TILE / 2, y = ty * TILE + TILE / 2;
+		if (world.tile(tx, ty) == GLASS) { if (world.damage_brick(tx, ty, dmg)) emit(EV_GLASS, x, y, 1, ty * world.w + tx); return; }
 		if (world.damage_brick(tx, ty, dmg)) emit(EV_BRICK, x, y, tx, ty);
 		else emit(EV_BRICK_HURT, x, y, tx, ty, world.brick_hp[size_t(ty * world.w + tx)] / world.full_brick_hp);
 	}

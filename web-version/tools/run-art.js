@@ -23,8 +23,11 @@
     lurker: { L: 40, W: 36, tw: 6, tr: 8, bl: 0 }, burrower: { L: 58, W: 44, tw: 11, tr: 11, bl: 0 }, railguard: { L: 80, W: 58, tw: 0, tr: 18, bl: 32, bw: 5, brake: 7.6, brakeL: 6, guns: [-7, 7] },
     engine: { L: 118, W: 56, tw: 0, tr: 10, bl: 0 }, wagon: { L: 118, W: 54, tw: 0, tr: 10, bl: 0 },
     warden: { L: 104, W: 98, tw: 22, tr: 29, bl: 48, bw: 9, brake: 15, brakeL: 9, guns: [-13, 13] }, basilisk: { L: 118, W: 98, tw: 0, tr: 27, bl: 44, bw: 15, brake: 22, brakeL: 8 }, generator: { L: 64, W: 64, tw: 0, tr: 15, bl: 0 }, mirror: { L: 34, W: 66, tw: 0, tr: 7, bl: 0 },
+    // only in the campaign
+    truck: { L: 66, W: 38, tw: 9, tr: 9, bl: 0 }, post: { L: 92, W: 92, tw: 0, tr: 18, bl: 0 }, nest: { L: 88, W: 88, tw: 0, tr: 18, bl: 0 }, bastion: { L: 74, W: 74, tw: 0, tr: 22, bl: 40, bw: 8, brake: 12, brakeL: 8 },
+    colossus: { L: 128, W: 118, tw: 26, tr: 36, bl: 54, bw: 12, brake: 19, brakeL: 11, guns: [-17, 17] },
   });
-  const EYES = { stowaway: '#ffb02a', stormcaller: '#6fe0ff', kite: '#ffb02a', lurker: '#ff3a55', burrower: '#ffb02a', railguard: '#ff5a2a', engine: '#ffe9a8', wagon: '#ffe9a8', warden: '#5fc8ff', basilisk: '#ffb84a', generator: '#5fc8ff', mirror: '#cfefff' };
+  const EYES = { stowaway: '#ffb02a', stormcaller: '#6fe0ff', kite: '#ffb02a', lurker: '#ff3a55', burrower: '#ffb02a', railguard: '#ff5a2a', engine: '#ffe9a8', wagon: '#ffe9a8', warden: '#5fc8ff', basilisk: '#ffb84a', generator: '#5fc8ff', mirror: '#cfefff', truck: '#ffe9a8', post: '#8fe08a', nest: '#ff7a3a', bastion: '#ff4a3a', colossus: '#ff6a4a' };
   const PALE = '#76808a', PALE_D = '#4d5661', SCALE = ['#4f6048', '#5c6e50', '#465640'], BRONZE = '#a8834a';
   Object.assign(MACHINE_HULL, {
     stowaway(s, g, col) { // built from aircraft parts and freight
@@ -77,6 +80,32 @@
       s.poly([[-1, -30], [5, -31], [9, -16], [10.6, 0], [9, 16], [5, 31], [-1, 30], [2, 15], [3, 0], [2, -15]], BRONZE, 0.86, 2.2, 0.4); s.poly([[4.4, -27], [7.6, -15], [9.2, 0], [7.6, 15], [4.4, 27], [6.6, 27], [10.8, 15], [12.4, 0], [10.8, -15], [6.6, -27]], '#dff3ff', 0.98, 1, 0.1);
       s.paint((c) => { c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(8, -20); c.quadraticCurveTo(12.6, -8, 11.8, 4); c.stroke(); }); s.rivets([[1, -26], [1, 26], [3.4, -10], [3.4, 10]], 0.9);
     },
+    truck(s, g, col) { // our supply truck: a cab with a hood, a canvas roof over the load
+      s.box(-32, -15, 62, 30, 2, '#3b3f36', 0.5, 2.4, 0.34); s.box(-32, -17, 40, 34, 3, '#8d8560', 0.84, 4, 0.42); for (const x of [-23, -13, -3]) s.groove([[x, -16], [x, 16]], 1.6, 0.26, 0.42); s.box(-32, -1.2, 40, 2.4, 0.8, '#a39a72', 0.98, 1, 0.16);
+      s.box(10, -14, 10, 28, 2, '#56634a', 0.92, 2.4, 0.36); s.box(12, -11, 5.6, 22, 1, '#26343c', 0.98, 1.2, 0.2); s.paint((c) => { c.fillStyle = 'rgba(190,220,235,0.45)'; c.beginPath(); c.moveTo(13, -9); c.lineTo(17, -10); c.lineTo(17, -2); c.lineTo(13, 2); c.fill(); });
+      s.poly(mirrorY([[20, -11], [31, -10], [34, -6]]), '#5f6d51', 0.78, 2.6, 0.38); for (const y of [-5, 0, 5]) s.groove([[22, y], [31, y]], 0.9, 0.24, 0.36); for (const k of [-1, 1]) { s.disc(32, k * 8.6, 2.4, '#ffe9a8', 0.84, 0.9, 0.24); } star(s, -18, 0, 7);
+    },
+    post(s, g, col) { // our depot: sandbags, crates, a net and a mast with a lamp
+      const r = mulberry32(8); s.box(-34, -32, 68, 64, 4, '#4a4a3b', 0.4, 2, 0.3);
+      for (let i = 0; i < 30; i++) { const a = (i / 30) * TAU, q = 42 + (i % 2) * 1.6, sq = q / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)), 0.78); turn(s, Math.cos(a) * sq * 0.96, Math.sin(a) * sq * 0.96, a + 1.57 + (r() - 0.5) * 0.2, () => s.box(-6.4, -4, 12.8, 8, 3.6, mix('#a8966a', '#8c7b54', r()), 0.62 + (i % 2) * 0.08, 3, 0.44)); }
+      crateBox(s, -30, -28, 24, 20, '#7f6a48', 0.7); crateBox(s, -30, -4, 18, 18, '#94713f', 0.78); s.box(-2, -28, 30, 26, 3, '#5f6b47', 0.86, 4, 0.42); for (const x of [6, 14, 22]) s.groove([[x, -27], [x - 2, -3]], 1.4, 0.3, 0.4); for (const [x, y] of [[-20, 24], [-6, 24], [-6, 11]]) { s.disc(x, y, 6.6, '#56634a', 0.8, 1.8, 0.34); s.disc(x, y, 3.8, '#6f7e5e', 0.86, 0.8, 0.12); }
+      s.box(8, 6, 22, 22, 2, '#e8e1cd', 0.8, 2.2, 0.34); s.paint((c) => { c.fillStyle = '#3f8f4a'; c.fillRect(16.6, 10, 5, 14); c.fillRect(12, 14.6, 14, 5); });
+    },
+    nest(s, g, col) { // an old assembly plant with four gates that open
+      s.poly(Array.from({ length: 8 }, (_, i) => [Math.cos(i * 0.785 + 0.39) * 46, Math.sin(i * 0.785 + 0.39) * 46]), '#4a453d', 0.52, 5, 0.42); s.disc(0, 0, 34, RUST, 0.76, 3.6, 0.36); s.disc(0, 0, 28, '#2a2622', 0.66, 2, 0.2);
+      for (let i = 0; i < 4; i++) turn(s, 0, 0, i * 1.5708, () => { s.box(26, -12, 18, 24, 2, '#6d4a33', 0.86, 2.6, 0.4); s.box(35, -9, 9, 18, 1, '#15110e', 0.6, 1.4, 0.1); hazard(s, 29, -10, 5, 20); glowDot(s, 40, 0, 7, col); }); for (let i = 0; i < 4; i++) turn(s, 0, 0, i * 1.5708 + 0.785, () => { s.tube(18, 0, 24, 3.6, STEEL_D, 0.8, 'x', { r: 2 }); s.disc(38, 0, 6, '#3a3631', 0.86, 2, 0.34); s.disc(38, 0, 3.4, '#0e0c0a', 0.6, 1, 0.1); });
+      s.rivets(Array.from({ length: 16 }, (_, i) => [Math.cos(i * 0.3927) * 31, Math.sin(i * 0.3927) * 31]), 1.3);
+    },
+    bastion(s, g, col) { // concrete with a steel collar
+      s.poly(Array.from({ length: 8 }, (_, i) => [Math.cos(i * 0.785 + 0.39) * 40, Math.sin(i * 0.785 + 0.39) * 40]), '#8f897b', 0.6, 8, 0.44); s.disc(0, 0, 27, '#6f6a5e', 0.8, 3, 0.36); s.disc(0, 0, 24, MD, 0.76, 2, 0.24); const r = mulberry32(21);
+      for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39; s.groove([[Math.cos(a) * 28, Math.sin(a) * 28], [Math.cos(a) * 39, Math.sin(a) * 39]], 1.1, 0.24, 0.36); } for (let i = 0; i < 7; i++) { const a = r() * TAU; s.disc(Math.cos(a) * 34, Math.sin(a) * 34, 1.6 + r() * 1.6, '#4d493f', 0.5, 1.4, -0.24); }
+    },
+    colossus(s, g, col) { // the machine that wakes the others: black armor over a red heart
+      const DARK = '#2c2d33', DARK2 = '#3b3d45'; s.poly(mirrorY([[-62, -30], [-50, -44], [44, -44], [62, -26]]), DARK, 0.54, 5, 0.46); s.poly(mirrorY([[40, -40], [54, -45], [70, -24], [76, -8]]), DARK2, 0.88, 5, 0.48); s.poly(mirrorY([[52, -10], [70, -8], [74, 0]]), RUST, 0.98, 2.4, 0.3);
+      s.grille(-61, -20, 20, 40, 3.6); s.box(-36, -38, 72, 76, 8, DARK2, 0.74, 4, 0.38); s.disc(0, 0, 33, '#1b1b20', 0.8, 2.6, 0.24); for (let i = 0; i < 6; i++) turn(s, 0, 0, i * 1.0472 + 0.52, () => { s.groove([[34, 0], [48, 0]], 2, 0.4, 0.5); s.paint((c) => { c.fillStyle = col; c.globalAlpha = 0.85; c.fillRect(35, -1.1, 12, 2.2); }); });
+      for (const x of [-42, 40]) for (const k of [-1, 1]) { s.disc(x, k * 46, 13, DARK, 0.9, 3.4, 0.42); s.disc(x, k * 46, 9, RUST, 0.98, 2.2, 0.34); eye(s, x, k * 46, 4.6, col); } for (const k of [-1, 1]) { s.poly([[60, k * 27], [79, k * 30], [70, k * 14]], '#8d897e', 0.96, 2.4, 0.4); s.poly([[-30, k * 36], [-46, k * 60], [-20, k * 40]], '#8d897e', 0.9, 2.4, 0.4); }
+      s.rivets([[-28, -32], [-10, -33], [10, -33], [28, -32], [-28, 32], [-10, 33], [10, 33], [28, 32], [62, -20], [62, 20]], 1.7);
+    },
     railguard(s, g, col) {
       s.box(-40, -24, 80, 48, 3, '#3b3f3a', 0.5, 2.6, 0.34); for (const k of [-1, 1]) { s.poly([[-36, k * 28], [-30, k * 22], [30, k * 22], [36, k * 28]], '#5b6350', 0.8, 2.8, 0.4); for (const x of [-27, -9, 9, 27]) s.disc(x, k * 25, 3.4, MD, 0.86, 1.2, 0.26); hazard(s, -30, k * 18 - 2, 14, 4); hazard(s, 16, k * 18 - 2, 14, 4); }
       for (const q of [-1, 1]) { s.box(q * 40 - 3, -16, 6, 32, 1.4, RUST, 0.86, 2, 0.36); for (const y of [-11, 11]) { s.tube(q > 0 ? 42 : -48, y, 6, 2.2, STEEL_D, 0.8, 'x'); s.disc(q * 48, y, 3.4, '#8d897e', 0.86, 1.2, 0.3); } } s.disc(0, 0, 21, MD, 0.66, 2.6, 0.3); s.box(-37, -12, 11, 24, 1.4, '#4a5143', 0.78, 1.8, 0.3).grille(-35, -9, 7, 18, 2.4);
@@ -117,6 +146,13 @@
     warden(s, g, col) { const hex = (r, o = 0) => Array.from({ length: 6 }, (_, i) => [Math.cos(i * 1.0472 + o) * r, Math.sin(i * 1.0472 + o) * r]); s.poly(hex(29), PALE, 0.8, 4.4, 0.42); s.poly(hex(20), PALE_D, 0.9, 2.4, 0.26); for (const k of [-1, 1]) s.box(12, k * 13 - 8, 17, 16, 2.4, '#59636e', 0.92, 2.6, 0.4); s.disc(-4, 0, 11, COPPER, 0.98, 2, 0.3); eye(s, -4, 0, 7.4, col); s.rivets(hex(24), 1.5); },
     basilisk(s, g, col) { s.poly(mirrorY([[-30, -9], [-22, -20], [6, -24], [24, -14]]), SCALE[1], 0.8, 4.2, 0.42); for (let i = 0; i < 3; i++) s.poly(mirrorY([[-6 - i * 9, -13], [-14 - i * 9, -11], [-17 - i * 9, 0]]), SCALE[(i * 2) % 3], 0.92, 2, 0.32); s.box(16, -12, 13, 24, 3, BRONZE, 0.92, 3, 0.42); s.disc(4, 0, 14, BRONZE, 0.98, 2.6, 0.36); s.disc(4, 0, 11, '#15120c', 0.9, 1, 0.1); eye(s, 4, 0, 9.4, col); s.paint((c) => { c.fillStyle = '#1a0d02'; c.beginPath(); c.ellipse(4, 0, 2, 8, 0, 0, TAU); c.fill(); }); s.rivets([[-22, -14], [-22, 14], [8, -20], [8, 20]], 1.4); },
     generator(s, g, col) { for (let i = 0; i < 3; i++) turn(s, 0, 0, (i / 3) * TAU, () => s.box(3, -2.6, 11, 5.2, 1.4, '#c9d3dc', 0.9, 1.4, 0.3)); s.disc(0, 0, 7, PALE, 0.96, 1.8, 0.3); eye(s, 0, 0, 5, col); },
+  });
+  Object.assign(MACHINE_TURRET, {
+    truck(s, g, col) { s.disc(0, 0, 0.6, '#8d8560', 0.4, 0.4, 0.1); },
+    post(s, g, col) { s.disc(0, 0, 4.6, MD, 0.8, 1.6, 0.3); for (let i = 0; i < 3; i++) turn(s, 0, 0, i * TAU / 3, () => s.tube(2, 0, 12, 1.3, STEEL_D, 0.8, 'x')); s.box(-2, -11, 3, 22, 1, '#c9cfd4', 0.94, 1.2, 0.3); eye(s, 0, 0, 2.6, col); },
+    nest(s, g, col) { s.disc(0, 0, 17, '#5b5247', 0.84, 3, 0.36); s.fan(0, 0, 13); s.disc(0, 0, 4.4, RUST, 0.98, 1.4, 0.3); eye(s, 0, 0, 2.6, col); },
+    bastion(s, g, col) { s.poly(mirrorY([[-20, -8], [-14, -17], [8, -18], [22, -9]]), '#59574e', 0.84, 4, 0.44); s.box(-14, -9, 16, 18, 3, MD, 0.94, 2, 0.3); s.box(12, -7, 11, 14, 2, '#474641', 0.94, 2, 0.36); eye(s, 4, -9, 2.6, col); s.rivets([[-13, -12], [-13, 12], [5, -14], [5, 14], [16, -8], [16, 8]], 1.1); },
+    colossus(s, g, col) { const oct = (r) => Array.from({ length: 8 }, (_, i) => [Math.cos(i * 0.785 + 0.39) * r, Math.sin(i * 0.785 + 0.39) * r]); s.poly(oct(37), '#3b3d45', 0.8, 5, 0.44); s.poly(oct(26), '#26272d', 0.92, 2.6, 0.28); for (const k of [-1, 1]) s.box(14, k * 17 - 10, 22, 20, 3, '#33343b', 0.94, 3, 0.42); s.disc(-5, 0, 15, RUST, 0.98, 2.6, 0.34); s.disc(-5, 0, 11, '#12090a', 0.9, 1, 0.1); eye(s, -5, 0, 9, col); s.rivets(oct(31), 1.7); },
   });
   for (const id of Object.keys(EYES)) await exportMachine(id);
 

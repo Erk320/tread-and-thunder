@@ -8,8 +8,8 @@ const GAP := 0.045 # the same sound twice within this time is one sound
 const LOUD := { shoot_scout = 0.42, shoot_striker = 0.5, shoot_titan = 0.62, shoot_guardian = 0.48, shoot_sapper = 0.48, shoot_longbow = 0.6, shoot_turret = 0.34, shoot_machine = 0.36, shoot_cannon = 0.52, explosion = 0.72, explosion_big = 0.9, barrage = 0.6,
 	engine_light = 0.3, engine_light_run = 0.34, engine_medium = 0.34, engine_medium_run = 0.36, engine_heavy = 0.42, engine_heavy_run = 0.42, engine_machine = 0.24, engine_machine_run = 0.3,
 	wall = 0.5, hit = 0.6, hit_me = 0.75, hitmark = 0.42, kill = 0.6, ricochet = 0.45, shut = 0.6, crate = 0.7, thunder = 0.8, lob = 0.7, plane = 0.8, siren = 0.5, hiss = 0.8, collapse = 0.95, roll = 0.8, capture = 0.7, lost = 0.6,
-	coin = 0.3, wave = 0.7, clear = 0.7, boss = 0.9, rev = 0.7, emp = 0.8, arc = 0.5, crit = 0.6, bolt = 1.0, quake = 0.9, burst = 0.8, clang = 0.6, throw = 0.5, alarm = 0.5, horn = 0.8, wind = 0.6, train = 0.7,
-	ready = 0.5, splash = 0.6, rubble = 0.5, well = 0.8, slow = 0.7, open = 0.9, mirage = 0.7, gaze = 0.8, beam = 0.5, hum = 0.35, fire = 0.5, rain = 0.7 }
+	coin = 0.3, wave = 0.7, clear = 0.7, boss = 0.9, rev = 0.7, emp = 0.8, arc = 0.5, crit = 0.6, bolt = 1.0, quake = 0.9, burst = 0.8, clang = 0.6, throw = 0.5, alarm = 0.5, horn = 0.8, honk_1 = 0.7, honk_2 = 0.8, honk_3 = 0.6, wind = 0.6, train = 0.7,
+	ready = 0.5, splash = 0.6, rubble = 0.5, well = 0.8, slow = 0.7, open = 0.9, mirage = 0.7, gaze = 0.8, beam = 0.5, hum = 0.35, fire = 0.5, rain = 0.7, glass = 0.6, gong = 0.9 }
 # the layers of each song, from calm to hot, and between which heat each one fades in
 const SONGS := {
 	menu = [["menu", -1, 0]], victory = [["victory", -1, 0]], defeat = [["defeat", -1, 0]],

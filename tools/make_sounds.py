@@ -285,6 +285,13 @@ def _(c):
 def _(c): noise(c, 0, 0.42, 0.5, "bandpass", 420, 1900, 2, 0.1); noise(c, 0, 0.06, 0.4, "bandpass", 1500, 700, 2)
 @sound("whisper", 0.9)
 def _(c): noise(c, 0, 0.8, 0.36, "bandpass", 5200, 2300, 4, 0.2); tone(c, "sine", 190, 120, 0, 0.7, 0.1, 0.2)
+@sound("honk_1", 0.7)  # the player's own horn: a truck, a ship, a duck
+def _(c): tone(c, "sawtooth", 311, 308, 0, 0.55, 0.2, 0.02); tone(c, "sawtooth", 392, 389, 0, 0.55, 0.2, 0.02); tone(c, "square", 233, 231, 0, 0.55, 0.08, 0.02)
+@sound("honk_2", 1.7)
+def _(c): tone(c, "sawtooth", 147, 145, 0, 1.5, 0.26, 0.09); tone(c, "sawtooth", 220, 218, 0, 1.5, 0.14, 0.09); tone(c, "triangle", 294, 291, 0, 1.4, 0.16, 0.12)
+@sound("honk_3", 0.5)
+def _(c):
+    for t in (0, 0.19): tone(c, "sawtooth", 520, 330, t, 0.13, 0.26, 0.008); tone(c, "square", 1040, 700, t, 0.1, 0.07, 0.008)
 @sound("horn", 1.9)
 def _(c):
     for t, d in ((0, 0.5), (0.62, 1.15)):
@@ -557,3 +564,27 @@ bed("beam", 1.5, [("bandpass", 900, 1300, 3, 0.5, 3), ("highpass", 4200, 5200, 1
 bed("hum", 2.0, [("bandpass", 180, 210, 9, 1.3, 2), ("bandpass", 540, 620, 12, 0.5, 4)])
 
 print("made", len([f for f in os.listdir(OUT) if f.endswith(".wav")]), "sounds")
+
+# ---------- things on the maps that can be used (step 5) ----------
+@sound("glass", 0.9)
+def _(c):
+    puff(c, 0, 0.05, 0.9, 3000, 12000, 90, 0.0004)
+    for i in range(16): ring(c, 0.01 + rng.random() ** 2 * 0.5, ((2600 + rng.random() * 4200, 0.6, 26), (5200 + rng.random() * 3800, 0.3, 40)), 0.2 * (1 - i / 22))
+
+
+@sound("gong", 4.5)
+def _(c):
+    ring(c, 0, ((98, 0.8, 0.9), (147, 0.5, 1.1), (211, 0.6, 1.2), (287, 0.4, 1.6), (402, 0.35, 2.1), (563, 0.3, 3), (811, 0.2, 4.5)), 0.6)
+    puff(c, 0, 0.12, 0.5, 300, 2600, 30, 0.002); puff(c, 0.1, 2.2, 0.18, 900, 3800, 1.8, 0.4)
+
+
+w = Wide(10); w.air(90, 380, 0.4, 2, 0.9); w.air(500, 2200, 0.16, 3, 1.0)  # small waves against the pier
+for t0, p in ((1.4, 0.7), (6.3, 0.25), (6.9, 0.3)): w.at(t0, p, chirp(1250, 830, 0.34, 0.12, 0.03))  # gulls
+c = Clip(3.2); tone(c, "triangle", 116, 113, 0, 3.0, 0.5, 0.5); w.at(3.6, 0.6, c.a)  # a fog horn, far off
+w.save("amb_harbour", 0.075)
+w = Wide(10); w.air(250, 1100, 0.12, 1, 0.5)
+for k in range(300): w.at(rng.random() * 10, 0.3 + rng.random() * 0.4, chirp(700 + rng.random() * 1500, 1100 + rng.random() * 1800, 0.05, 0.1))  # the fountain
+for i in range(8):
+    f, p, t0 = 2300 + rng.random() * 1800, rng.random(), rng.random() * 9
+    for k in range(int(3 + rng.integers(4))): w.at(t0 + k * 0.1, p, chirp(f * (1 + 0.06 * k), f * 1.2, 0.07, 0.26))
+w.save("amb_garden", 0.06)

@@ -24,6 +24,8 @@ var _count := 0
 var _count_t := 0.0
 var _hit := 0.0
 var _wait := 1.0 # how long the wait after being destroyed was in total
+var _lines_said: Array[Dictionary] = [] # short lines under the score: what a thing does, or somebody on the radio
+var _look := 0.0
 var _hp := 1.0 # health bar follows the real value
 var _map_pic: ImageTexture
 var _map_img: Image
@@ -38,7 +40,7 @@ func _ready() -> void:
 	view.map_changed.connect(func(): if _map_img: _paint_map(); _map_pic.update(_map_img))
 
 func start() -> void:
-	for list in [_news, _feed, _floats, _hurts]: list.clear()
+	for list in [_news, _feed, _floats, _hurts, _lines_said]: list.clear()
 	_chats.clear()
 	show_scores = false
 	_count = 0
@@ -49,7 +51,7 @@ func start() -> void:
 	_map_pic = ImageTexture.create_from_image(_map_img)
 	front = FrontHud.new(self) if view.extra else null
 	if front: front.start()
-	run = SurvHud.new(self) if view.run else null
+	run = (MissionHud.new(self) if view.mission else SurvHud.new(self)) if view.run else null
 	if run: run.start()
 
 func _paint_map() -> void:
@@ -60,11 +62,30 @@ func is_person(i: int) -> bool: # not a gun turret and not the artillery
 	return view.roster[i * S.PER_ROSTER + S.R_NAME] > -2
 
 static func _map_colour(t: int) -> Color:
-	return [Color(0.27, 0.27, 0.21, 0.7), Color("b9b19a"), Color("b0633f"), Color("2f8fb0"), Color("f0702a"), Color("8fc6de"), Color("5f8a3c"), Color("c9a83a"), Color("b06af0"), Color("8d7f63")][t]
+	return [Color(0.27, 0.27, 0.21, 0.7), Color("b9b19a"), Color("b0633f"), Color("2f8fb0"), Color("f0702a"), Color("8fc6de"), Color("5f8a3c"), Color("c9a83a"), Color("b06af0"), Color("8d7f63"), Color("9fe0d4")][t]
 
 func say(text: String, sub := "", colour := Color.WHITE, time := 1.6, big := 46) -> void:
 	if _news.size() > 2: _news.remove_at(1)
 	_news.append({ text = text, sub = sub, colour = colour, t = time, all = time, big = big })
+
+# who = "" for a hint; the next line waits until this one was read
+func line(text: String, who := "", time := 0.0) -> void:
+	for l in _lines_said: if l.text == text: return
+	var all := time if time > 0 else 2.4 + text.length() * 0.045
+	_lines_said.append({ text = text, who = who, t = all, all = all })
+
+func _draw_line() -> void:
+	if not _lines_said: return
+	var l := _lines_said[0]
+	var a := minf(1, minf((l.all - l.t) * 5, l.t * 4))
+	var w := minf(500, Ui.medium.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 8)
+	var tall := Ui.medium.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, w, 18).y
+	var named: float = 20.0 if l.who else 0.0
+	var r := Rect2(size.x / 2 - w / 2 - 16, room.position.y + 58 - (1 - a) * 14, w + 32, tall + 18 + named)
+	panel(r, Color(0.08, 0.075, 0.06, 0.84 * a), 8)
+	draw_rect(Rect2(r.position + Vector2(0, 8), Vector2(3, r.size.y - 16)), Color(Ui.GOLD, a))
+	if l.who: write(l.who, r.position + Vector2(16, 23), 16, Color(Ui.GOLD, a), 0, 0, Ui.title)
+	draw_multiline_string(Ui.medium, r.position + Vector2(16, 24 + named), l.text, HORIZONTAL_ALIGNMENT_LEFT, w, 18, 5, Color(Ui.CREAM, a))
 
 func name_colour(i: int) -> Color:
 	var team := view.roster[i * S.PER_ROSTER + S.R_TEAM]
@@ -165,6 +186,14 @@ func _process(dt: float) -> void:
 			for i in range(list.size() - 1, -1, -1):
 				list[i].t -= dt
 				if list[i].t <= 0: list.remove_at(i)
+		if _lines_said:
+			_lines_said[0].t -= dt
+			if _lines_said[0].t <= 0: _lines_said.pop_front()
+		_look -= dt
+		if _look <= 0 and view.things and (not run or view.mission) and int(view.state[S.STATE]) == S.PLAYING:
+			_look = 0.4
+			var what := view.things.near_hint(view.tank_at(view.player)) if not _lines_said else ""
+			if what: Settings.told.append(what); Settings.save(); line(tr(ArenaView.HINTS[what]))
 		if front: front.tick(dt)
 		elif run: run.tick(dt)
 		for id in _chats.keys():
@@ -238,6 +267,7 @@ func _draw() -> void:
 		_draw_pause()
 		return
 	if controls.device == Controls.KEYS and alive: _draw_cross(st, me)
+	_draw_line()
 	_draw_news()
 	if show_scores:
 		if front: front.draw_scores()

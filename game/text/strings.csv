@@ -1,4 +1,14 @@
 keys,en
+Shoot the oil pump and oil runs out: tanks slide on it. Shoot again and it burns.,Shoot the oil pump and oil runs out: tanks slide on it. Shoot again and it burns.
+Shoot the snow above the wall: it comes down and closes the road for a while.,Shoot the snow above the wall: it comes down and closes the road for a while.
+Thin ice between the red posts: an explosion breaks it.,Thin ice between the red posts: an explosion breaks it.
+Drive over this floor plate: the lava changes sides and the crane moves its load.,Drive over this floor plate: the lava changes sides and the crane moves its load.
+Shoot the switch to move what belongs to it.,Shoot the switch to move what belongs to it.
+Shoot the gong: for a moment you see everybody on the small map.,Shoot the gong: for a moment you see everybody on the small map.
+A freight train uses these tracks. Red lamps mean it is coming.,A freight train uses these tracks. Red lamps mean it is coming.
+Whoever stands in the beam of the lighthouse is seen by everybody.,Whoever stands in the beam of the lighthouse is seen by everybody.
+You can see through glass. Shells and a dash break it.,You can see through glass. Shells and a dash break it.
+Shoot the pipe and hide in the steam.,Shoot the pipe and hide in the steam.
 You,You
 Gun turret,Gun turret
 Artillery,Artillery
@@ -114,6 +124,8 @@ Legendary,Legendary
 %dst,%dst
 %dnd,%dnd
 %drd,%drd
+Mission complete,Mission complete
+Mission failed,Mission failed
 Boss beaten,Boss beaten
 Try again,Try again
 Evacuated,Evacuated
@@ -135,16 +147,62 @@ Team deathmatch,Team deathmatch
 1 bot,1 bot
 "Tank battles against bots that see, hear and plan","Tank battles against bots that see, hear and plan"
 Play,Play
+Campaign,Campaign
 Battle setup,Battle setup
+My tank,My tank
 How to play,How to play
 Settings,Settings
+%d XP to level %d,%d XP to level %d
+Next: %s,Next: %s
+Everything is unlocked,Everything is unlocked
+%s skin at level %d,%s skin at level %d
+%s (%s) at level %d,%s (%s) at level %d
+"Welcome, driver","Welcome, driver"
+"A short training shows you how to drive, aim and use what lies around. It takes about two minutes.","A short training shows you how to drive, aim and use what lies around. It takes about two minutes."
+You can also start it later: it is the first entry of the campaign.,You can also start it later: it is the first entry of the campaign.
+Skip,Skip
+Start the training,Start the training
 Start,Start
+The Long Road,The Long Road
+Act 1: The machines wake,Act 1: The machines wake
+Act 2: Holding on,Act 2: Holding on
+Act 3: Switch it off,Act 3: Switch it off
+About %d minutes,About %d minutes
+You learn: %s,You learn: %s
+Your tank,Your tank
+Finish the mission,Finish the mission
+Lose no tank,Lose no tank
+Difficulty,Difficulty
+Locked,Locked
+Main menu,Main menu
+Play again,Play again
+Next mission,Next mission
+complete,complete
+failed,failed
+"No tank was left, or what you had to protect was lost. The spare tanks are full again when you start over.","No tank was left, or what you had to protect was lost. The spare tanks are full again when you start over."
+Mission finished,Mission finished
+No tank lost,No tank lost
+%d tanks lost,%d tanks lost
+1 tank lost,1 tank lost
+"%s, %d machines destroyed","%s, %d machines destroyed"
++%d XP,+%d XP
+Level %d,Level %d
+Level up!,Level up!
+Unlocked: %s,Unlocked: %s
+Try it on,Try it on
+Shown on,Shown on
+In team battles you wear the colour of your side. All of this is only for looks.,In team battles you wear the colour of your side. All of this is only for looks.
+Skins,Skins
+"Flag, horn and more","Flag, horn and more"
+Special skins:,Special skins:
+Tap your own tank to sound the horn. Headlights show on dark maps.,Tap your own tank to sound the horn. Headlights show on dark maps.
 Bots,Bots
 Skill,Skill
 Kills to win,Kills to win
 Time,Time
 %d min,%d min
 In a team battle you wear blue.,In a team battle you wear blue.
+My tank: %s,My tank: %s
 "Every battle something else happens here: things that can fall, roll or explode.","Every battle something else happens here: things that can fall, roll or explode."
 Control sectors,Control sectors
 Deathmatch,Deathmatch
@@ -153,7 +211,6 @@ The side that destroys enough tanks first wins. Sectors do not count.,The side t
 Tickets,Tickets
 "Every run something else can happen here, from a thunderstorm to a runaway train.","Every run something else can happen here, from a thunderstorm to a runaway train."
 "Clear waves, fit a module after each one, and switch the landmarks back on. Every fifth wave brings a boss. After a boss you can fly out with a bonus of 50%.","Clear waves, fit a module after each one, and switch the landmarks back on. Every fifth wave brings a boss. After a boss you can fly out with a bonus of 50%."
-Difficulty,Difficulty
 %d cores,%d cores
 "Best wave %d, %d runs, %d times flown out","Best wave %d, %d runs, %d times flown out"
 Cores buy upgrades that stay.,Cores buy upgrades that stay.
@@ -186,6 +243,7 @@ Off,Off
 Paused,Paused
 Continue,Continue
 Start again,Start again
+Leave the mission,Leave the mission
 End the practice,End the practice
 End the run and keep the cores,End the run and keep the cores
 Leave the battle,Leave the battle
@@ -198,6 +256,7 @@ All six events in the next battle,All six events in the next battle
 The first time,The first time
 Test: run events,Test: run events
 Starts an event now. One that is already going on is stopped.,Starts an event now. One that is already going on is stopped.
+Test page,Test page
 Flown out in time.,Flown out in time.
 Destroyed by: %s.,Destroyed by: %s.
 The run is over.,The run is over.
@@ -225,8 +284,6 @@ Sectors,Sectors
 Repaired,Repaired
 Spotted,Spotted
 Best streak,Best streak
-Main menu,Main menu
-Play again,Play again
 Run ended,Run ended
 Place %d of %d,Place %d of %d
 Change setup,Change setup
@@ -281,6 +338,26 @@ Black Ops One. Copyright 2022 The PinyonScript Project Authors. SIL Open Font Li
 Barlow Condensed. Copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1.,Barlow Condensed. Copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1.
 Engine,Engine
 "Godot Engine and godot-cpp, by Juan Linietsky, Ariel Manzur and the Godot contributors. MIT License.","Godot Engine and godot-cpp, by Juan Linietsky, Ariel Manzur and the Godot contributors. MIT License."
+Tank lost,Tank lost
+%d left,%d left
+This is the last one,This is the last one
+Truck lost,Truck lost
+Extra task: %d of %d,Extra task: %d of %d
+%s destroyed,%s destroyed
+Trucks,Trucks
+%d spare,%d spare
+%d of %d,%d of %d
+The trucks are waiting,The trucks are waiting
+"Drive with W, A, S and D","Drive with W, A, S and D"
+Aim with the mouse. Hold its button to fire,Aim with the mouse. Hold its button to fire
+Press Q or the right mouse button,Press Q or the right mouse button
+Drive with the left stick,Drive with the left stick
+"Aim with the right stick, fire with the trigger","Aim with the right stick, fire with the trigger"
+Press the right shoulder button,Press the right shoulder button
+Skin,Skin
+New medals,New medals
+Waves,Waves
+Finished,Finished
 Wave %d,Wave %d
 Wave cleared,Wave cleared
 +%d scrap,+%d scrap
@@ -295,7 +372,6 @@ Its armor is closed. Lure its gaze into a mirror.,Its armor is closed. Lure its 
 Two of them are mirages,Two of them are mirages
 It throws off its armor,It throws off its armor
 "Open from every side now, but fast","Open from every side now, but fast"
-%s destroyed,%s destroyed
 No free slot: +%d scrap,No free slot: +%d scrap
 Early start: +%d scrap,Early start: +%d scrap
 %d in a row: +%d scrap,%d in a row: +%d scrap
@@ -310,7 +386,6 @@ One more in reserve,One more in reserve
 Wave %d next,Wave %d next
 Scout the valley,Scout the valley
 Machines in %s,Machines in %s
-%d left,%d left
 Armor closed: %d generators left,Armor closed: %d generators left
 Armor closed: use a mirror,Armor closed: use a mirror
 Open for %d seconds,Open for %d seconds
@@ -346,7 +421,6 @@ You have %d scrap,You have %d scrap
 Every %d seconds,Every %d seconds
 Which one do you give up?,Which one do you give up?
 %s takes its place,%s takes its place
-Level %d,Level %d
 Choose an ability,Choose an ability
 It gets its own button. Only for this run.,It gets its own button. Only for this run.
 You carry three. A new one replaces one of them.,You carry three. A new one replaces one of them.
@@ -466,6 +540,183 @@ Tiger,Tiger
 Digital,Digital
 Carbon,Carbon
 Gold,Gold
+Weathered,Weathered
+Circuit,Circuit
+Winter,Winter
+Hazard,Hazard
+Ember,Ember
+Blueprint,Blueprint
+Sandstorm,Sandstorm
+Finish the first act of the campaign,Finish the first act of the campaign
+Aurora,Aurora
+Finish the second act of the campaign,Finish the second act of the campaign
+Machine,Machine
+Finish the campaign,Finish the campaign
+Laurel,Laurel
+Earn every campaign medal,Earn every campaign medal
+Tempest,Tempest
+Fly out of Survival after each of the six events,Fly out of Survival after each of the six events
+Private,Private
+Private First Class,Private First Class
+Corporal,Corporal
+Sergeant,Sergeant
+Staff Sergeant,Staff Sergeant
+Sergeant Major,Sergeant Major
+Lieutenant,Lieutenant
+Captain,Captain
+Major,Major
+Lieutenant Colonel,Lieutenant Colonel
+Colonel,Colonel
+Brigadier,Brigadier
+General,General
+Marshal,Marshal
+Turret flag,Turret flag
+None,None
+Pennant,Pennant
+Stripes,Stripes
+Chequered,Chequered
+Star,Star
+Tread marks,Tread marks
+Normal,Normal
+Arrows,Arrows
+Dots,Dots
+Zigzag,Zigzag
+Headlights,Headlights
+White,White
+Amber,Amber
+Green,Green
+Ice blue,Ice blue
+Violet,Violet
+Horn,Horn
+Truck,Truck
+Ship,Ship
+Duck,Duck
+Your kills,Your kills
+Fireworks,Fireworks
+Blue fire,Blue fire
+Their wrecks,Their wrecks
+Your flag,Your flag
+Gilded,Gilded
+First Drive,First Drive
+"Learn to drive, aim and use what lies around.","Learn to drive, aim and use what lies around."
+"Driving, aiming, ability, pick-ups, pumps","Driving, aiming, ability, pick-ups, pumps"
+Aim with the right stick. Hold it out to fire,Aim with the right stick. Hold it out to fire
+Destroy the two practice targets,Destroy the two practice targets
+Press the ability button,Press the ability button
+Drive over the repair kit,Drive over the repair kit
+Shoot the oil pump,Shoot the oil pump
+Destroy the raiders,Destroy the raiders
+Vale,Vale
+Welcome to the crew. Let us see if she still rolls.,Welcome to the crew. Let us see if she still rolls.
+Two old wrecks ahead. They will not shoot back.,Two old wrecks ahead. They will not shoot back.
+Pip,Pip
+Every tank has one trick of its own. Yours is a barrage.,Every tank has one trick of its own. Yours is a barrage.
+See the pump? Oil burns. Better it burns under them than under us.,See the pump? Oil burns. Better it burns under them than under us.
+Now the real thing. Keep moving while you fire.,Now the real thing. Keep moving while you fire.
+"You are ready. The road is long, and it starts at dawn.","You are ready. The road is long, and it starts at dawn."
+Cold Start,Cold Start
+The machines woke up last night. Leave the base and open the bridge before they close it.,The machines woke up last night. Leave the base and open the bridge before they close it.
+Fast driving and the dash,Fast driving and the dash
+Find 3 supply crates,Find 3 supply crates
+Drive to the crossroads,Drive to the crossroads
+Destroy the skitters,Destroy the skitters
+Check the farm in the south,Check the farm in the south
+Clear the road to the bridge,Clear the road to the bridge
+Hold the bridge,Hold the bridge
+Cross to the east bank,Cross to the east bank
+"All crews, this is Vale. The old machines are moving again. Nobody knows why.","All crews, this is Vale. The old machines are moving again. Nobody knows why."
+"Engine is cold, but she runs. Go!","Engine is cold, but she runs. Go!"
+"Small ones ahead. They blow up when they touch you, so shoot early.","Small ones ahead. They blow up when they touch you, so shoot early."
+The farm stopped answering an hour ago. Take a look.,The farm stopped answering an hour ago. Take a look.
+"That red line is a sniper. When it locks, dash!","That red line is a sniper. When it locks, dash!"
+The bridge is the only way east. Hold it until the column is across.,The bridge is the only way east. Hold it until the column is across.
+"Bridge is ours. Good driving. There is fuel in the desert, and we need it.","Bridge is ours. Good driving. There is fuel in the desert, and we need it."
+Dry Wells,Dry Wells
+"Two oil pumps still work. Take both, and use the oil against them.","Two oil pumps still work. Take both, and use the oil against them."
+"Barrage, cover and burning oil","Barrage, cover and burning oil"
+Destroy 3 machines with burning oil,Destroy 3 machines with burning oil
+Clear the west pump,Clear the west pump
+Hold the west pump,Hold the west pump
+Destroy the nest at the north wall,Destroy the nest at the north wall
+Hold the east pump,Hold the east pump
+Stop the counterattack,Stop the counterattack
+Without fuel this column stops for good. Take the pumps.,Without fuel this column stops for good. Take the pumps.
+Shoot a pump and it leaks. Shoot it again when they stand in it.,Shoot a pump and it leaks. Shoot it again when they stand in it.
+Something is building new ones up there. Shut it down.,Something is building new ones up there. Shut it down.
+One last push. Make them pay for it.,One last push. Make them pay for it.
+Tanks full. I even found coffee.,Tanks full. I even found coffee.
+Then we keep going. The trucks are at the river.,Then we keep going. The trucks are at the river.
+The Ford,The Ford
+Three trucks carry everything we have left. Bring them through the ruins.,Three trucks carry everything we have left. Bring them through the ruins.
+Repairing and staying with a group,Repairing and staying with a group
+Bring all three trucks through,Bring all three trucks through
+Bring the trucks to the east side,Bring the trucks to the east side
+Destroy what follows,Destroy what follows
+"Stay close to the trucks. They wait when you are gone, and when something blocks the road.","Stay close to the trucks. They wait when you are gone, and when something blocks the road."
+Park next to a damaged one and I will patch it up.,Park next to a damaged one and I will patch it up.
+Something big on our tail. Turn around!,Something big on our tail. Turn around!
+"We made it across. All of us, or most of us. The mountains are next.","We made it across. All of us, or most of us. The mountains are next."
+Whiteout,Whiteout
+The pass is snowed in and full of guns. Strike from far away.,The pass is snowed in and full of guns. Strike from far away.
+Range and the lance,Range and the lance
+Destroy 6 machines from far away,Destroy 6 machines from far away
+Destroy the patrol,Destroy the patrol
+Take out the bastion,Take out the bastion
+Drive under the snow ledge,Drive under the snow ledge
+Clear the north shore,Clear the north shore
+Break the ambush,Break the ambush
+Leave the pass,Leave the pass
+"Long gun, thin armor. Do not let them get close.","Long gun, thin armor. Do not let them get close."
+"A gun in concrete, across the lake. You reach further than it does.","A gun in concrete, across the lake. You reach further than it does."
+"That snow is loose. One shot up there, and it all comes down on them.","That snow is loose. One shot up there, and it all comes down on them."
+"The pass is open. There is a harbour below, and a night to survive.","The pass is open. There is a harbour below, and a night to survive."
+Night Shift,Night Shift
+Repairs take until dawn. Keep the depot standing.,Repairs take until dawn. Keep the depot standing.
+Turrets and waves,Turrets and waves
+Keep the depot above 60% health,Keep the depot above 60% health
+Drive to the depot,Drive to the depot
+Protect the depot,Protect the depot
+We stop here tonight. Pip says the engines need until dawn.,We stop here tonight. Pip says the engines need until dawn.
+I packed turrets. Put them where the light ends.,I packed turrets. Put them where the light ends.
+Sunrise! She starts on the first try.,Sunrise! She starts on the first try.
+Something fell from the sky in the north. We are not the only ones who saw it.,Something fell from the sky in the north. We are not the only ones who saw it.
+Falling Star,Falling Star
+"A plane came down in the orchard. Reach it before they do, then hold it.","A plane came down in the orchard. Reach it before they do, then hold it."
+Thick front armor,Thick front armor
+Arrive with 20 seconds left,Arrive with 20 seconds left
+Reach the crashed plane,Reach the crashed plane
+Protect the pilot,Protect the pilot
+Destroy the hunter,Destroy the hunter
+"The pilot is alive, and the pilot knows where the signal comes from. Move!","The pilot is alive, and the pilot knows where the signal comes from. Move!"
+Keep the front toward them. Shells bounce off it.,Keep the front toward them. Shells bounce off it.
+It came for the pilot itself. Bring it down.,It came for the pilot itself. Bring it down.
+"One signal, one place. The valley where all of this began.","One signal, one place. The valley where all of this began."
+And one fortress in front of it.,And one fortress in front of it.
+Broken Arrow,Broken Arrow
+"The fortress has walls on every side, but no roof.","The fortress has walls on every side, but no roof."
+Firing over walls,Firing over walls
+Finish within 6 minutes,Finish within 6 minutes
+Destroy the two outer guns,Destroy the two outer guns
+Destroy the gate guard,Destroy the gate guard
+Destroy the guns behind the lava,Destroy the guns behind the lava
+Take the furnace hall,Take the furnace hall
+Break the fortress,Break the fortress
+The scouts marked their guns for you. You do not have to see them to hit them.,The scouts marked their guns for you. You do not have to see them to hit them.
+"We are slow and thin. Smoke first, then move.","We are slow and thin. Smoke first, then move."
+That is the last wall. Bring it down.,That is the last wall. Bring it down.
+The road is open. Sleep if you can. Tomorrow we end it.,The road is open. Sleep if you can. Tomorrow we end it.
+The Machine,The Machine
+It wakes all the others. Drive into the valley and switch it off.,It wakes all the others. Drive into the valley and switch it off.
+Everything you have learned,Everything you have learned
+Finish within 7 minutes,Finish within 7 minutes
+Clear the road to the old depot,Clear the road to the old depot
+Break the ring around it,Break the ring around it
+Destroy the Machine,Destroy the Machine
+No more orders from me. You know what to do.,No more orders from me. You know what to do.
+Then let us switch this thing off.,Then let us switch this thing off.
+There it is. Its armor needs power. Cut the power!,There it is. Its armor needs power. Cut the power!
+It is so quiet.,It is so quiet.
+Yes. Listen to that. Let us go home.,Yes. Listen to that. Let us go home.
 Repair kit,Repair kit
 Restores 55 armor instantly.,Restores 55 armor instantly.
 Shield,Shield
@@ -533,10 +784,12 @@ Windmill,Windmill
 Old battery,Old battery
 Repair bay,Repair bay
 Sealed vault,Sealed vault
+Breakwater,Breakwater
+A harbour at night. The beam of the lighthouse uncovers everybody. Shoot a winch and the crane drops its container somewhere else.,A harbour at night. The beam of the lighthouse uncovers everybody. Shoot a winch and the crane drops its container somewhere else.
 Dune Outpost,Dune Outpost
-Sandstone ruins around a desert oasis. Shoot the red barrels for chain explosions.,Sandstone ruins around a desert oasis. Shoot the red barrels for chain explosions.
+"Sandstone ruins around an oasis. Shoot an oil pump: the oil is slippery, and it burns.","Sandstone ruins around an oasis. Shoot an oil pump: the oil is slippery, and it burns."
 Ember Foundry,Ember Foundry
-"A night shift in a burning foundry. Cross the lava by bridge, boost pad or teleporter.","A night shift in a burning foundry. Cross the lava by bridge, boost pad or teleporter."
+"Night shift in a burning foundry. Drive over a floor switch: one lava channel fills, the other cools, and the crane moves.","Night shift in a burning foundry. Drive over a floor switch: one lava channel fills, the other cools, and the crane moves."
 Kestrel Crossing,Kestrel Crossing
 "Five sectors, one river, two armies. Forest to the north, open wheat to the south, a shattered town between.","Five sectors, one river, two armies. Forest to the north, open wheat to the south, a shattered town between."
 Farm,Farm
@@ -544,9 +797,13 @@ Sawmill,Sawmill
 Old town,Old town
 Orchard,Orchard
 Frostbite Pass,Frostbite Pass
-A frozen lake splits the pass. Treads slide on ice and pine forests hide ambushes.,A frozen lake splits the pass. Treads slide on ice and pine forests hide ambushes.
+"A frozen lake splits the pass. Shoot the snow off a ledge to close a road, or crack the thin ice.","A frozen lake splits the pass. Shoot the snow off a ledge to close a road, or crack the thin ice."
+Glasshouse,Glasshouse
+"Botanical halls full of glass. You see your enemy through a pane, but only a shell or a dash gets through. Shoot a pipe and hide in the steam.","Botanical halls full of glass. You see your enemy through a pane, but only a shell or a dash gets through. Shoot a pipe and hide in the steam."
 Monsoon Ruins,Monsoon Ruins
-A drowned temple in the rain. Hold the island bridges or flank through the ferns.,A drowned temple in the rain. Hold the island bridges or flank through the ferns.
+A drowned temple in the rain. The sluice opens one ford and floods the other. Ring the gong and everybody is seen.,A drowned temple in the rain. The sluice opens one ford and floods the other. Ring the gong and everybody is seen.
+Switchyard,Switchyard
+A rail yard at sunset. The signal lamps tell you when the freight train comes. Shoot a switch and the next one takes the other track.,A rail yard at sunset. The signal lamps tell you when the freight train comes. Shoot a switch and the next one takes the other track.
 Skitter,Skitter
 Runs at you and blows up. Shoot it before it lands.,Runs at you and blows up. Shoot it before it lands.
 Raider,Raider
@@ -589,6 +846,12 @@ Basilisk,Basilisk
 Only its own gaze breaks its armor. Get a mirror between you and the beam.,Only its own gaze breaks its armor. Get a mirror between you and the beam.
 Shield generator,Shield generator
 Mirror,Mirror
+Supply truck,Supply truck
+Nest,Nest
+An old assembly plant. It builds small machines for as long as it stands.,An old assembly plant. It builds small machines for as long as it stands.
+Bastion,Bastion
+"A gun in concrete. Its laser shows where it will fire: move aside, or shoot over the wall.","A gun in concrete. Its laser shows where it will fire: move aside, or shoot over the wall."
+Generators feed its armor. The rings of shells always leave a gap: drive through it.,Generators feed its armor. The rings of shells always leave a gap: drive through it.
 First contact,First contact
 Gun buggies,Gun buggies
 Raiding party,Raiding party

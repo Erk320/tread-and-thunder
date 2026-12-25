@@ -19,7 +19,9 @@ var player := -1
 var zoom := 1.0
 var hud_time := 0.0 # keeps running while the battle is in slow motion
 var extra: FrontView # only in Frontline
-var run: SurvView # only in Survival
+var run: SurvView # only in Survival and in the campaign
+var mission := {} # what missions.json says about the mission that is played
+var things: ArenaView # what can be used on this map
 # where Frontline's lists start in the state
 var at_zones := 0
 var at_strikes := 0
@@ -51,6 +53,9 @@ var _high: MultiMeshInstance2D
 var _aim := Line2D.new()
 var _flash_lights: Array[PointLight2D] = []
 var _headlight: PointLight2D
+var _live := false # the player wears a skin that changes during the battle
+var _heat := 0.0 # of the gun
+var _out := 0.0 # seconds since the tank was new
 var _sun := DirectionalLight2D.new()
 var _tint := CanvasModulate.new()
 var _screen := ColorRect.new()
@@ -73,7 +78,7 @@ var _look := 0.0
 func _init() -> void:
 	core = ClassDB.instantiate("BattleCore") if ClassDB.class_exists("BattleCore") else null
 	if core:
-		var problem: String = core.load_data(Art.text("tanks"), Art.text("items"), Art.text("bots"), Art.text("art"), Art.text("themes"), Art.text("frontline"), Art.text("events"), Art.text("survival"), Art.text("runs"))
+		var problem: String = core.load_data(Art.text("tanks"), Art.text("items"), Art.text("bots"), Art.text("art"), Art.text("themes"), Art.text("frontline"), Art.text("events"), Art.text("survival"), Art.text("runs"), Art.text("arena"), Art.text("missions"))
 		if problem: push_error("Battle data: " + problem)
 
 func _ready() -> void:
@@ -115,6 +120,7 @@ func start(s: Dictionary) -> String:
 	settings = s.duplicate()
 	if extra: extra.free()
 	if run: run.free()
+	if things: things.free()
 	if map: map.free()
 	for list in [_tanks, _wrecks, _turrets, _mines]: list.clear()
 	_items.clear()
@@ -123,7 +129,8 @@ func start(s: Dictionary) -> String:
 	add_child(map)
 	move_child(map, 0)
 	map.build(s.map)
-	settings.night = map.theme.night
+	mission = Campaign.mission(s.get("mission", ""))
+	settings.night = map.theme.night if not mission else mission.night > 0
 	if not settings.has("seed"): settings.seed = randi()
 	var td: Dictionary = Art.json("tanks")
 	var c := settings.duplicate() # the core wants numbers
@@ -136,8 +143,13 @@ func start(s: Dictionary) -> String:
 		push_error("Battle: " + problem)
 		return problem
 	core.set_quality([0.45, 0.75, 1.0][Settings.effects])
-	var dark: bool = map.theme.night
-	_tint.color = { "snow": Color(0.47, 0.49, 0.56) }.get(map.data.theme, Color(0.62, 0.62, 0.68))
+	core.set_boom(0 if s.get("attract", false) else Settings.boom)
+	map.own_tracks = Settings.tracks
+	_heat = 0.0
+	_out = 0.0
+	_live = false
+	var dark: bool = settings.night
+	_tint.color = { "snow": Color(0.47, 0.49, 0.56), "yard": Color(0.68, 0.6, 0.6) }.get(map.data.theme, Color(0.62, 0.62, 0.68))
 	var fx := Art.shader("fx")
 	fx.set_shader_parameter("sheet", Art.fx("sheet"))
 	_room = ROOM_SURVIVAL if s.mode == "surv" else ROOM
@@ -204,8 +216,11 @@ func start(s: Dictionary) -> String:
 		add_child(extra)
 	if s.mode == "surv":
 		for id in S.MACHINES: Art.tank(id, "", Color.WHITE).free()
-		run = SurvView.new(self)
+		run = MissionView.new(self) if mission else SurvView.new(self)
 		add_child(run)
+	if state[S.THINGS] > 0:
+		things = ArenaView.new(self)
+		add_child(things)
 	var who := maxi(player, 0)
 	_at = Vector2(state[S.HEAD + who * S.PER_TANK], state[S.HEAD + who * S.PER_TANK + 1])
 	_move_camera(0)
@@ -214,10 +229,11 @@ func start(s: Dictionary) -> String:
 func _setup_night(dark: bool) -> void:
 	if _dark: _dark.free(); _dark = null
 	var m := _screen.material as ShaderMaterial
-	var tone := { "desert": Color(1, 0.77, 0.43, 0.09), "snow": Color(0.59, 0.77, 1, 0.07) }
+	var tone := { "desert": Color(1, 0.77, 0.43, 0.09), "snow": Color(0.59, 0.77, 1, 0.07), "yard": Color(1, 0.55, 0.3, 0.13), "garden": Color(1, 0.96, 0.8, 0.05) }
 	m.set_shader_parameter("sun", tone.get(map.data.theme, Color(0, 0, 0, 0)))
 	m.set_shader_parameter("night", Color(0.024, 0.04, 0.1, map.theme.get("darkness", 0.68) if dark else 0.0))
 	_headlight.enabled = dark
+	_headlight.color = Progress.LAMPS[Settings.lamp]
 	if not dark: return
 	_dark = SubViewport.new()
 	_dark.disable_3d = true
@@ -315,13 +331,17 @@ func _dress(i: int) -> void:
 	if _tanks[i].id == id: return
 	if _tanks[i].id: for part in ["node", "shade", "ghost"]: _tanks[i][part].queue_free()
 	_tanks[i] = _make_tank(id, Art.json("tanks").skins[maxi(0, roster[i * S.PER_ROSTER + S.R_SKIN])].id, colours[i])
+	if i == player:
+		_live = Art.skin(settings.skin).has("live") and Art.info().tanks.has(id)
+		var f := Garage.flag(Settings.flag, colours[i], Art.about(id).geom) if Art.info().tanks.has(id) else null
+		if f: _tanks[i].turret.add_child(f)
 	if run and i != player: names[i] = tr(about(id).name)
 	if id == "wagon" and i % 3: (_tanks[i].hull as Sprite2D).texture = Art.lit("machines/wagon/hull_%d" % (i % 3))
 
 func _make_tank(id: String, skin: String, colour: Color) -> Dictionary:
 	var g := Art.about(id)
 	var real: bool = Art.info().tanks.has(id) # a gun turret has only one look and no treads
-	var hull_pic := Art.folder(id) + ("hull_" + skin if real else "hull")
+	var hull_pic := Art.folder(id) + ("hull_" + Art.base_of(skin) if real else "hull")
 	var shade := Art.shadow(hull_pic, g.hull)
 	var high := id in ["kite", "drone"]
 	map.tanks.add_child(shade)
@@ -330,7 +350,7 @@ func _make_tank(id: String, skin: String, colour: Color) -> Dictionary:
 	if high: map.sky.add_child(n); map.sky.move_child(n, _lamp_pics.size()) # these fly over the walls
 	else: map.tanks.add_child(n)
 	var top_shade := Node2D.new()
-	if g.has("turret"): top_shade = Art.shadow(Art.folder(id) + ("turret_" + skin if real else "turret"), g.turret)
+	if g.has("turret"): top_shade = Art.shadow(Art.folder(id) + ("turret_" + Art.base_of(skin) if real else "turret"), g.turret)
 	n.add_child(top_shade)
 	n.move_child(top_shade, n.get_node("Turret").get_index())
 	var shield := Sprite2D.new()
@@ -383,6 +403,7 @@ func advance(dt: float, move: Vector2, aim: float, flags: int, reach := 0.0) -> 
 	_draw_things()
 	if extra: extra.update(dt * state[S.TIME_SCALE])
 	if run: run.update(dt * state[S.TIME_SCALE])
+	if things: things.update(dt * state[S.TIME_SCALE])
 	_upload(_low.multimesh, 0, _room[0], int(state[S.FX_LOW]))
 	_upload(_mid.multimesh, 1, _room[1], int(state[S.FX_MID]))
 	_upload(_high.multimesh, 2, _room[2], int(state[S.FX_HIGH]))
@@ -453,6 +474,12 @@ func _draw_tanks(dt: float) -> void:
 		if t.shield.visible:
 			t.shield.rotation = hud_time * 0.6 - hull
 			t.shield.modulate.a = (0.65 + 0.2 * sin(hud_time * 5)) * (0.4 if state[o + S.SHIELD_T] < 3 and sin(hud_time * 20) < 0 else 1.0)
+	if _live: # the skin of the player changes with the battle
+		_heat *= exp(-dt * 0.55)
+		_out += dt
+		var o := S.HEAD + player * S.PER_TANK
+		if state[o + S.ALIVE] <= 0: _out = 0.0; _heat = 0.0
+		elif _tanks[player].id: Garage.set_live(_tanks[player].node, minf(1, _out / 90.0), minf(1, _out / 60.0) if map.data.theme == "snow" else 0.0, minf(1, _heat))
 	_aim.visible = state[S.AIMING] > 0
 	if _aim.visible:
 		var o := S.HEAD + player * S.PER_TANK
@@ -651,7 +678,9 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 			var tank := about(kind_of(id))
 			Sound.play("rail" if w == S.RAILGUN else "missile" if w == S.HOMING else tank.sound, at)
 			loud.emit(at, 0.05)
-			if mine: shake(tank.get("shake", 0.0))
+			if mine:
+				shake(tank.get("shake", 0.0))
+				_heat = minf(1.2, _heat + 0.12 * clampf(tank.get("fireCd", 0.5), 0.3, 2.0) / 0.5)
 		S.EV_BARRAGE:
 			Sound.play("barrage", at)
 			if mine: shake(0.2)
@@ -684,7 +713,7 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 			if d < 750:
 				shake((0.55 if alive else 0.3) * (1 - d / 750))
 				if d < 300 and alive: Buzz.short(30)
-		S.EV_KILL: _tank_gone(id, at)
+		S.EV_KILL: _tank_gone(id, at, player >= 0 and int(e[i + 7]) == player and id != player)
 		S.EV_BRICK:
 			map.brick_gone(Vector2i(int(a), int(e[i + 4])))
 			Sound.play("crate", at)
@@ -724,12 +753,25 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 				Sound.play({ S.TRUCK: "explosion_big", S.TOWER: "collapse", S.LOGS: "roll", S.SILO: "collapse", S.BRIDGE: "build" }[kind], at, 1.0)
 				var near := 1 - at.distance_to(tank_at(player) if player >= 0 else _at) / 1100
 				if near > 0 and kind != S.BRIDGE: shake(0.8 * near)
+		S.EV_FEATURE_HIT, S.EV_FEATURE_ALARM, S.EV_FEATURE_GO, S.EV_FEATURE_END, S.EV_FEATURE_READY, S.EV_GLASS: if things: things.event(e, i)
 		_: if run: run.event(e, i)
+
+# 1 won, 0 draw, -1 lost
+func won() -> int:
+	if mission: return 1 if core.mission_result().won else -1
+	if run:
+		var r: Dictionary = core.run_result()
+		return 1 if r.evac or (settings.get("practice", -1) >= 0 and r.killer < 0 and r.bosses) else -1
+	if roster[1] >= 0: return signi(int(state[S.SCORE_BLUE]) - int(state[S.SCORE_RED]))
+	return 1 if core.standings()[0] == player else -1
+
+func honk() -> void: # only for fun: bots do not react to it
+	if Settings.horn and player >= 0 and state[S.HEAD + player * S.PER_TANK + S.ALIVE] > 0: Sound.play("honk_%d" % Settings.horn, tank_at(player))
 
 func _later(t: float, sound: String, at: Vector2) -> void:
 	get_tree().create_timer(t, false).timeout.connect(func(): Sound.play(sound, at))
 
-func _tank_gone(id: int, at: Vector2) -> void:
+func _tank_gone(id: int, at: Vector2, by_me := false) -> void:
 	var small: bool = run != null and id != player and about(kind_of(id)).get("cost", 9) < 3 # a buggy is not a tank
 	loud.emit(at, 0.25)
 	Sound.play("explosion" if small else "explosion_big", at, 0.8 if small else 1.1)
@@ -751,6 +793,14 @@ func _tank_gone(id: int, at: Vector2) -> void:
 	hull_shade.rotation = hull.rotation
 	map.floor_layer.add_child(hull_shade)
 	map.floor_layer.add_child(hull)
+	if by_me and Settings.wreck == 1: # planted in the middle, upright whatever way the wreck lies
+		var f := Garage.flag(maxi(1, Settings.flag), colours[player], pics.geom)
+		f.position = Vector2.ZERO
+		f.global_rotation = 0
+		f.rotation = -hull.rotation
+		f.scale = Vector2(26, 19) / f.texture.get_size() / hull.scale
+		hull.add_child(f)
+	elif by_me and Settings.wreck == 2: hull.self_modulate = Color(2.6, 1.9, 0.7)
 	map.floor_layer.move_child(_low, -1)
 	_wrecks.append({ node = hull, shade = hull_shade, life = 7.0 if run else 11.0 })
 	if _wrecks.size() > 14: _wrecks[0].life = minf(_wrecks[0].life, 0.1)

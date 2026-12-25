@@ -1,0 +1,19 @@
+{
+ "note": "Experience, levels and what they unlock. Nothing here makes a tank stronger. Level 2 needs first points, every further level step more.",
+ "first": 120, "step": 40,
+ "xp": {
+  "finish": 40, "short": 120, "win": 60, "kill": 8, "assist": 4, "capture": 10, "repaired_per": 40,
+  "wave": 14, "boss": 25, "evac": 50,
+  "mission": 70, "medal": 90,
+  "hardness": [0.8, 1, 1.2, 1.4, 1.1]
+ },
+ "ranks": ["Private", "Private First Class", "Corporal", "Sergeant", "Staff Sergeant", "Sergeant Major", "Lieutenant", "Captain", "Major", "Lieutenant Colonel", "Colonel", "Brigadier", "General", "Marshal"],
+ "looks": {
+  "flag": { "name": "Turret flag", "options": [["None", 1], ["Pennant", 3], ["Stripes", 11], ["Chequered", 17], ["Star", 23]] },
+  "tracks": { "name": "Tread marks", "options": [["Normal", 1], ["Arrows", 5], ["Dots", 13], ["Zigzag", 24]] },
+  "lamp": { "name": "Headlights", "options": [["White", 1], ["Amber", 7], ["Green", 15], ["Ice blue", 21], ["Violet", 26]] },
+  "horn": { "name": "Horn", "options": [["None", 1], ["Truck", 9], ["Ship", 19], ["Duck", 27]] },
+  "boom": { "name": "Your kills", "options": [["Normal", 1], ["Fireworks", 18], ["Blue fire", 28]] },
+  "wreck": { "name": "Their wrecks", "options": [["Normal", 1], ["Your flag", 20], ["Gilded", 29]] }
+ }
+}

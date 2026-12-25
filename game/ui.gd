@@ -51,6 +51,7 @@ static func theme() -> Theme:
 		t.set_stylebox("focus", k, box(Color.TRANSPARENT, 8, GOLD, 3, pad))
 		for s in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]: t.set_color(s, k, ink)
 	t.set_color("font_color", "Label", INK)
+	t.set_color("font_disabled_color", "Card", Color(INK2, 0.75))
 	t.set_stylebox("panel", "PanelContainer", box(KRAFT, 10, Color("8a7a52"), 2, Vector2(18, 14)))
 	t.set_stylebox("slider", "HSlider", box(Color("8a7a52"), 4, Color.TRANSPARENT, 0, Vector2(0, 5)))
 	t.set_stylebox("grabber_area", "HSlider", box(RED, 4, Color.TRANSPARENT, 0, Vector2(0, 5)))
@@ -62,6 +63,9 @@ static func theme() -> Theme:
 	t.set_stylebox("grabber", "VScrollBar", box(Color("8a7a52"), 3, Color.TRANSPARENT, 0, Vector2(3, 3)))
 	_theme = t
 	return t
+
+static func tr_(text: String) -> String: # for scripts that are not part of the scene
+	return TranslationServer.translate(text)
 
 static func label(text: String, size := 20, colour := INK, font: Font = null) -> Label:
 	var l := Label.new()

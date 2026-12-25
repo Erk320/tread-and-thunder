@@ -99,6 +99,14 @@ python tools/make_effects.py                  # effect sheet, light on water, cl
 python tools/make_sounds.py                   # every sound
 python tools/make_music.py                    # all music, in layers; needs ffmpeg to pack it as Ogg
 python tools/collect_text.py                  # new texts into game/text/strings.csv; --check only looks
+core/tests/out/arena_test.exe game/data       # the seven maps: things to use, reachability, bridges
+core/tests/out/map_sim.exe game/data 60       # both sides of all maps; map=<id>, seed=, heat=<folder> for a picture of where tanks die
+core/tests/out/mission_test.exe game/data     # a bot plays the campaign; runs=, only=<mission>, diff=0-3, log=1
+godot --windowed --path game -s res://tests/campaign.gd -- <folder> pages        # campaign, levels and garage pages; or <mission>: from the menu to the result
+godot --windowed --path game -s res://tests/things.gd -- <folder> <map>          # films everything that can be used on a map
+godot --windowed --path game -s res://tests/looks.gd -- <folder> <map> <skin> <1-4>   # flag, treads, wrecks in a battle
+godot --windowed --path game -s res://tests/skins.gd -- <picture.png> [colour] [tank]  # all skins side by side
+python tools/build_maps.py                    # writes the seven maps; change maps there, not in game/data/maps
 godot --path game -s res://tests/previews.gd  # small map pictures for the menu
 godot --windowed --resolution 1120x504 --path game -s res://tests/map_picture.gd -- frontline   # the big map; also blackout
 python tools/export_events.py                 # pictures of the battlefield events, made by web-version/tools/events-art.js; "run" = those of Survival, made by run-art.js
