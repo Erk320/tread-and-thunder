@@ -1,5 +1,86 @@
 keys,en
 You,You
+Gun turret,Gun turret
+Artillery,Artillery
+near %s,near %s
+%s is ours,%s is ours
+Red took %s,Red took %s
+Lost %s,Lost %s
+Blue: %d tickets left,Blue: %d tickets left
+Red: %d tickets left,Red: %d tickets left
+Keep the pressure on,Keep the pressure on
+Hold more sectors to stop the drain,Hold more sectors to stop the drain
+Take sectors now,Take sectors now
+Our artillery on %s,Our artillery on %s
+Enemy artillery on %s,Enemy artillery on %s
+Move in when it lifts,Move in when it lifts
+Clear out,Clear out
+Supply drop,Supply drop
+Squad: go to %s,Squad: go to %s
+Squad: do as you like,Squad: do as you like
+Your turret is gone,Your turret is gone
+Everybody will see less far,Everybody will see less far
+A new bridge is open,A new bridge is open
+Your side is finishing a bridge,Your side is finishing a bridge
+Red is finishing a bridge,Red is finishing a bridge
+Repaired by %s,Repaired by %s
+tickets,tickets
+first to %d,first to %d
+Contested  ·  %d against %d,Contested  ·  %d against %d
+%s secured,%s secured
+Neutralizing %s,Neutralizing %s
+Securing %s,Securing %s
+Capturing %s,Capturing %s
+%s squad,%s squad
+defend %s,defend %s
+take %s,take %s
+Repairs,Repairs
+Tap a sector to send your squad there,Tap a sector to send your squad there
+Tap to close,Tap to close
+Blue,Blue
+Red,Red
+%d kills,%d kills
+%d tickets,%d tickets
+Kills,Kills
+Lost,Lost
+Score,Score
+Where to come back,Where to come back
+Base,Base
+"%s, %d of your side are there","%s, %d of your side are there"
+"From the base. Blue sectors also work, unless they are under attack.","From the base. Blue sectors also work, unless they are under attack."
+From the base,From the base
+In which tank,In which tank
+Deploy,Deploy
+Deploy in %d,Deploy in %d
+Deploy (%d),Deploy (%d)
+Tank destroyed,Tank destroyed
+Sector neutralized,Sector neutralized
+Sector captured,Sector captured
+Sector defended,Sector defended
+Sector attacked,Sector attacked
+Repaired the winner,Repaired the winner
+Shield wave,Shield wave
+Shield held,Shield held
+Spotted for others,Spotted for others
+Slowed for others,Slowed for others
+Turret destroyed,Turret destroyed
+Bridge finished,Bridge finished
+The fuel truck is about to blow,The fuel truck is about to blow
+The church tower is falling,The church tower is falling
+The logs are coming loose,The logs are coming loose
+The silos are bursting,The silos are bursting
+Engineers are finishing a bridge,Engineers are finishing a bridge
+A rain front is coming,A rain front is coming
+Shoot the fuel truck to blow it up,Shoot the fuel truck to blow it up
+Shoot the church: the tower blocks the road,Shoot the church: the tower blocks the road
+Shoot the logs: they roll away from you,Shoot the logs: they roll away from you
+Shoot the silos: the dust hides you,Shoot the silos: the dust hides you
+Stand here to finish the bridge,Stand here to finish the bridge
+On my way to %s,On my way to %s
+Moving to %s,Moving to %s
+"%s, got it","%s, got it"
+Back to the usual plan,Back to the usual plan
+We pick our own way again,We pick our own way again
 Assist +50,Assist +50
 Fight!,Fight!
 1 minute left,1 minute left
@@ -15,16 +96,12 @@ You took the lead,You took the lead
 Lost the lead,Lost the lead
 Drive,Drive
 Aim and fire,Aim and fire
-first to %d,first to %d
 %dth,%dth
 Protected,Protected
 Destroyed by,Destroyed by
 Get ready,Get ready
 Tank,Tank
-Kills,Kills
-Lost,Lost
 Assists,Assists
-Score,Score
 Double kill,Double kill
 Triple kill,Triple kill
 Quad kill,Quad kill
@@ -42,6 +119,8 @@ Draw,Draw
 Defeat,Defeat
 Loading,Loading
 Back,Back
+Frontline,Frontline
+%d against %d,%d against %d
 Free-for-all,Free-for-all
 Team deathmatch,Team deathmatch
 %d bots,%d bots
@@ -58,6 +137,12 @@ Kills to win,Kills to win
 Time,Time
 %d min,%d min
 In a team battle you wear blue.,In a team battle you wear blue.
+"Every battle something else happens here: things that can fall, roll or explode.","Every battle something else happens here: things that can fall, roll or explode."
+Control sectors,Control sectors
+Deathmatch,Deathmatch
+Hold more sectors than the enemy and their tickets drain. Every tank lost costs one too.,Hold more sectors than the enemy and their tickets drain. Every tank lost costs one too.
+The side that destroys enough tanks first wins. Sectors do not count.,The side that destroys enough tanks first wins. Sectors do not count.
+Tickets,Tickets
 Power-ups,Power-ups
 Sounds,Sounds
 Music,Music
@@ -81,14 +166,20 @@ Paused,Paused
 Continue,Continue
 Start again,Start again
 Leave the battle,Leave the battle
+Test: battlefield events,Test: battlefield events
+Starts an event now. Only events that this battle has can start.,Starts an event now. Only events that this battle has can start.
+All of them,All of them
+Damage,Damage
+Hits,Hits
+Sectors,Sectors
+Repaired,Repaired
+Spotted,Spotted
+Best streak,Best streak
 Place %d of %d,Place %d of %d
 Main menu,Main menu
 Change setup,Change setup
 Play again,Play again
 "Blue %d, Red %d","Blue %d, Red %d"
-Hits,Hits
-Damage,Damage
-Best streak,Best streak
 Recruit,Recruit
 Veteran,Veteran
 Elite,Elite
@@ -99,6 +190,12 @@ A fair fight.,A fair fight.
 Leads its shots and uses cover.,Leads its shots and uses cover.
 Hardly ever misses.,Hardly ever misses.
 Gets better or worse with you.,Gets better or worse with you.
+Fuel truck,Fuel truck
+Church tower,Church tower
+Logs,Logs
+Silos,Silos
+Bridge,Bridge
+Rain front,Rain front
 Put your left thumb anywhere on the left half and push.,Put your left thumb anywhere on the left half and push.
 Put your right thumb on the right half and push. Past the small ring the tank fires.,Put your right thumb on the right half and push. Past the small ring the tank fires.
 Quick shot,Quick shot
@@ -109,6 +206,9 @@ Hide,Hide
 Bots cannot see you in bushes unless they are close or you fire.,Bots cannot see you in bushes unless they are close or you fire.
 Scores,Scores
 Tap the clock to see everybody's score.,Tap the clock to see everybody's score.
+Stand in a sector to capture it. Tap a sector letter to send your squad there. Tap the small map to see all of it.,Stand in a sector to capture it. Tap a sector letter to send your squad there. Tap the small map to see all of it.
+Yellow marks,Yellow marks
+"In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish.","In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish."
 Scout,Scout
 Fast and fragile. Dashes out of trouble.,Fast and fragile. Dashes out of trouble.
 Nitro dash,Nitro dash
@@ -120,10 +220,8 @@ Heavy armor and splash shells. Drops proximity mines.,Heavy armor and splash she
 Mine layer,Mine layer
 Guardian,Guardian
 Repairs the most damaged ally nearby while you drive and shoot. It cannot repair itself.,Repairs the most damaged ally nearby while you drive and shoot. It cannot repair itself.
-Shield wave,Shield wave
 Sapper,Sapper
 Builds a gun turret that guards ground after you move on.,Builds a gun turret that guards ground after you move on.
-Gun turret,Gun turret
 Longbow,Longbow
 "Hits hard from far beyond normal range. Slow to turn its gun, so keep enemies at a distance.","Hits hard from far beyond normal range. Slow to turn its gun, so keep enemies at a distance."
 Lance shot,Lance shot
@@ -137,6 +235,43 @@ Shields every ally around you for 7 seconds.,Shields every ally around you for 7
 Guards the ground for 45 seconds.,Guards the ground for 45 seconds.
 "Charges, then shoots through everything in line.","Charges, then shoots through everything in line."
 Nobody can see through it for 8 seconds.,Nobody can see through it for 8 seconds.
+Recon,Recon
+Spotter,Spotter
+"Marks every enemy it can see. Marks show on the map, and other tank types deal 15% more to them. Captures at half speed.","Marks every enemy it can see. Marks show on the map, and other tank types deal 15% more to them. Captures at half speed."
+Strong against Longbow and Howitzer.,Strong against Longbow and Howitzer.
+Assault,Assault
+Point man,Point man
+Captures sectors faster than any other tank and is hardest to outnumber there.,Captures sectors faster than any other tank and is hardest to outnumber there.
+Strong in close fights over a sector.,Strong in close fights over a sector.
+Heavy,Heavy
+Front armor,Front armor
+Shells do 45% less to its front and 20% less elsewhere. Drives 50% faster while out of combat.,Shells do 45% less to its front and 20% less elsewhere. Drives 50% faster while out of combat.
+Strong against turrets. Weak to Lance shots and flanking.,Strong against turrets. Weak to Lance shots and flanking.
+Support,Support
+Repair beam,Repair beam
+"Repairs the most damaged ally within reach, half as fast while they are under fire.","Repairs the most damaged ally within reach, half as fast while they are under fire."
+Makes Titans and tight groups much harder to kill. Weak to focused fire.,Makes Titans and tight groups much harder to kill. Weak to focused fire.
+Engineer,Engineer
+Dug in,Dug in
+"While you are in one of your sectors, enemies take it half as fast.","While you are in one of your sectors, enemies take it half as fast."
+The turret stops flankers. Weak to Howitzers.,The turret stops flankers. Weak to Howitzers.
+Sniper,Sniper
+Long gun,Long gun
+Reaches a third further than other tanks. Lance shots go through tanks and ignore front armor.,Reaches a third further than other tanks. Lance shots go through tanks and ignore front armor.
+Strong against Titans. Weak to Scouts.,Strong against Titans. Weak to Scouts.
+Indirect fire,Indirect fire
+Shells fly over walls and slow whatever they hit for a moment.,Shells fly over walls and slow whatever they hit for a moment.
+Strong against turrets and tight groups. Weak to anything that gets close.,Strong against turrets and tight groups. Weak to anything that gets close.
+Every enemy you see is marked for your side,Every enemy you see is marked for your side
+You count extra when capturing sectors,You count extra when capturing sectors
+Keep your front to the enemy,Keep your front to the enemy
+Stay close to allies. Repairs are automatic,Stay close to allies. Repairs are automatic
+Put your turret where they will come from,Put your turret where they will come from
+Keep your distance and lead your shots,Keep your distance and lead your shots
+"Aim at marked enemies, even behind walls","Aim at marked enemies, even behind walls"
+Fuel depot: your side drives 6% faster,Fuel depot: your side drives 6% faster
+Armory: your side deploys with a shield,Armory: your side deploys with a shield
+Radar: enemies show on the map every few seconds,Radar: enemies show on the map every few seconds
 Factory,Factory
 Camo,Camo
 Tiger,Tiger
@@ -211,6 +346,11 @@ Ember Foundry,Ember Foundry
 "A night shift in a burning foundry. Cross the lava by bridge, boost pad or teleporter.","A night shift in a burning foundry. Cross the lava by bridge, boost pad or teleporter."
 Kestrel Crossing,Kestrel Crossing
 "Five sectors, one river, two armies. Forest to the north, open wheat to the south, a shattered town between.","Five sectors, one river, two armies. Forest to the north, open wheat to the south, a shattered town between."
+Farm,Farm
+Sawmill,Sawmill
+Old town,Old town
+Depot,Depot
+Orchard,Orchard
 Frostbite Pass,Frostbite Pass
 A frozen lake splits the pass. Treads slide on ice and pine forests hide ambushes.,A frozen lake splits the pass. Treads slide on ice and pine forests hide ambushes.
 Monsoon Ruins,Monsoon Ruins

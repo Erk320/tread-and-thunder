@@ -247,4 +247,49 @@ for name, bpm in (("music_menu", 84), ("music_battle", 104)):
             if s in (0, 8): kick(c, t, 0.35)
             if s == 12: hat(c, t, 0.03)
     save(name, c, 0.85)
-print("made", len(os.listdir(OUT)), "sounds")
+
+
+# ---------- Frontline ----------
+@sound("siren", 2.0)
+def _(c):
+    for i in range(2): tone(c, "sawtooth", 240, 430, i * 0.9, 0.55, 0.09, 0.1); tone(c, "sawtooth", 430, 250, i * 0.9 + 0.5, 0.42, 0.08, 0.04)
+@sound("whistle", 1.0)
+def _(c): tone(c, "sine", 1700, 420, 0, 0.9, 0.12, 0.1)
+@sound("plane", 2.6)
+def _(c): noise(c, 0, 2.4, 0.4, "bandpass", 260, 900, 0.9, 0.9); tone(c, "sawtooth", 92, 70, 0, 2.3, 0.14, 0.7)
+@sound("charge", 0.9)
+def _(c): tone(c, "sawtooth", 180, 900, 0, 0.6, 0.09, 0.3); tone(c, "sine", 360, 1500, 0, 0.6, 0.07, 0.3)
+@sound("capture", 0.7)
+def _(c):
+    for i, f in enumerate((523, 784, 1047)): tone(c, "sawtooth", f, f, i * 0.1, 0.32, 0.08, 0.02); tone(c, "triangle", f / 2, f / 2, i * 0.1, 0.32, 0.18, 0.02)
+@sound("lost", 0.8)
+def _(c):
+    for i, f in enumerate((440, 349, 262)): tone(c, "sawtooth", f, f * 0.98, i * 0.13, 0.34, 0.08, 0.02); tone(c, "triangle", f / 2, f / 2, i * 0.13, 0.34, 0.18, 0.02)
+@sound("lob", 0.6)
+def _(c): noise(c, 0, 0.3, 0.7, "lowpass", 1100, 120, 0.9); tone(c, "sine", 150, 40, 0, 0.3, 1.0); noise(c, 0.05, 0.45, 0.16, "bandpass", 900, 2400, 2, 0.1)
+@sound("smoke", 1.3)
+def _(c): tone(c, "sine", 160, 60, 0, 0.12, 0.4); noise(c, 0, 1.2, 0.4, "bandpass", 2600, 900, 0.7, 0.06)
+@sound("shieldwave", 0.9)
+def _(c):
+    for i, f in enumerate((330, 495, 660)): tone(c, "sine", f, f * 1.5, i * 0.05, 0.6, 0.16, 0.05)
+    noise(c, 0, 0.6, 0.16, "bandpass", 500, 3200, 1.4, 0.05)
+@sound("build", 0.6)
+def _(c):
+    for t in (0, 0.13, 0.3): noise(c, t, 0.05, 0.4, "bandpass", 2400, 900, 2); tone(c, "square", 420, 260, t, 0.05, 0.14); tone(c, "sine", 160, 80, t, 0.08, 0.3)
+@sound("hiss", 3.0)
+def _(c): noise(c, 0, 2.9, 0.42, "bandpass", 3600, 6200, 0.8, 0.12); tone(c, "sine", 1900, 2700, 0.2, 2.6, 0.05, 0.6)
+@sound("creak", 2.4)
+def _(c):
+    for i, t in enumerate((0, 0.5, 0.85, 1.3, 1.6, 1.95)): tone(c, "sawtooth", 95 + i * 14, 70 + i * 9, t, 0.3, 0.1, 0.05); noise(c, t, 0.24, 0.32, "bandpass", 700 + i * 90, 340, 5, 0.03)
+    noise(c, 0, 2.3, 0.2, "lowpass", 180, 90, 1, 0.5)
+@sound("collapse", 2.3)
+def _(c):
+    noise(c, 0, 2.0, 0.9, "lowpass", 900, 60, 0.8, 0.02); tone(c, "sine", 80, 26, 0, 1.0, 0.9)
+    for i in range(12): noise(c, 0.05 + rng.random() * 1.3, 0.12, 0.35, "bandpass", 1500 - i * 80, 300, 1.4)
+@sound("roll", 2.0)
+def _(c):
+    noise(c, 0, 1.9, 0.55, "lowpass", 380, 160, 1, 0.15)
+    for i in range(13): tone(c, "sine", 130 + rng.random() * 50, 60, i * 0.14, 0.11, 0.5); noise(c, i * 0.14, 0.06, 0.24, "bandpass", 900, 500, 2)
+
+
+print("made", len([f for f in os.listdir(OUT) if f.endswith(".wav")]), "sounds")

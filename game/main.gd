@@ -30,6 +30,10 @@ func _ready() -> void:
 	add_child(menu)
 	controls.pause_pressed.connect(pause)
 	controls.score_pressed.connect(func(): hud.show_scores = not hud.show_scores)
+	controls.map_pressed.connect(func(): if hud.front and not hud.front.deploying: hud.front.big = not hud.front.big)
+	controls.order_pressed.connect(func(i): if hud.front: hud.front.order(i))
+	controls.pad_pressed.connect(func(way): if hud.front: hud.front.pad(way))
+	menu.event_test.connect(func(kind): view.core.set_off(kind); resume())
 	menu.play.connect(play)
 	menu.restart.connect(play)
 	menu.resume.connect(resume)
@@ -62,8 +66,11 @@ func play() -> void:
 	menu.show_page("wait") # loading a map takes a moment on the phone
 	for i in 2: await get_tree().process_frame
 	menu.hide_all()
-	var problem := view.start({ map = Settings.map, mode = Settings.mode, bots = Settings.bots, difficulty = Settings.difficulty, attract = false, tank = Settings.tank, skin = Settings.skin, color = Settings.color,
-		score_limit = Settings.score_ffa if Settings.mode == "ffa" else Settings.score_tdm, time_limit = Settings.time_limit })
+	var front := Settings.mode == "front"
+	var problem := view.start({ map = "frontline" if front else Settings.map, mode = Settings.mode, bots = Settings.bots, difficulty = Settings.difficulty, attract = false,
+		tank = Settings.front_tank if front else Settings.tank, skin = Settings.skin, color = Settings.color,
+		score_limit = Settings.front_kills if front else Settings.score_ffa if Settings.mode == "ffa" else Settings.score_tdm, time_limit = 1800 if front else Settings.time_limit,
+		size = Settings.front_size, kills_rule = Settings.front_rule == "kills", tickets = Settings.tickets, events = Settings.events })
 	if problem: attract(); return
 	Settings.save()
 	playing = true
@@ -77,6 +84,7 @@ func play() -> void:
 
 func pause() -> void:
 	if not playing or _ended > 0 or get_tree().paused: return
+	if hud.front and hud.front.big: hud.front.big = false; return
 	get_tree().paused = true
 	controls.release()
 	controls.active = false
@@ -97,8 +105,9 @@ func _process(dt: float) -> void:
 		view.advance(dt, Vector2.ZERO, 0.0, 0)
 		return
 	var me := S.HEAD + view.player * S.PER_TANK
-	controls.read(view.to_screen(view.tank_at(view.player)))
-	view.advance(dt, controls.move, controls.angle, controls.flags)
+	var at := view.to_screen(view.tank_at(view.player))
+	controls.read(at)
+	view.advance(dt, controls.move, controls.angle, controls.flags, at.distance_to(controls.mouse) / view.zoom)
 	var alive := view.state[me + S.ALIVE] > 0
 	Sound.engine(clampf(absf(view.state[me + S.SPEED]) / 230.0, 0, 1) if alive and _ended == 0 else -1.0)
 	if int(view.state[S.STATE]) == S.ENDED:

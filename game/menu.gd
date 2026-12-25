@@ -6,6 +6,7 @@ signal resume
 signal restart
 signal leave # back to the start screen
 signal changed # a setting that something else has to react to
+signal event_test(kind: int) # hidden page: start a battlefield event now, -1 = all
 const MAPS := ["dunes", "frost", "foundry", "monsoon"]
 const TANKS := ["scout", "striker", "titan"]
 const LEVELS := ["easy", "normal", "hard", "insane", "adaptive"]
@@ -13,6 +14,10 @@ const LEVEL_NAMES := ["Recruit", "Veteran", "Elite", "Legend", "Adaptive"]
 const LEVEL_TEXT := ["Slow to react and easy to hit.", "A fair fight.", "Leads its shots and uses cover.", "Hardly ever misses.", "Gets better or worse with you."]
 const GOALS := { ffa = [10, 15, 20, 25, 30], tdm = [20, 30, 40, 50, 75] }
 const TIMES := [180, 300, 420, 600]
+const TICKETS := [250, 500, 800]
+const FRONT_KILLS := [100, 150, 250]
+const EVENT_NAMES := ["Fuel truck", "Church tower", "Logs", "Silos", "Bridge", "Rain front"]
+var _heading_taps := 0
 var page := ""
 var _back_to := "main"
 var _root := Control.new()
@@ -39,6 +44,7 @@ func show_page(id: String) -> void:
 		"help": _help()
 		"settings": _settings()
 		"pause": _pause()
+		"events": _events()
 		"wait":
 			_shade(0.8)
 			var l := Ui.label(tr("Loading"), 34, Ui.CREAM, Ui.title)
@@ -58,6 +64,7 @@ func back() -> bool:
 		"setup", "help": Settings.save(); show_page("main")
 		"settings": Settings.save(); show_page(_back_to)
 		"pause": resume.emit()
+		"events": show_page("pause")
 		"result": leave.emit()
 		_: return false
 	return true
@@ -90,7 +97,13 @@ func _sheet(heading: String, width: float, height: float, extra: Control = null,
 	_place(p, Rect2(room.get_center() - sz / 2, sz))
 	return body
 
+func _text(text: String, size := 17, colour := Ui.INK2) -> Label:
+	var l := Ui.label(text, size, colour, Ui.medium)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
 func summary() -> String:
+	if Settings.mode == "front": return "%s, %s, %s" % [tr("Frontline"), tr("%d against %d") % [Settings.front_size, Settings.front_size], tr(LEVEL_NAMES[LEVELS.find(Settings.difficulty)])]
 	return "%s, %s, %s, %s" % [tr("Free-for-all") if Settings.mode == "ffa" else tr("Team deathmatch"), tr(Art.json("maps/" + Settings.map).name), tr("%d bots") % Settings.bots if Settings.bots > 1 else tr("1 bot"), tr(LEVEL_NAMES[LEVELS.find(Settings.difficulty)])]
 
 # ---------- start ----------
@@ -126,7 +139,8 @@ func _setup() -> void:
 	var both := Ui.row([Ui.wide(left, 1.32), Ui.wide(right)], 18)
 	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(both)
-	left.add_child(_choice([["ffa", tr("Free-for-all")], ["tdm", tr("Team deathmatch")]], "mode", 50))
+	left.add_child(_choice([["ffa", tr("Free-for-all")], ["tdm", tr("Team deathmatch")], ["front", tr("Frontline")]], "mode", 50))
+	if Settings.mode == "front": _setup_front(left, right); return
 	var maps := Ui.row([], 8)
 	for m in MAPS:
 		var c := _card(tr(Art.json("maps/" + m).name), m == Settings.map, _pick.bind("map", m), 138)
@@ -175,6 +189,42 @@ func _setup() -> void:
 		paints.add_child(Ui.wide(b))
 	right.add_child(paints)
 	if Settings.mode == "tdm": right.add_child(Ui.label(tr("In a team battle you wear blue."), 16, Ui.INK2, Ui.medium))
+	var skins := []
+	for s in data.skins: skins.append([s.id, tr(s.name)])
+	right.add_child(_choice(skins, "skin", 44, 17))
+
+func _setup_front(left: BoxContainer, right: BoxContainer) -> void:
+	var data: Dictionary = Art.json("tanks")
+	var map: Dictionary = Art.json("maps/frontline")
+	var pic := TextureRect.new()
+	pic.texture = load("res://art/previews/frontline.webp")
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.custom_minimum_size = Vector2(196, 116)
+	var about := Ui.wide(Ui.row([Ui.label(tr(map.name), 24, Ui.INK, Ui.title), _text(tr(map.blurb)), _text(tr("Every battle something else happens here: things that can fall, roll or explode."))], 2, true))
+	left.add_child(Ui.row([pic, about], 12))
+	left.add_child(_choice([["zones", tr("Control sectors")], ["kills", tr("Deathmatch")]], "front_rule", 48))
+	var zones := Settings.front_rule == "zones"
+	left.add_child(_text(tr("Hold more sectors than the enemy and their tickets drain. Every tank lost costs one too.") if zones else tr("The side that destroys enough tanks first wins. Sectors do not count.")))
+	left.add_child(_choice([[8, tr("%d against %d") % [8, 8]], [12, tr("%d against %d") % [12, 12]]], "front_size", 48))
+	left.add_child(Ui.row([Ui.wide(_stepper(tr("Tickets"), TICKETS, "tickets", str) if zones else _stepper(tr("Kills to win"), FRONT_KILLS, "front_kills", str)), Ui.wide(_stepper(tr("Skill"), LEVELS, "difficulty", func(v): return tr(LEVEL_NAMES[LEVELS.find(v)])))], 16))
+	left.add_child(_text(tr(LEVEL_TEXT[LEVELS.find(Settings.difficulty)])))
+	var tanks := GridContainer.new()
+	tanks.columns = 4
+	for t in data.order:
+		var c := _card(tr(data.tanks[t].name), t == Settings.front_tank, _pick.bind("front_tank", t), 88)
+		var n := Art.tank(t, Settings.skin, Color(data.team_colors[0]))
+		var hold := Control.new()
+		hold.resized.connect(func(): n.position = hold.size / 2 - Vector2(6, 0))
+		hold.add_child(n)
+		_inside(c, hold, 25)
+		tanks.add_child(Ui.wide(c))
+	right.add_child(tanks)
+	var d: Dictionary = data.tanks[Settings.front_tank]
+	var role: Dictionary = data.roles[Settings.front_tank]
+	right.add_child(Ui.label("%s: %s" % [tr(role.role), tr(role.trait)], 20))
+	right.add_child(_text(tr(role.line) + " " + tr(role.best)))
+	right.add_child(_text("%s: %s" % [tr(d.abilityName), tr(data.ability_text[d.ability])], 17, Ui.INK))
 	var skins := []
 	for s in data.skins: skins.append([s.id, tr(s.name)])
 	right.add_child(_choice(skins, "skin", 44, 17))
@@ -245,7 +295,9 @@ func _help() -> void:
 	scroll.add_child(list)
 	for l in [["Drive", "Put your left thumb anywhere on the left half and push."], ["Aim and fire", "Put your right thumb on the right half and push. Past the small ring the tank fires."],
 			["Quick shot", "Tap the right half to fire once at the nearest enemy you can see."], ["Special", "The round button next to the aim stick. Every tank has its own."],
-			["Hide", "Bots cannot see you in bushes unless they are close or you fire."], ["Scores", "Tap the clock to see everybody's score."]]:
+			["Hide", "Bots cannot see you in bushes unless they are close or you fire."], ["Scores", "Tap the clock to see everybody's score."],
+			["Frontline", "Stand in a sector to capture it. Tap a sector letter to send your squad there. Tap the small map to see all of it."],
+			["Yellow marks", "In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish."]]:
 		var a := Ui.label(tr(l[0]), 21)
 		a.custom_minimum_size.x = 150
 		var b := Ui.label(tr(l[1]), 20, Ui.INK2, Ui.medium)
@@ -307,11 +359,67 @@ func _switch(text: String, key: String) -> Control:
 # ---------- pause and result ----------
 func _pause() -> void:
 	_shade(0.55)
-	var body := _sheet(tr("Paused"), 400, 360, null, false)
+	_heading_taps = 0
+	var hidden := Button.new() # five taps on the right half of the heading open the test page
+	hidden.flat = true
+	hidden.custom_minimum_size = Vector2(180, 44)
+	hidden.focus_mode = Control.FOCUS_NONE
+	hidden.pressed.connect(func(): _heading_taps += 1; if _heading_taps >= 5 and Settings.mode == "front": show_page("events"))
+	var body := _sheet(tr("Paused"), 400, 360, hidden, false)
 	body.add_child(Ui.button(tr("Continue"), func(): resume.emit(), "Primary", Vector2(0, 62)))
 	body.add_child(Ui.button(tr("Settings"), func(): _back_to = "pause"; show_page("settings")))
 	body.add_child(Ui.button(tr("Start again"), func(): restart.emit()))
 	body.add_child(Ui.button(tr("Leave the battle"), func(): leave.emit()))
+
+func _events() -> void:
+	_shade(0.55)
+	var body := _sheet(tr("Test: battlefield events"), 560, 380)
+	body.add_child(_text(tr("Starts an event now. Only events that this battle has can start.")))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	for i in EVENT_NAMES.size(): grid.add_child(Ui.wide(Ui.button(tr(EVENT_NAMES[i]), func(): event_test.emit(i))))
+	body.add_child(grid)
+	body.add_child(Ui.button(tr("All of them"), func(): event_test.emit(-1), "Primary"))
+
+# Frontline: both sides next to each other, and what the player did
+func _result_front(view: BattleView, res: PackedFloat32Array, body: BoxContainer) -> void:
+	var zones := view.front(S.F_KILLS_RULE) == 0
+	var top := Ui.row([], 26)
+	var mine := func(k: int) -> int: return int(res[view.player * S.PER_RESULT + k])
+	for f in [[tr("Damage"), str(mine.call(S.T_DAMAGE))], [tr("Hits"), "%d%%" % (100 * mine.call(S.T_HITS) / maxi(1, mine.call(S.T_SHOTS)))], [tr("Sectors"), str(mine.call(S.T_CAPTURES))], [tr("Repaired"), str(mine.call(S.T_REPAIRED))],
+			[tr("Spotted"), str(mine.call(S.T_SPOTTED))], [tr("Best streak"), str(mine.call(S.T_BEST))], [tr("Time"), Hud.clock(view.settings.time_limit - view.state[S.TIME_LEFT])]]:
+		top.add_child(Ui.wide(Ui.row([Ui.label(f[0], 16, Ui.INK2, Ui.medium), Ui.label(f[1], 24)], 0, true)))
+	body.add_child(top)
+	var both := Ui.row([], 34)
+	var data: Dictionary = Art.json("tanks")
+	for side in 2:
+		var table := GridContainer.new()
+		table.columns = 5
+		table.add_theme_constant_override("h_separation", 14)
+		table.add_theme_constant_override("v_separation", -2)
+		var rows := range(view.names.size()).filter(func(i): return view.roster[i * S.PER_ROSTER + S.R_TEAM] == side and view.roster[i * S.PER_ROSTER + S.R_NAME] > -2)
+		rows.sort_custom(func(a, b): return res[a * S.PER_RESULT + S.T_SCORE] > res[b * S.PER_RESULT + S.T_SCORE])
+		var sum := int(view.front(S.F_KILLS + side))
+		var heading := tr("Blue") if side == 0 else tr("Red")
+		heading += "  ·  " + (tr("%d tickets") % int(view.front(S.F_TICKETS + side)) + "  ·  " if zones else "") + tr("%d kills") % sum
+		table.add_child(Ui.wide(Ui.label(heading, 18, Ui.TEAM[side].darkened(0.25))))
+		for h in [tr("Kills"), tr("Lost"), tr("Sectors"), tr("Score")]: table.add_child(Ui.label(h, 15, Ui.INK2))
+		for i in rows:
+			var c := Ui.INK if i != view.player else Color("a92c1a")
+			var icon := TextureRect.new()
+			icon.texture = Art.icon("role_" + data.order[int(res[i * S.PER_RESULT + S.T_CLASS])])
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.custom_minimum_size = Vector2(18, 18)
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.modulate = Ui.INK
+			table.add_child(Ui.wide(Ui.row([icon, Ui.label(view.names[i], 18, c)], 8)))
+			for k in [S.T_KILLS, S.T_DEATHS, S.T_CAPTURES, S.T_SCORE]: table.add_child(Ui.label(str(maxi(0, int(res[i * S.PER_RESULT + k]))), 18, c))
+		both.add_child(Ui.wide(table))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(Ui.wide(both))
+	body.add_child(scroll)
 
 func show_result(view: BattleView) -> void:
 	hide_all()
@@ -327,8 +435,9 @@ func show_result(view: BattleView) -> void:
 	var text := (tr("Victory") if blue > red else tr("Draw") if blue == red else tr("Defeat")) if team else (tr("Victory") if place == 1 else tr("Place %d of %d") % [place, order.size()])
 	var foot := Ui.row([Ui.button(tr("Main menu"), func(): leave.emit(), "", Vector2(130, 50)), Ui.button(tr("Change setup"), func(): leave.emit(); show_page("setup"), "", Vector2(150, 50)), Ui.button(tr("Play again"), func(): restart.emit(), "Primary", Vector2(170, 50))])
 	var body := _sheet(text, 1040, 490, foot, false)
+	if view.extra: _result_front(view, res, body); return
 	if team: body.add_child(Ui.label(tr("Blue %d, Red %d") % [blue, red], 22))
-	var mine := func(k: int) -> int: return int(res[me * 9 + k])
+	var mine := func(k: int) -> int: return int(res[me * S.PER_RESULT + k])
 	var table := GridContainer.new()
 	table.columns = 5
 	table.add_theme_constant_override("h_separation", 22)
@@ -342,7 +451,7 @@ func show_result(view: BattleView) -> void:
 		dot.custom_minimum_size = Vector2(12, 12)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		table.add_child(Ui.wide(Ui.row([dot, n], 8)))
-		for k in 4: table.add_child(Ui.label(str(maxi(0, int(res[i * 9 + k]))), 19, c))
+		for k in 4: table.add_child(Ui.label(str(maxi(0, int(res[i * S.PER_RESULT + k]))), 19, c))
 	var facts := Ui.row([], 6, true)
 	for f in [[tr("Hits"), "%d%%" % (100 * mine.call(6) / maxi(1, mine.call(5)))], [tr("Damage"), str(mine.call(4))], [tr("Best streak"), str(mine.call(7))], [tr("Time"), Hud.clock(view.settings.time_limit - view.state[S.TIME_LEFT])]]:
 		facts.add_child(Ui.row([Ui.wide(Ui.label(f[0], 20, Ui.INK2, Ui.medium)), Ui.label(f[1], 24)]))

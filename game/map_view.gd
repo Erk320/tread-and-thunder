@@ -12,6 +12,8 @@ var floor_layer := Node2D.new()
 var tanks := Node2D.new()
 var air := Node2D.new()
 var sky := Node2D.new()
+var roofs := Node2D.new() # walls and buildings, row by row
+var shadows := {} # name -> [Rect2 on the ground, height, is it round]; for things an event can remove
 var tiles := PackedByteArray()
 var w := 0
 var h := 0
@@ -21,6 +23,7 @@ var _props: Array = [] # same order as the list in the map file
 var _trees: Array[Sprite2D] = []
 var _bushes := {}
 var _structs: Array = []
+var _houses := {} # top left tile -> sprite
 var _shade: Node2D
 var _tracks: MultiMeshInstance2D
 var _spots: MultiMeshInstance2D
@@ -64,6 +67,7 @@ func build(id: String, picture_only := false) -> void:
 	wind.set_shader_parameter("amount", 0.035)
 	wind.set_shader_parameter("pace", 1.5)
 	var upper: Array[Node2D] = [] # drawn row by row, so nearer things overlap farther ones
+	var bare: Array = art.events.bare.get(id, []) # buildings whose shadow is not in the ground
 	for y in h: for x in w:
 		var at := Vector2i(x, y)
 		var t := tiles[y * w + x]
@@ -94,6 +98,8 @@ func build(id: String, picture_only := false) -> void:
 		s.position = Vector2(st.tx, st.ty) * T + Vector2(a.ox, a.oy)
 		s.set_meta("row", int(st.ty + st.h) - 1)
 		upper.append(s)
+		_houses[Vector2i(int(st.tx), int(st.ty))] = s
+		if st.type in bare: shadows["%d %d" % [st.tx, st.ty]] = [Rect2(Vector2(st.tx, st.ty) * T, Vector2(st.w, st.h) * T), float(a.shadow), a.get("round", false)]
 		if st.h * T - a.oy > 40: _structs.append([s, Rect2(st.tx * T - 6, st.ty * T + a.oy + 4, st.w * T + 12, 2 - a.oy)])
 	var leaves := Art.shader("sway")
 	for p in data.props:
@@ -111,7 +117,8 @@ func build(id: String, picture_only := false) -> void:
 			_props.append(s)
 			upper.append(s)
 	upper.sort_custom(func(a, b): return a.get_meta("row") < b.get_meta("row"))
-	for n in upper: add_child(n)
+	add_child(roofs)
+	for n in upper: roofs.add_child(n)
 	for s in _trees: add_child(s)
 	add_child(sky)
 	if theme.clouds > 0 and not picture_only:
@@ -126,7 +133,7 @@ func tile(x: int, y: int) -> int:
 	return tiles[y * w + x] if x >= 0 and y >= 0 and x < w and y < h else 1
 
 func solid(p: Vector2) -> bool:
-	return tile(int(p.x / T), int(p.y / T)) in [1, 2]
+	return tile(int(p.x / T), int(p.y / T)) in [1, 2, 9]
 
 func _plant(key: String, at: Vector2) -> Sprite2D:
 	key = "%s/%s" % [data.theme, key]
@@ -179,6 +186,28 @@ func _join(at: Vector2i) -> void:
 	(_walls[at] as Sprite2D).region_rect = Rect2(mask * 128, ((at.y & 3) * 4 + (at.x & 3)) * 176, 128, 176)
 
 # ---------- changes during a battle ----------
+# puts something between the walls and buildings, at the right depth for that row
+func add_upper(s: Node2D, row: int) -> void:
+	s.set_meta("row", row)
+	roofs.add_child(s)
+	for i in roofs.get_child_count(): if roofs.get_child(i).get_meta("row") > row: roofs.move_child(s, i); return
+
+func house(at: Vector2i) -> Sprite2D:
+	return _houses.get(at)
+
+func set_tiles(box: Rect2i, kind: int) -> void:
+	for y in range(box.position.y, box.end.y): for x in range(box.position.x, box.end.x): tiles[y * w + x] = kind
+
+func shade(key: String, box := Rect2(), height := 0.0, is_round := false) -> void: # height 0 = take it away
+	if height > 0: shadows[key] = [box, height, is_round]
+	else: shadows.erase(key)
+	_shade.queue_redraw()
+
+# under the marks of the treads, above the water
+func add_ground(s: Node2D) -> void:
+	add_child(s)
+	move_child(s, _spots.get_index())
+
 func brick_gone(at: Vector2i) -> void:
 	tiles[at.y * w + at.x] = 0
 	if _walls.has(at): _walls[at].queue_free(); _walls.erase(at)
@@ -270,6 +299,14 @@ func _draw_shade() -> void:
 		var corner := o + Vector2(T, T)
 		if tile(x, y + 1) != 2: _shade.draw_colored_polygon([o + Vector2(0, T), corner, corner + d, o + Vector2(0, T) + d], c)
 		if tile(x + 1, y) != 2: _shade.draw_colored_polygon([o + Vector2(T, 0), corner, corner + d, o + Vector2(T, 0) + d], c)
+	for k in shadows.values():
+		var r: Rect2 = k[0]
+		var away := Vector2(k[1] * 0.72, k[1] * 0.66)
+		if not k[2]: _shade.draw_colored_polygon([r.position + Vector2(0, r.size.y), r.position + Vector2(0, r.size.y) + away, r.end + away, r.position + Vector2(r.size.x, 0) + away, r.position + Vector2(r.size.x, 0), r.end], c); continue
+		var line := PackedVector2Array()
+		for i in 13: line.append(r.get_center() + away + Vector2.from_angle(-PI / 4 + i * PI / 12) * r.size.x / 2)
+		for i in 13: line.append(r.get_center() + Vector2.from_angle(PI * 0.75 + i * PI / 12) * r.size.x / 2)
+		_shade.draw_colored_polygon(line, c)
 	var blob := blob_picture()
 	for i in _props.size():
 		if not (_props[i] as Sprite2D).visible: continue

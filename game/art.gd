@@ -49,7 +49,7 @@ static func sprite(tex: Texture2D, size: Dictionary) -> Sprite2D:
 static func team_material(mask: String, colour: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _recolour
-	m.set_shader_parameter("mask", load("res://art/%s.png" % mask))
+	m.set_shader_parameter("mask", pic(mask))
 	# the web version greys team colours slightly so tanks sit in the scene
 	m.set_shader_parameter("team", colour.lerp(Color("6f6a5a"), 0.13))
 	return m
@@ -89,11 +89,34 @@ static func quads(count: int, mat: Material) -> MultiMeshInstance2D:
 	n.material = mat
 	return n
 
+# a tank, or a gun turret: sizes, and where its pictures are
+static func about(id: String) -> Dictionary:
+	return info().tanks[id] if info().tanks.has(id) else info().machines[id]
+
+static func folder(id: String) -> String:
+	return ("tanks/%s/" if info().tanks.has(id) else "machines/%s/") % id
+
+# a machine has no treads and only one look
+static func _machine(m: Dictionary, dir: String, colour: Color) -> Node2D:
+	var root := Node2D.new()
+	var turret := Node2D.new()
+	for part in ["hull", "barrel", "turret"]:
+		var s := sprite(lit(dir + part), m[part])
+		if m.has("recolour"): s.material = team_material(dir + part + "_mask", colour)
+		s.name = { hull = "Hull", barrel = "Barrel", turret = "Top" }[part]
+		if part == "hull": root.add_child(s)
+		else: turret.add_child(s)
+		if part == "barrel": s.position.x = m.barrel_x
+	turret.name = "Turret"
+	root.add_child(turret)
+	return root
+
 # Hull, treads, barrel and turret. The turret is the child called "Turret"; treads are "TreadL" and "TreadR".
 static func tank(id: String, skin: String, colour: Color) -> Node2D:
-	var m: Dictionary = info().tanks[id]
+	var m := about(id)
 	var g: Dictionary = m.geom
-	var dir := "tanks/%s/" % id
+	var dir := folder(id)
+	if not info().tanks.has(id): return _machine(m, dir, colour)
 	var root := Node2D.new()
 	for side in [-1, 1]:
 		var t := sprite(lit(dir + "tread_0"), m.tread)

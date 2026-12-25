@@ -43,5 +43,8 @@ static func lamp() -> Texture2D:
 static func dashes() -> Texture2D:
 	return _paint("dashes", 32, 4, func(p: Vector2): return Color(1, 1, 1, 1.0 if p.x < 16 else 0.0))
 
+static func white(w: int, h: int) -> Texture2D:
+	return _paint("white%d %d" % [w, h], w, h, func(_p): return Color.WHITE)
+
 static func glow() -> Texture2D:
 	return _paint("glow", 64, 64, func(p: Vector2): return Color(1, 1, 1, pow(maxf(0.0, 1.0 - p.distance_to(Vector2(32, 32)) / 32), 2.0)))

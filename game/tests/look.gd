@@ -13,7 +13,7 @@ func run() -> void:
 	root.add_child(view)
 	for m in maps:
 		var a := Time.get_ticks_usec()
-		var problem: String = view.start({ map = m, mode = "ffa" if m != "frontline" else "tdm", bots = 9, difficulty = "hard", attract = true, tank = "striker", skin = "standard", color = 0, score_limit = 99, time_limit = 600, seed = 11 })
+		var problem: String = view.start({ map = m, mode = "ffa" if m != "frontline" else "front", size = 12, tickets = 500, events = int(args[3]) if args.size() > 3 else -1, bots = 9, difficulty = "hard", attract = true, tank = "striker", skin = "standard", color = 0, score_limit = 99, time_limit = 600, seed = 11 })
 		print("%s: %s, start took %d ms" % [m, problem if problem else "ok", (Time.get_ticks_usec() - a) / 1000])
 		var t := 0.0
 		var spent := 0

@@ -25,10 +25,17 @@ static var bots := 5
 static var score_ffa := 15
 static var score_tdm := 30
 static var time_limit := 300
+# and for Frontline
+static var front_tank := "striker"
+static var front_rule := "zones" # or "kills"
+static var front_size := 12 # tanks on each side
+static var tickets := 500
+static var front_kills := 150
+static var events := -1 # which battlefield events Frontline gets, one bit each; -1 = drawn by chance (tests ask for all of them)
 static var file := FILE # tests use another file, so they never touch the real one
 
 const SAVED := ["sound", "music", "mute", "vibrate", "aim_help", "left_handed", "stick_size", "stick_up", "stick_in", "effects", "shake", "smooth", "show_fps",
-	"mode", "map", "tank", "skin", "color", "difficulty", "bots", "score_ffa", "score_tdm", "time_limit"]
+	"mode", "map", "tank", "skin", "color", "difficulty", "bots", "score_ffa", "score_tdm", "time_limit", "front_tank", "front_rule", "front_size", "tickets", "front_kills"]
 
 static func read(key: String) -> Variant:
 	return (load("res://settings.gd") as GDScript).get(key)

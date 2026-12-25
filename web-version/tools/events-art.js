@@ -107,7 +107,7 @@
     if (count < 6 || most > 3) { const old = px(await load(`/ground/frontline_${x}_${y}.webp`), 0, 0, W1, H1, true); same = Math.max(same, diff(a, old)[0]); count++; }
     if (most > 3) { const c = makeCanvas(W1, H1); c.getContext('2d').drawImage(B, -x * PC, -y * PC); await save(`art/ground/frontline_${x}_${y}.webp`, await canvasBlob(c, 'image/webp', 0.9)); report.changed.push([x, y, Math.round(most)]); }
   }
-  report.mean_difference_to_the_old_ground = same; meta.note = 'pictures of battlefield events, made by tools/export_events.py';
+  report.mean_difference_to_the_old_ground = same; meta.bare = { frontline: ['silo'] }; meta.note = 'pictures of battlefield events, made by tools/export_events.py';
   await fetch('/meta', { method: 'POST', body: JSON.stringify(meta) });
   window.__done = report; document.title = 'done';
 })().catch((e) => { window.__done = { error: String(e && e.stack || e) }; });

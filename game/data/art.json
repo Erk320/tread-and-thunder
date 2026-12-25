@@ -1742,6 +1742,11 @@
    "h": 240,
    "px": 710.4
   },
-  "note": "pictures of battlefield events, made by tools/export_events.py"
+  "note": "pictures of battlefield events, made by tools/export_events.py",
+  "bare": {
+   "frontline": [
+    "silo"
+   ]
+  }
  }
 }

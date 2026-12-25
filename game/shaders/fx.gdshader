@@ -54,9 +54,15 @@ void fragment() {
 		a *= band(p.x - 0.45 + abs(p.y) * 0.9, 0.42); solid = 0.0;
 	} else if (kind == 10) {
 		c *= daylight * (p.y < -0.1 ? 1.25 : 0.85);
+	} else if (kind == 12) { // a flat disc
+		float d = length(p);
+		a *= clamp((1.0 - d) / (fwidth(d) + 0.0001), 0.0, 1.0);
+	} else if (kind == 13) { // a dashed circle: info.w = number of dashes + how far they have turned (0 to 1)
+		float part = fract(atan(p.y, p.x) / TAU * floor(info.w) - fract(info.w) + 1.0);
+		a *= band(length(p) - info.y, info.z) * smoothstep(0.0, 0.06, part) * (1.0 - smoothstep(0.56, 0.62, part));
 	} else { // headlight
 		float x = UV.x, y = p.y * 0.3125, r = length(vec2(x, y));
-		a *= clamp(1.0 - r, 0.0, 1.0) * smoothstep(0.42, 0.12, abs(atan(y, x + 0.023))) * (0.4 + 0.6 * min(1.0, x * 10.0));
+		a *= clamp(1.0 - r, 0.0, 1.0) * (1.0 - smoothstep(0.12, 0.42, abs(atan(y, x + 0.023)))) * (0.4 + 0.6 * min(1.0, x * 10.0));
 		solid = 0.0;
 	}
 	COLOR = vec4(c * a, a * solid);

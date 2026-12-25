@@ -7,6 +7,8 @@ var view: BattleView
 var controls: Controls
 var show_scores := false
 var room := Rect2()
+var front: FrontHud # only in Frontline
+var map_height := 0.0 # of the small map
 var _t := 0.0
 var _news: Array[Dictionary] = []
 var _feed: Array[Dictionary] = []
@@ -30,6 +32,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.happened.connect(_events)
+	view.map_changed.connect(func(): if _map_img: _paint_map(); _map_pic.update(_map_img))
 
 func start() -> void:
 	for list in [_news, _feed, _floats, _hurts]: list.clear()
@@ -39,19 +42,27 @@ func start() -> void:
 	_hp = 1.0
 	_order_t = 0
 	_map_img = Image.create(view.map.w, view.map.h, false, Image.FORMAT_RGBA8)
-	for y in view.map.h: for x in view.map.w: _map_img.set_pixel(x, y, _map_colour(view.map.tile(x, y)))
-	for b in view.map.data.bridges: _map_img.fill_rect(Rect2i(b[0], b[1], b[2], b[3]), Color("9b8a64"))
+	_paint_map()
 	_map_pic = ImageTexture.create_from_image(_map_img)
+	front = FrontHud.new(self) if view.extra else null
+	if front: front.start()
+
+func _paint_map() -> void:
+	for y in view.map.h: for x in view.map.w: _map_img.set_pixel(x, y, _map_colour(view.map.tile(x, y)))
+	for b in view.map.data.bridges + (view.extra.bridges if view.extra else []): _map_img.fill_rect(Rect2i(b[0], b[1], b[2], b[3]), Color("9b8a64"))
+
+func is_person(i: int) -> bool: # not a gun turret and not the artillery
+	return view.roster[i * S.PER_ROSTER + S.R_NAME] > -2
 
 static func _map_colour(t: int) -> Color:
-	return [Color(0.27, 0.27, 0.21, 0.7), Color("b9b19a"), Color("b0633f"), Color("2f8fb0"), Color("f0702a"), Color("8fc6de"), Color("5f8a3c"), Color("c9a83a"), Color("b06af0")][t]
+	return [Color(0.27, 0.27, 0.21, 0.7), Color("b9b19a"), Color("b0633f"), Color("2f8fb0"), Color("f0702a"), Color("8fc6de"), Color("5f8a3c"), Color("c9a83a"), Color("b06af0"), Color("8d7f63")][t]
 
-func say(text: String, sub := "", colour := Color.WHITE, time := 1.6) -> void:
+func say(text: String, sub := "", colour := Color.WHITE, time := 1.6, big := 46) -> void:
 	if _news.size() > 2: _news.remove_at(1)
-	_news.append({ text = text, sub = sub, colour = colour, t = time, all = time })
+	_news.append({ text = text, sub = sub, colour = colour, t = time, all = time, big = big })
 
 func name_colour(i: int) -> Color:
-	var team := view.roster[i * 6 + 1]
+	var team := view.roster[i * S.PER_ROSTER + S.R_TEAM]
 	return view.colours[i].lightened(0.3) if team < 0 else Ui.BLUE_TEXT if team == 0 else Ui.RED_TEXT
 
 func _events(e: PackedFloat32Array) -> void:
@@ -104,9 +115,11 @@ func _events(e: PackedFloat32Array) -> void:
 				var group := int(e[i + 3])
 				var line := int(e[i + 4])
 				var text := ""
-				if group < 3: text = _lines[["kill", "revenge", "streak"][group]][line]
+				if group > 3: text = front.line(group, line) if front else ""
+				elif group < 3: text = _lines[["kill", "revenge", "streak"][group]][line]
 				else: text = _lines.pickup.get(S.POWERS[line], "")
 				if text: _chats[id] = { text = tr(text), t = 2.4 }
+			_: if front: front.event(e, i)
 
 func _headline(which: int, n: int, id: int) -> void:
 	var who := view.names[id] if id >= 0 else ""
@@ -127,6 +140,7 @@ func _headline(which: int, n: int, id: int) -> void:
 func _process(dt: float) -> void:
 	if not visible or not view.map: return
 	room = Ui.room(get_viewport()).grow_individual(-14, -10, -14, -10)
+	if front: front.open_screens()
 	controls.layout(room)
 	controls.pause_box = Rect2(room.end.x - 52, room.position.y, 52, 48)
 	if not get_tree().paused:
@@ -134,13 +148,14 @@ func _process(dt: float) -> void:
 		_hit = maxf(0, _hit - dt)
 		_count_t = maxf(0, _count_t - dt)
 		_order_t -= dt
-		if _order_t <= 0: _order_t = 0.25; _order = view.core.standings()
+		if _order_t <= 0: _order_t = 0.25; _order = PackedInt32Array(Array(view.core.standings()).filter(is_person)) if front else view.core.standings()
 		if _news: _news[0].t -= dt * (2.0 if _news.size() > 1 else 1.0)
 		if _news and _news[0].t <= 0: _news.pop_front()
 		for list in [_feed, _floats, _hurts]:
 			for i in range(list.size() - 1, -1, -1):
 				list[i].t -= dt
 				if list[i].t <= 0: list.remove_at(i)
+		if front: front.tick(dt)
 		for id in _chats.keys():
 			_chats[id].t -= dt
 			if _chats[id].t <= 0: _chats.erase(id)
@@ -167,6 +182,7 @@ func ring(at: Vector2, r: float, part: float, colour: Color, width := 3.0) -> vo
 	if part > 0: draw_arc(at, r, -PI / 2, -PI / 2 + TAU * minf(part, 1), 32, colour, width, true)
 
 func _draw() -> void:
+	controls.taps.clear()
 	if not view or not view.map or view.player < 0: return
 	var st := view.state
 	var me := S.HEAD + view.player * S.PER_TANK
@@ -179,8 +195,14 @@ func _draw() -> void:
 	if alive:
 		var at := view.to_screen(view.tank_at(view.player))
 		for h in _hurts: draw_arc(at, 78, h.a - 0.42, h.a + 0.42, 14, Color(1, 0.24, 0.16, clampf(h.t, 0, 0.85)), 6, true)
+	if front and front.deploying:
+		front.draw_deploy()
+		_draw_pause()
+		return
+	if front: front.draw(alive)
 	_draw_map(st)
-	_draw_score(st)
+	if front: front.draw_panel(st)
+	else: _draw_score(st)
 	_draw_feed()
 	_draw_pause()
 	if alive: _wait = 0.1; _draw_status(st, me)
@@ -188,9 +210,15 @@ func _draw() -> void:
 	if int(st[S.STATE]) != S.ENDED:
 		if controls.device == Controls.TOUCH: _draw_stick(controls.drive, tr("Drive"), false); _draw_stick(controls.aim, tr("Aim and fire"), true)
 		_draw_ability(st, me)
+	if front and front.big:
+		front.draw_big()
+		_draw_pause()
+		return
 	if controls.device == Controls.KEYS and alive: _draw_cross(st, me)
 	_draw_news()
-	if show_scores: _draw_scores()
+	if show_scores:
+		if front: front.draw_scores()
+		else: _draw_scores()
 	if Settings.show_fps: write("%d fps   %.1f ms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000], Vector2(room.position.x + 4, room.end.y - 2), 15)
 
 func _draw_tags(st: PackedFloat32Array) -> void:
@@ -204,7 +232,8 @@ func _draw_tags(st: PackedFloat32Array) -> void:
 		draw_rect(Rect2(at.x - 23, at.y - 1, 46, 7), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(at.x - 22, at.y, 44 * part, 5), c if part > 0.35 else Color("ff5a4e"))
 		if st[o + S.SHIELD] > 0: draw_rect(Rect2(at.x - 22, at.y - 3, 44 * minf(1, st[o + S.SHIELD] / 60), 2), Color("7fd0ff"))
-		write(view.names[i], at - Vector2(0, 6), 15, c, 1, 4)
+		if not is_person(i): continue
+		write(view.names[i], at - Vector2(0, 6), 15, FrontHud.SQUAD if front and front.is_mate(i) else c, 1, 4)
 		if _chats.has(i):
 			var text: String = _chats[i].text
 			var w := Ui.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
@@ -235,7 +264,12 @@ func _draw_map(st: PackedFloat32Array) -> void:
 	var w := minf(172.0, room.size.x * 0.17)
 	var k := w / view.map.size().x
 	var r := Rect2(room.position, view.map.size() * k)
+	map_height = r.size.y
 	panel(r.grow(4), Color(0.08, 0.075, 0.06, 0.55), 6)
+	if front:
+		front.draw_map(r, false)
+		if not front.big: controls.taps.append([r.grow(4), func(): front.big = true])
+		return
 	draw_texture_rect(_map_pic, r, false)
 	var o := S.HEAD + int(st[S.TANKS]) * S.PER_TANK + int(st[S.BULLETS]) * S.PER_BULLET + int(st[S.MINES]) * S.PER_MINE
 	for i in int(st[S.ITEMS]): draw_circle(r.position + Vector2(st[o + i * S.PER_ITEM], st[o + i * S.PER_ITEM + 1]) * k, 2.4, Color("fff1c0"))
@@ -253,6 +287,9 @@ func _draw_map(st: PackedFloat32Array) -> void:
 static func clock(s: float) -> String:
 	var n := maxi(0, int(ceil(s)))
 	return "%d:%02d" % [n / 60, n % 60]
+
+func _team(i: int) -> int:
+	return view.roster[i * S.PER_ROSTER + S.R_TEAM]
 
 func _frags(i: int) -> int:
 	return int(view.state[S.HEAD + i * S.PER_TANK + S.FRAGS])
@@ -311,7 +348,7 @@ func _feed_icon(kind: int, p: Vector2, a: float) -> void:
 			draw_circle(p, 6, Color(Ui.CREAM, a))
 			draw_circle(p, 2.5, Color("ff3b2e", a))
 		S.KIND_LAVA: draw_colored_polygon([p + Vector2(0, -8), p + Vector2(5, 1), p + Vector2(3, 6), p + Vector2(-3, 6), p + Vector2(-5, 1)], Color("ff7a1a", a))
-		S.KIND_BARREL:
+		S.KIND_BARREL, S.KIND_STRIKE, S.KIND_EVENT:
 			var star := PackedVector2Array()
 			for i in 12: star.append(p + Vector2.from_angle(i * TAU / 12) * (3.0 if i % 2 else 8.0))
 			draw_colored_polygon(star, Color("ffb35a", a))
@@ -409,7 +446,7 @@ func _draw_news() -> void:
 	var grow := clampf((n.all - n.t) * 5, 0, 1)
 	var a := clampf(n.t * 3, 0, 1)
 	draw_set_transform(c, 0, Vector2.ONE * (0.6 + 0.4 * BattleView._overshoot(grow)))
-	write((n.text as String).to_upper(), Vector2.ZERO, 46, Color(n.colour, a), 1, 12, Ui.title)
+	write((n.text as String).to_upper(), Vector2.ZERO, n.big, Color(n.colour, a), 1, 12, Ui.title)
 	if n.sub: write(n.sub, Vector2(0, 28), 22, Color(1, 1, 1, a), 1, 6)
 	draw_set_transform(Vector2.ZERO)
 
@@ -417,7 +454,7 @@ func _draw_scores() -> void:
 	var rows := _order
 	if view.roster[1] >= 0:
 		var l := Array(rows)
-		l.sort_custom(func(a, b): return view.roster[a * 6 + 1] < view.roster[b * 6 + 1] if view.roster[a * 6 + 1] != view.roster[b * 6 + 1] else _frags(a) > _frags(b))
+		l.sort_custom(func(a, b): return _team(a) < _team(b) if _team(a) != _team(b) else _frags(a) > _frags(b))
 		rows = PackedInt32Array(l)
 	var h := 27.0
 	var r := Rect2(size.x / 2 - 250, 0, 500, h * (rows.size() + 1) + 18)

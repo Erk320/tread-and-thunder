@@ -61,7 +61,7 @@ func run() -> void:
 	main.controls.device = 0
 	check(main.view.player >= 0, "the player has a tank")
 	check(me(S.MAX_HP) == 100 or set_.get("tank") != "striker", "it is the chosen tank (%d armor)" % me(S.MAX_HP))
-	check((main.view.roster[1] >= 0) == (set_.get("mode") == "tdm"), "it is the chosen mode")
+	check((main.view.roster[1] >= 0) == (set_.get("mode") != "ffa"), "it is the chosen mode")
 	await picture("count_" + set_.get("map"))
 	while main.view.state[S.STATE] < 1.0: await process_frame
 	var from := Vector2(me(S.X), me(S.Y))
@@ -82,13 +82,13 @@ func run() -> void:
 			heard[1] = heard[1] or main.sound._engine.playing
 			if me(S.ALIVE) > 0: furthest = maxf(furthest, from.distance_to(Vector2(me(S.X), me(S.Y))))
 	check(furthest > 60, "the left thumb drives (%d units)" % furthest)
-	check(main.view.core.results()[main.view.player * 9 + 5] > 0, "the right thumb fires")
+	check(main.view.core.results()[main.view.player * S.PER_RESULT + S.T_SHOTS] > 0, "the right thumb fires")
 	check(heard[0] and heard[1] and main.sound._music.playing, "shots, engine and music are playing")
 	var friends := 0
 	var named := 0
 	for i in main.view.names.size():
 		var o: int = S.HEAD + i * S.PER_TANK
-		if i == main.view.player or main.view.roster[i * 6 + 1] != 0 or main.view.state[o + S.ALIVE] <= 0: continue
+		if i == main.view.player or main.view.roster[i * S.PER_ROSTER + S.R_TEAM] != 0 or main.view.state[o + S.ALIVE] <= 0: continue
 		friends += 1
 		named += int(main.view.state[o + S.SEEN])
 	check(friends == named, "every teammate can be seen (%d of %d)" % [named, friends])

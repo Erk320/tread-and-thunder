@@ -3,7 +3,7 @@ extends Node
 # Plays the sounds made by tools/make_sounds.py. Sounds in the battle come from their place: far away is quiet, left is left.
 const FAR := 1500.0
 const GAP := 0.045 # the same sound twice within this time is one sound
-const LOUD := { shoot_scout = 0.5, shoot_striker = 0.55, shoot_titan = 0.62, explosion = 0.75, explosion_big = 0.9, barrage = 0.6, engine = 0.16, wall = 0.6, hit = 0.65, ricochet = 0.5, crate = 0.7, thunder = 0.8 }
+const LOUD := { shoot_scout = 0.5, shoot_striker = 0.55, shoot_titan = 0.62, explosion = 0.75, explosion_big = 0.9, barrage = 0.6, engine = 0.16, wall = 0.6, hit = 0.65, ricochet = 0.5, crate = 0.7, thunder = 0.8, lob = 0.7, plane = 0.8, siren = 0.5, hiss = 0.8, collapse = 0.95, roll = 0.8, capture = 0.7, lost = 0.6 }
 static var me: Sound
 var _here: Array[AudioStreamPlayer] = []
 var _there: Array[AudioStreamPlayer2D] = []

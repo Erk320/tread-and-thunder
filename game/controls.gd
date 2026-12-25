@@ -4,6 +4,9 @@ extends Node
 # Fingers: the first touch on the left half drives, on the right half aims; past a third of the way it also fires. A quick tap fires once at the nearest enemy.
 signal pause_pressed
 signal score_pressed
+signal map_pressed
+signal order_pressed(zone: int) # keys 1 to 5
+signal pad_pressed(way: Vector2i) # the cross of a game controller; (0, 0) = its A button while the sticks are off
 const TAP_TIME := 0.23
 const TAP_MOVE := 16.0
 const FIRE_AT := 0.35
@@ -19,6 +22,8 @@ var ability_r := 38.0
 var ability_down := false
 var pause_box := Rect2()
 var score_box := Rect2()
+var taps := [] # [Rect2, what to do]: other places that can be tapped, filled again for every picture
+var sticks := true # off while a map or the deploy screen covers the battle
 var mouse := Vector2.ZERO
 var angle := 0.0
 var flags := 0
@@ -26,6 +31,7 @@ var move := Vector2.ZERO
 var _tap := false
 var _ability := false
 var _down_at := 0.0
+var _busy := false # the mouse button went down on something else than the battlefield
 
 func layout(room: Rect2) -> void: # room = the screen without the camera hole and the rounded corners
 	radius = 66.0 * Settings.stick_size
@@ -61,24 +67,37 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed:
 			device = KEYS
 			if pause_box.has_point(mouse): pause_pressed.emit()
+			elif _tapped(mouse): _busy = true
 			elif score_box.has_point(mouse): score_pressed.emit()
-			elif e.button_index == MOUSE_BUTTON_RIGHT: _ability = true
+			elif e.button_index == MOUSE_BUTTON_RIGHT and sticks: _ability = true
 		elif device == TOUCH and e is InputEventMouseMotion and e.relative.length() > 3: device = KEYS
 	elif e is InputEventKey:
 		device = KEYS
 		if e.pressed and not e.echo:
 			if e.keycode == KEY_ESCAPE or e.keycode == KEY_P: pause_pressed.emit()
 			elif e.keycode == KEY_TAB: score_pressed.emit()
+			elif e.physical_keycode == KEY_M: map_pressed.emit()
+			elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_5: order_pressed.emit(e.physical_keycode - KEY_1)
 			elif e.physical_keycode in [KEY_SHIFT, KEY_E, KEY_Q]: _ability = true
 	elif e is InputEventJoypadButton and e.pressed:
 		device = PAD
 		if e.button_index == JOY_BUTTON_START: pause_pressed.emit()
 		elif e.button_index == JOY_BUTTON_BACK: score_pressed.emit()
+		elif e.button_index >= JOY_BUTTON_DPAD_UP and e.button_index <= JOY_BUTTON_DPAD_RIGHT: pad_pressed.emit([Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT][e.button_index - JOY_BUTTON_DPAD_UP])
+		elif not sticks:
+			if e.button_index == JOY_BUTTON_A: pad_pressed.emit(Vector2i.ZERO)
 		elif e.button_index in [JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]: _ability = true
 	elif e is InputEventJoypadMotion and absf(e.axis_value) > 0.4: device = PAD
 
+func _tapped(at: Vector2) -> bool:
+	for t in taps:
+		if t[0].has_point(at): t[1].call(); return true
+	return false
+
 func _finger_down(index: int, at: Vector2) -> void:
 	if pause_box.has_point(at): pause_pressed.emit(); return
+	if _tapped(at): return
+	if not sticks: return
 	if score_box.has_point(at): score_pressed.emit(); return
 	if at.distance_to(ability_at) < ability_r + 10:
 		_ability = true
@@ -120,7 +139,9 @@ func read(tank_at: Vector2) -> void:
 				int(Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - int(Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))).limit_length()
 			angle = (mouse - tank_at).angle()
 			flags = S.AIMING_FLAG | S.MOUSE
-			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE): flags |= S.FIRE
+			var pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+			if not pressed: _busy = false
+			if (pressed and not _busy) or Input.is_key_pressed(KEY_SPACE): flags |= S.FIRE
 		PAD:
 			move = _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
 			var v := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
@@ -130,6 +151,9 @@ func read(tank_at: Vector2) -> void:
 				flags |= S.AIMING_FLAG
 				if v.length() > 0.6: flags |= S.FIRE
 			if Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4: flags |= S.FIRE
+	if not sticks:
+		move = Vector2.ZERO
+		flags &= ~(S.FIRE | S.AIMING_FLAG)
 	if _tap: flags |= S.TAP
 	if _ability: flags |= S.ABILITY
 	_tap = false

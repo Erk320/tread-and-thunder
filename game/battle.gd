@@ -2,6 +2,7 @@ class_name BattleView
 extends Node2D
 # One battle on screen. The C++ core decides everything; this file turns its list of numbers into pictures, light, sound and shaking.
 signal happened(events: PackedFloat32Array)
+signal map_changed # a wall, wreck or bridge appeared or went away
 const LOW := 384
 const MID := 512
 const HIGH := 1536
@@ -17,6 +18,15 @@ var settings := {}
 var player := -1
 var zoom := 1.0
 var hud_time := 0.0 # keeps running while the battle is in slow motion
+var extra: FrontView # only in Frontline
+# where Frontline's lists start in the state
+var at_zones := 0
+var at_strikes := 0
+var at_drops := 0
+var at_planes := 0
+var at_sites := 0
+var at_smokes := 0
+var at_intel := 0
 var _tanks: Array[Dictionary] = []
 var _wrecks: Array[Dictionary] = []
 var _turrets: Array[Dictionary] = []
@@ -36,15 +46,17 @@ var _screen_layer := CanvasLayer.new()
 var _dark: SubViewport
 var _dark_quads: MultiMeshInstance2D
 var _weather: Weather
+var _weathers: Array[Weather] = [] # the usual one, and the rain front of Frontline
 var _trauma := 0.0
 var _shake_t := 0.0
 var _at := Vector2.ZERO
+var watch := Vector2.INF # a place to look at instead of a tank (tests)
 var _look := 0.0
 
 func _init() -> void:
 	core = ClassDB.instantiate("BattleCore") if ClassDB.class_exists("BattleCore") else null
 	if core:
-		var problem: String = core.load_data(Art.text("tanks"), Art.text("items"), Art.text("bots"), Art.text("art"), Art.text("themes"))
+		var problem: String = core.load_data(Art.text("tanks"), Art.text("items"), Art.text("bots"), Art.text("art"), Art.text("themes"), Art.text("frontline"), Art.text("events"))
 		if problem: push_error("Battle data: " + problem)
 
 func _ready() -> void:
@@ -80,9 +92,10 @@ func _lamp(px: int) -> PointLight2D:
 static func _cone() -> Texture2D:
 	return Pictures.cone()
 
-# settings: map, mode, bots, difficulty, tank, skin, color, score_limit, time_limit, attract, seed
+# settings: map, mode, bots, difficulty, tank, skin, color, score_limit, time_limit, attract, seed; for Frontline also size, kills_rule, tickets, events
 func start(s: Dictionary) -> String:
 	settings = s.duplicate()
+	if extra: extra.free()
 	if map: map.free()
 	for list in [_tanks, _wrecks, _turrets, _mines]: list.clear()
 	_items.clear()
@@ -95,7 +108,7 @@ func start(s: Dictionary) -> String:
 	if not settings.has("seed"): settings.seed = randi()
 	var td: Dictionary = Art.json("tanks")
 	var c := settings.duplicate() # the core wants numbers
-	c.mode = ["ffa", "tdm"].find(s.mode)
+	c.mode = ["ffa", "tdm", "front"].find(s.mode)
 	c.difficulty = Menu.LEVELS.find(s.difficulty)
 	c.tank = td.order.find(s.tank)
 	for i in td.skins.size(): if td.skins[i].id == s.skin: c.skin = i
@@ -136,23 +149,33 @@ func start(s: Dictionary) -> String:
 	_aim.points = [Vector2.ZERO, Vector2.ZERO]
 	map.sky.add_child(_aim)
 	_setup_night(dark)
-	if _weather: _weather.free()
+	for q in _weathers: q.free()
+	_weathers.clear()
 	_weather = Weather.new(map.theme, [0.4, 0.7, 1.0][Settings.effects])
-	_screen_layer.add_child(_weather)
-	_screen_layer.move_child(_weather, 0)
+	add_weather(_weather)
+	set_haze(Color(0, 0, 0, 0))
 	roster = core.roster()
 	player = -1
 	names.clear()
 	colours.clear()
 	var bot_names: Array = Art.json("bots").names
-	for i in roster.size() / 6:
-		var team := roster[i * 6 + 1]
-		if roster[i * 6 + 5]: player = i
-		names.append(tr("You") if roster[i * 6 + 5] else str(bot_names[roster[i * 6 + 4]]))
-		colours.append(Color(td.team_colors[team] if team >= 0 else td.ffa_colors[roster[i * 6 + 2]]))
-		_tanks.append(_make_tank(td.order[roster[i * 6]], td.skins[roster[i * 6 + 3]].id, colours[i]))
+	for i in roster.size() / S.PER_ROSTER:
+		var r := roster.slice(i * S.PER_ROSTER, (i + 1) * S.PER_ROSTER)
+		var team := r[S.R_TEAM]
+		if r[S.R_PLAYER]: player = i
+		names.append(tr("You") if r[S.R_PLAYER] else tr("Gun turret") if r[S.R_NAME] == -3 else tr("Artillery") if r[S.R_NAME] == -2 else str(bot_names[r[S.R_NAME]]))
+		colours.append(Color(td.team_colors[team] if team >= 0 else td.ffa_colors[r[S.R_COLOUR]]))
+		_tanks.append({ id = "" }) # the pictures come with the first frame
+	if s.mode == "front": # tanks change their type during the match, so have all pictures ready
+		for id in td.order: for skin in ["standard", s.skin]: Art.tank(id, skin, Color.WHITE).free()
+		Art.tank("turret", "", Color.WHITE).free()
 	_trauma = 0
-	state = core.frame(0.0, Vector2.ZERO, 0.0, 0, Rect2())
+	state = core.frame(0.0, Vector2.ZERO, 0.0, 0, Rect2(), 0.0)
+	_find_lists()
+	for i in _tanks.size(): if state[S.HEAD + i * S.PER_TANK + S.ALIVE] > 0: _dress(i)
+	if s.mode == "front":
+		extra = FrontView.new(self)
+		add_child(extra)
 	var who := maxi(player, 0)
 	_at = Vector2(state[S.HEAD + who * S.PER_TANK], state[S.HEAD + who * S.PER_TANK + 1])
 	_move_camera(0)
@@ -182,15 +205,53 @@ func _setup_night(dark: bool) -> void:
 	_dark.add_child(_dark_quads)
 	m.set_shader_parameter("dark_map", _dark.get_texture())
 
+func front(k: int) -> float:
+	return state[int(state[S.FRONT]) + k]
+
+func _find_lists() -> void:
+	var at := int(state[S.FRONT])
+	if at == 0: return
+	at_zones = at + S.F_HEAD
+	at_strikes = at_zones + int(state[at + S.F_ZONES]) * S.PER_ZONE
+	at_drops = at_strikes + int(state[at + S.F_STRIKES]) * S.PER_STRIKE
+	at_planes = at_drops + int(state[at + S.F_DROPS]) * S.PER_DROP
+	at_sites = at_planes + int(state[at + S.F_PLANES]) * S.PER_PLANE
+	at_smokes = at_sites + int(state[at + S.F_SITES]) * S.PER_SITE
+	at_intel = at_smokes + int(state[at + S.F_SMOKES]) * S.PER_SMOKE
+
+func add_weather(w: Weather) -> void:
+	_weathers.append(w)
+	_screen_layer.add_child(w)
+	_screen_layer.move_child(w, 0)
+
+func set_haze(c: Color) -> void:
+	(_screen.material as ShaderMaterial).set_shader_parameter("haze", c)
+
+func kind_of(i: int) -> String: # scout, striker ... or turret
+	var k := int(state[S.HEAD + i * S.PER_TANK + S.CLASS])
+	var order: Array = Art.json("tanks").order
+	return order[k] if k < order.size() else "turret"
+
+func radius(i: int) -> float:
+	return Art.json("tanks").tanks[kind_of(i)].radius
+
+# gives tank i the pictures of the type it is now
+func _dress(i: int) -> void:
+	var id := kind_of(i)
+	if _tanks[i].id == id: return
+	if _tanks[i].id: for part in ["node", "shade", "ghost"]: _tanks[i][part].queue_free()
+	_tanks[i] = _make_tank(id, Art.json("tanks").skins[maxi(0, roster[i * S.PER_ROSTER + S.R_SKIN])].id, colours[i])
+
 func _make_tank(id: String, skin: String, colour: Color) -> Dictionary:
-	var g: Dictionary = Art.info().tanks[id]
-	var hull_pic := "tanks/%s/hull_%s" % [id, skin]
+	var g := Art.about(id)
+	var real: bool = Art.info().tanks.has(id) # a gun turret has only one look and no treads
+	var hull_pic := Art.folder(id) + ("hull_" + skin if real else "hull")
 	var shade := Art.shadow(hull_pic, g.hull)
 	map.tanks.add_child(shade)
 	map.tanks.move_child(shade, 0)
 	var n := Art.tank(id, skin, colour)
 	map.tanks.add_child(n)
-	var top_shade := Art.shadow("tanks/%s/turret_%s" % [id, skin], g.turret)
+	var top_shade := Art.shadow(Art.folder(id) + ("turret_" + skin if real else "turret"), g.turret)
 	n.add_child(top_shade)
 	n.move_child(top_shade, n.get_node("Turret").get_index())
 	var shield := Sprite2D.new()
@@ -200,14 +261,14 @@ func _make_tank(id: String, skin: String, colour: Color) -> Dictionary:
 	# A see-through copy above the walls: a tank behind a wall stays visible. Where nothing hides it, the copy changes nothing.
 	var ghost := Art.tank(id, skin, colour)
 	ghost.modulate.a = 0.45
-	for part in ["TreadL", "TreadR"]: ghost.get_node(part).free()
+	if real: for part in ["TreadL", "TreadR"]: ghost.get_node(part).free()
 	map.sky.add_child(ghost)
 	map.sky.move_child(ghost, 0)
 	var r: float = Art.json("tanks").tanks[id].radius
 	shield.scale = Vector2.ONE * r * 3.7 / 160.0
 	var turret: Node2D = n.get_node("Turret")
 	return { node = n, shade = shade, top_shade = top_shade, shield = shield, ghost = ghost, turret = turret, top = turret.get_node("Top"), barrel = turret.get_node("Barrel"),
-		tl = n.get_node("TreadL"), tr = n.get_node("TreadR"), hull = n.get_node("Hull"), id = id, bx = g.barrel_x, r = r, drop = Vector2(2.4 + g.geom.tr * 0.09, 2.8 + g.geom.tr * 0.1), f = [-1, -1], flash = 0.0 }
+		tl = n.get_node_or_null("TreadL"), tr = n.get_node_or_null("TreadR"), hull = n.get_node("Hull"), id = id, bx = g.barrel_x, r = r, drop = Vector2(2.4 + g.geom.tr * 0.09, 2.8 + g.geom.tr * 0.1), f = [-1, -1], flash = 0.0 }
 
 func view_size() -> Vector2:
 	return get_viewport_rect().size / zoom
@@ -223,11 +284,12 @@ func to_world(p: Vector2) -> Vector2:
 	return (p - get_viewport_rect().size / 2) / zoom + cam.get_screen_center_position()
 
 # ---------- every frame ----------
-func advance(dt: float, move: Vector2, aim: float, flags: int) -> void:
+func advance(dt: float, move: Vector2, aim: float, flags: int, reach := 0.0) -> void:
 	if not map: return
 	hud_time += dt
 	var sz := view_size()
-	state = core.frame(dt, move, aim, flags, Rect2(cam.get_screen_center_position() - sz / 2, sz))
+	state = core.frame(dt, move, aim, flags, Rect2(cam.get_screen_center_position() - sz / 2, sz), reach)
+	_find_lists()
 	var events: PackedFloat32Array = core.take_events()
 	for i in range(0, events.size(), S.PER_EVENT): _event(events, i)
 	if events.size(): happened.emit(events)
@@ -235,6 +297,7 @@ func advance(dt: float, move: Vector2, aim: float, flags: int) -> void:
 	_draw_tanks(dt)
 	_draw_wrecks(dt)
 	_draw_things()
+	if extra: extra.update(dt * state[S.TIME_SCALE])
 	_upload(_low.multimesh, 0, LOW, int(state[S.FX_LOW]))
 	_upload(_mid.multimesh, 1, MID, int(state[S.FX_MID]))
 	_upload(_high.multimesh, 2, HIGH, int(state[S.FX_HIGH]))
@@ -253,8 +316,10 @@ func _upload(m: MultiMesh, layer: int, room: int, count: int) -> void:
 
 func _draw_tanks(dt: float) -> void:
 	for i in _tanks.size():
-		var t := _tanks[i]
 		var o := S.HEAD + i * S.PER_TANK
+		if state[o + S.ALIVE] > 0: _dress(i)
+		var t := _tanks[i]
+		if not t.id: continue
 		var n: Node2D = t.node
 		var alpha := state[o + S.ALPHA]
 		n.visible = alpha > 0.0
@@ -276,7 +341,7 @@ func _draw_tanks(dt: float) -> void:
 		var kick := state[o + S.RECOIL]
 		t.top.position.x = -kick * 0.22
 		t.barrel.position.x = t.bx - kick
-		for side in 2:
+		if t.tl: for side in 2:
 			var f := posmod(int(floor(state[o + S.TREAD_L + side] / 1.05)), 4)
 			if t.f[side] != f:
 				t.f[side] = f
@@ -297,8 +362,14 @@ func _draw_tanks(dt: float) -> void:
 	if _aim.visible:
 		var o := S.HEAD + player * S.PER_TANK
 		var rail := int(state[o + S.WEAPON]) == S.RAILGUN
-		var from: Vector2 = Vector2(state[o], state[o + 1]) + Vector2.from_angle(state[o + S.TURRET]) * (Art.info().tanks[_tanks[player].id].geom.bl + 2)
-		_aim.points = [from, Vector2(state[S.AIM_X], state[S.AIM_Y])]
+		var from: Vector2 = Vector2(state[o], state[o + 1]) + Vector2.from_angle(state[o + S.TURRET]) * (Art.about(_tanks[player].id).geom.bl + 2)
+		var to := Vector2(state[S.AIM_X], state[S.AIM_Y])
+		if state[S.AIMING] > 1: # a shell in a high arc
+			var line := PackedVector2Array()
+			var top := (from + to) / 2 - Vector2(0, from.distance_to(to) * 0.3)
+			for k in 13: line.append(from.lerp(top, k / 12.0).lerp(top.lerp(to, k / 12.0), k / 12.0))
+			_aim.points = line
+		else: _aim.points = [from, to]
 		_aim.default_color = Color(0.49, 0.98, 1, 0.6) if rail else Color(1, 1, 1, 0.45)
 
 func _draw_wrecks(dt: float) -> void:
@@ -357,7 +428,7 @@ func _draw_things() -> void:
 		var at := o + i * S.PER_MINE
 		s.position = Vector2(state[at], state[at + 1])
 		var owner := int(state[at + 4])
-		var ally := player < 0 or owner == player or (roster[1] >= 0 and roster[owner * 6 + 1] == roster[player * 6 + 1])
+		var ally := player < 0 or owner == player or (roster[S.R_TEAM] >= 0 and roster[owner * S.PER_ROSTER + S.R_TEAM] == roster[player * S.PER_ROSTER + S.R_TEAM])
 		s.texture = Art.lit("fx/mine_blue" if ally else "fx/mine_red")
 		s.modulate.a = 1.0 if ally else 0.8
 	o += n * S.PER_MINE
@@ -422,7 +493,9 @@ func _draw_light(dt: float) -> void:
 			_headlight.rotation = state[o + S.TURRET]
 			_headlight.visible = state[o + S.ALIVE] > 0
 	m.set_shader_parameter("hurt", low)
-	m.set_shader_parameter("bolt", _weather.flash)
+	var bolt := 0.0
+	for q in _weathers: bolt = maxf(bolt, q.flash * q.modulate.a)
+	m.set_shader_parameter("bolt", bolt)
 	if _dark:
 		var sz := get_viewport_rect().size
 		_dark.size = Vector2i(sz / 4)
@@ -436,16 +509,19 @@ func shake(v: float) -> void:
 func _move_camera(dt: float) -> void:
 	var sz := get_viewport_rect().size
 	zoom = clampf(sqrt(sz.x * sz.y) / 760.0, 0.5, 1.7)
+	if extra or settings.mode == "front": # a bigger battle: see more of it, and even more with a long gun
+		zoom *= 0.86
+		if player >= 0 and Art.json("tanks").tanks[kind_of(player)].get("reach", 0) > 0: zoom *= 0.86
 	cam.zoom = Vector2.ONE * zoom
 	var who := player if player >= 0 else int(state[S.STAR])
-	var to := _at
-	if who >= 0:
+	var to := _at if watch == Vector2.INF else watch
+	if who >= 0 and watch == Vector2.INF:
 		var o := S.HEAD + who * S.PER_TANK
 		if state[o + S.ALIVE] > 0: to = Vector2(state[o], state[o + 1])
 		elif player >= 0: # destroyed: glance at the one who did it
 			var by := int(state[o + S.KILLED_BY])
 			if by >= 0 and state[S.HEAD + by * S.PER_TANK + S.ALIVE] > 0: to = tank_at(who).lerp(tank_at(by), 0.6)
-	if dt <= 0: _at = to
+	if dt <= 0 or watch != Vector2.INF: _at = to
 	else: _at = _at.lerp(to, 1.0 - exp(-(5.5 if player >= 0 else 1.6) * dt))
 	var half := sz / zoom / 2
 	var full := map.size()
@@ -458,7 +534,7 @@ func _move_camera(dt: float) -> void:
 	var s := _trauma * _trauma * 16.0 * Settings.shake
 	cam.position = p + Vector2(sin(_shake_t * 53.1) * 0.6 + sin(_shake_t * 31.7) * 0.4, cos(_shake_t * 47.3) * 0.6 + sin(_shake_t * 27.9) * 0.4) * s
 	cam.force_update_scroll()
-	_weather.follow(cam.position * zoom, dt)
+	for q in _weathers: q.follow(cam.position * zoom, dt)
 
 # ---------- things that happened ----------
 func _event(e: PackedFloat32Array, i: int) -> void:
@@ -484,7 +560,8 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 		S.EV_PROP_HIT: Sound.play("wall", at, 0.4)
 		S.EV_BOUNCE, S.EV_CLASH: Sound.play("ricochet", at, 0.7)
 		S.EV_HURT:
-			if int(e[i + 7]) == player and player >= 0 and not mine:
+			var by := int(e[i + 7])
+			if player >= 0 and not mine and (by == player or (by >= 0 and roster[by * S.PER_ROSTER + S.R_TURRET_OF] == player)):
 				Sound.play_here("hitmark")
 				Buzz.short(12)
 			elif mine:
@@ -516,6 +593,27 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 		S.EV_BOOST: Sound.play("boost", at, 0.8)
 		S.EV_SIZZLE: Sound.play("sizzle", at, 0.6)
 		S.EV_DENIED: Sound.play_here("denied")
+		S.EV_LOB:
+			Sound.play("lob", at, 0.6 if e[i + 4] > 0 else 1.0)
+			if mine: shake(0.16)
+		S.EV_SMOKE: Sound.play("smoke", at)
+		S.EV_SHIELD_WAVE: Sound.play("shieldwave", at)
+		S.EV_LANCE: Sound.play("charge", at)
+		S.EV_TURRET_UP: Sound.play("build", at)
+		S.EV_TURRET_GONE: Sound.play("crate", at)
+		S.EV_ARMOR: Sound.play("ricochet", at, 0.5)
+		S.EV_WHISTLE: Sound.play("whistle", at)
+		S.EV_PLANE: Sound.play("plane", at)
+		S.EV_CRATE: Sound.play("crate", at)
+		S.EV_SITE_HIT: Sound.play("wall", at, 0.6)
+		S.EV_SITE_ALARM: if int(a) != S.WEATHER: Sound.play("hiss" if int(a) == S.TRUCK else "build" if int(a) == S.BRIDGE else "creak", at)
+		S.EV_SITE_GO:
+			var kind := int(a)
+			if kind == S.WEATHER: Sound.play_here("thunder")
+			else:
+				Sound.play({ S.TRUCK: "explosion_big", S.TOWER: "collapse", S.LOGS: "roll", S.SILO: "collapse", S.BRIDGE: "build" }[kind], at, 1.0)
+				var near := 1 - at.distance_to(tank_at(player) if player >= 0 else _at) / 1100
+				if near > 0 and kind != S.BRIDGE: shake(0.8 * near)
 
 func _tank_gone(id: int, at: Vector2) -> void:
 	Sound.play("explosion_big", at, 1.1)
@@ -527,7 +625,8 @@ func _tank_gone(id: int, at: Vector2) -> void:
 		Sound.play_here("death")
 		Buzz.pattern([60, 40, 140])
 	var t := _tanks[id]
-	var pics: Dictionary = Art.info().tanks[t.id]
+	if not t.id: return
+	var pics := Art.about(t.id)
 	var hull := Art.sprite(Art.lit("tanks/%s/wreck_hull" % t.id), pics.wreck_hull)
 	var hull_shade := Art.shadow("tanks/%s/wreck_hull" % t.id, pics.wreck_hull)
 	hull.position = at

@@ -20,7 +20,7 @@ for f in sorted(glob.glob("game/*.gd")):
     for m in re.finditer(r'\btr\("((?:[^"\\]|\\.)*)"', s):
         add(m[1])
     if f.endswith(("menu.gd", "hud.gd")):  # lists whose entries go through tr() later
-        for m in re.finditer(r"^const (?:MULTI|STREAK|LEVEL_NAMES|LEVEL_TEXT)\b.*$|^\s+for l in \[\[[\s\S]*?\]\]:", s, re.M):
+        for m in re.finditer(r"^const (?:MULTI|STREAK|LEVEL_NAMES|LEVEL_TEXT|AWARDS|ALARMS|USES|GO_LINES|FREE_LINES|EVENT_NAMES)\b.*$|^\s+for l in \[\[[\s\S]*?\]\]:", s, re.M):
             for t in re.findall(r'"((?:[^"\\]|\\.)*)"', m[0]):
                 add(t)
         for t in re.findall(r'"(%d(?:th|st|nd|rd))"', s):
@@ -32,6 +32,9 @@ for t in tanks["tanks"].values():
         add(t.get(k))
 for t in tanks["ability_text"].values():
     add(t)
+for t in [*tanks["roles"].values(), tanks["role_tips"], data("frontline")["zone_perks"]]:
+    for v in t.values():
+        add(v)
 for t in tanks["skins"]:
     add(t["name"])
 for t in data("items")["powerups"].values():
@@ -43,6 +46,8 @@ for k, v in lines.items():
 for f in sorted(glob.glob("game/data/maps/*.json")):
     m = json.load(open(f, encoding="utf8"))
     add(m["name"]); add(m["blurb"])
+    for z in m.get("zones", []):
+        add(z["n"])
 
 old, head = {}, ["keys", "en"]
 try:

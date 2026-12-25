@@ -4,6 +4,7 @@ render_mode unshaded;
 uniform sampler2D dark_map : filter_linear, repeat_disable;
 uniform vec4 night : source_color = vec4(0.024, 0.04, 0.1, 0.0); // a = how dark
 uniform vec4 sun : source_color = vec4(0.0);
+uniform vec4 haze = vec4(0.0); // a rain front
 uniform float hurt = 0.0;
 uniform float bolt = 0.0;
 vec4 over(vec4 low, vec4 top) { // two see-through layers become one
@@ -13,6 +14,7 @@ vec4 over(vec4 low, vec4 top) { // two see-through layers become one
 void fragment() {
 	vec4 c = vec4(night.rgb, night.a > 0.0 ? night.a * texture(dark_map, UV).r : 0.0);
 	c = over(c, sun);
+	c = over(c, haze);
 	float d = length((UV - 0.5) * 2.0);
 	float corner = d < 0.98 ? smoothstep(0.55, 0.98, d) * 0.12 : 0.12 + (d - 0.98) * 0.8;
 	c = over(c, vec4(0.03, 0.02, 0.06, clamp(corner, 0.0, 0.5)));
