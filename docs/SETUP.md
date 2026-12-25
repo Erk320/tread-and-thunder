@@ -81,7 +81,7 @@ godot --windowed --path game -s res://tests/look.gd -- <folder> <map> <seconds> 
 # Frontline
 core/tests/out/front_test.exe game/data       # sectors, tickets, squads, seven roles
 core/tests/out/event_test.exe game/data       # battlefield events, everything reachable in every state
-core/tests/out/front_sim.exe game/data 200 table=1        # balance table; events=0..63 picks events, each=1 tests each one, rule=kills, size=8
+core/tests/out/front_sim.exe game/data 200 table=1        # balance table; or each=1 (every event on its own), events=none or events=truck,logs, rule=kills, size=8
 godot --windowed --path game -s res://tests/front.gd -- <folder> [zones or kills] [8 or 12] [tank]   # plays a whole match with pretend fingers, about 40 s
 godot --windowed --path game -s res://tests/events.gd -- <folder> [0 to 5]                           # films the events up close
 godot --windowed --disable-vsync --resolution 2244x1008 --path game -s res://tests/speed.gd -- <ffa or front>   # milliseconds per frame

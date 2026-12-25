@@ -95,7 +95,7 @@ Fairness of the events, 12v12 with sectors, 400 matches per line: blue wins 51% 
 
 Checks: 49 rule checks for Frontline and its roles, 29 for events (every spawn, sector and item spot reachable in every state of the map). `game/tests/front.gd` plays whole matches with pretend fingers; done with all seven tanks.
 
-A frame of 12v12 takes about 2.5 times as long as one of FFA (2.6 against 1.1 ms on the computer, before the display was made cheaper). Not yet measured on the phone.
+A frame of 12v12 takes about twice as long as one of FFA (2.2 against 1.1 ms on the computer). Not yet measured on the phone.
 
 **Changed from the web version and from the design:** all events warn at least 5 seconds (the truck 3, as planned); a yellow arrow marks what can be set off; the bots walk around new rubble and use new gaps; the big map is a real picture of the battlefield; events can be started by hand on a hidden page (pause a Frontline battle, tap five times on the right half of the heading "Paused").
 
