@@ -106,7 +106,12 @@
   "ambient": "dust",
   "night": false,
   "clouds": 0.12,
-  "sunTint": "rgba(255,196,110,0.09)"
+  "sunTint": "rgba(255,196,110,0.09)",
+  "wind": 0.5,
+  "mist": [
+   "#e7cf9a",
+   0.1
+  ]
  },
  "snow": {
   "id": "snow",
@@ -214,7 +219,12 @@
   "ambient": "snow",
   "night": false,
   "clouds": 0.1,
-  "sunTint": "rgba(150,196,255,0.07)"
+  "sunTint": "rgba(150,196,255,0.07)",
+  "wind": 0.6,
+  "mist": [
+   "#eef5fb",
+   0.2
+  ]
  },
  "foundry": {
   "id": "foundry",
@@ -307,7 +317,12 @@
   "ambient": "embers",
   "night": true,
   "darkness": 0.68,
-  "clouds": 0
+  "clouds": 0,
+  "wind": 0,
+  "mist": [
+   "#1a1613",
+   0.24
+  ]
  },
  "jungle": {
   "id": "jungle",
@@ -426,7 +441,12 @@
   "night": false,
   "clouds": 0.2,
   "sunTint": "rgba(36,80,84,0.17)",
-  "wet": true
+  "wet": true,
+  "wind": 0.3,
+  "mist": [
+   "#cfe0d2",
+   0.17
+  ]
  },
  "valley": {
   "id": "valley",
@@ -548,7 +568,12 @@
   "ambient": "fireflies",
   "night": true,
   "darkness": 0.5,
-  "clouds": 0.1
+  "clouds": 0.1,
+  "wind": 0.28,
+  "mist": [
+   "#8fa6b8",
+   0.13
+  ]
  },
  "steppe": {
   "id": "steppe",
@@ -688,6 +713,11 @@
   "ambient": "pollen",
   "night": false,
   "clouds": 0.17,
-  "sunTint": "rgba(255,214,130,0.08)"
+  "sunTint": "rgba(255,214,130,0.08)",
+  "wind": 0.4,
+  "mist": [
+   "#efe6c8",
+   0.05
+  ]
  }
 }

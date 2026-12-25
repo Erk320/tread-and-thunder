@@ -96,7 +96,8 @@ Made by scripts, run them again after a change:
 
 ```
 python tools/make_effects.py                  # effect sheet, light on water, clouds
-python tools/make_sounds.py                   # every sound and both music loops
+python tools/make_sounds.py                   # every sound
+python tools/make_music.py                    # all music, in layers; needs ffmpeg to pack it as Ogg
 python tools/collect_text.py                  # new texts into game/text/strings.csv; --check only looks
 godot --path game -s res://tests/previews.gd  # small map pictures for the menu
 godot --windowed --resolution 1120x504 --path game -s res://tests/map_picture.gd -- frontline   # the big map; also blackout

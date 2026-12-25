@@ -23,6 +23,13 @@ struct Lab : Survival {
 	using Survival::flow_;
 	using Survival::flow_big_;
 	using Survival::blow_skitter;
+	using Survival::roll_abilities;
+	using Survival::ability_round;
+	using Survival::bosses_of;
+	using Survival::S;
+	using Survival::build_wave;
+
+
 	explicit Lab(int event = -2, uint32_t seed = 5, int wave = 0, int level = 1, int cls = 1) : Survival(f.data) {
 		run.event = event; run.event_wave = wave;
 		Config c; c.seed = seed; c.difficulty = level; c.player_class = cls;
@@ -32,7 +39,7 @@ struct Lab : Survival {
 	Unit &p() { return tanks[0]; }
 	void step(double s) { for (int i = 0; i < int(s * 60 + 0.5); i++) { quiet(); update(1 / 60.0); } }
 	bool calm = false;                       // no wave comes on its own
-	void quiet() { if (calm && phase == PH_REST) rest_t = 30; if (dialog.type != DLG_NONE && calm) act(dialog.type == DLG_DRAFT ? ACT_SKIP : ACT_CLOSE, 0); }
+	void quiet() { if (calm && phase == PH_REST) rest_t = 30; if (dialog.type != DLG_NONE && calm) act(dialog.type == DLG_DRAFT || dialog.type == DLG_ABILITY ? ACT_SKIP : ACT_CLOSE, 0); }
 	void god() { tanks[0].max_hp = tanks[0].hp = 1e7; }
 	void at(double tx, double ty) { p().x = tx * TILE; p().y = ty * TILE; p().vx = p().vy = 0; }
 	int count(int type) const { int n = 0; for (const Event &e : events) n += int(e.type) == type; return n; }
@@ -203,6 +210,7 @@ static void drawing() {
 	int none = 0, one = 0, two = 0, bad = 0, seen[RE_COUNT] = {};
 	for (int i = 0; i < 1500; i++) {
 		Lab g(-1, uint32_t(i * 77 + 1));
+		while (!g.plan.empty() && g.plan.back().wave >= f.data.surv.late_from) g.plan.pop_back(); // later ones: see bosses()
 		(g.plan.empty() ? none : g.plan.size() == 1 ? one : two)++;
 		for (size_t k = 0; k < g.plan.size(); k++) {
 			const Plan &p = g.plan[k]; const RunEventDef &d = f.data.surv.event[p.which];
@@ -219,7 +227,7 @@ static void drawing() {
 	bool all = true; for (int s : seen) all = all && s > 120;
 	ok("all six come up", all);
 	Lab g(-1, 3); g.run.deck = 1 << RE_FOG; bool only = true;
-	for (int i = 0; i < 100; i++) { Lab h(-1, uint32_t(i)); Survival q(f.data); q.run.deck = 1 << RE_FOG; Config c; c.seed = uint32_t(i); q.start(c, map_json); for (const Plan &p : q.plan) only = only && p.which == RE_FOG; }
+	for (int i = 0; i < 100; i++) { Lab h(-1, uint32_t(i)); Survival q(f.data); q.run.deck = 1 << RE_FOG; Config c; c.seed = uint32_t(i); q.start(c, map_json); for (const Plan &p : q.plan) only = only && (p.which == RE_FOG || p.wave >= 16); }
 	ok("only what is left in the deck is drawn", only);
 }
 static void events() {
@@ -306,12 +314,142 @@ static void repeatable() {
 	ok("same seed, same run", a[0] == a[1], a[0]);
 }
 
+static void kits() {
+	// when they come, and that three always fit
+	Lab g; g.calm = true; g.god();
+	std::string when; for (int w = 1; w <= 30; w++) if (g.ability_round(w) >= 0) when += std::to_string(w) + " ";
+	ok("offers after waves 3 8 13 18 23 28", when == "3 8 13 18 23 28 ");
+	ok("you start with the ability of your tank", g.kits == 1 && g.kit[0].a == A_BARRAGE);
+	int wrong = 0;
+	for (int r = 0; r < 8; r++) for (int k = 0; k < 200; k++) {
+		const std::vector<int> c = g.roll_abilities(r);
+		if (c.size() != 3 || c[0] == c[1] || c[1] == c[2] || c[0] == c[2]) wrong++;
+		for (int a : c) if (a < UPGRADE && (a == A_BARRAGE || (r < 2 && g.S.abil[a].tier != 1) || (r > 1 && g.S.abil[a].tier < 2))) wrong++;
+	}
+	ok("three different cards, never one you have, better ones later", wrong == 0, wrong);
+	auto offer = [&](std::vector<int> c) { g.dialog = Dialog(); g.dialog.type = DLG_ABILITY; g.dialog.choices = c; };
+	offer({ A_SHOCK, A_BEAM, A_DASH }); g.act(ACT_LEARN, 0); ok("the second gets its own button", g.kits == 2 && g.kit[1].a == A_SHOCK && g.dialog.type == DLG_NONE);
+	offer({ A_BEAM, A_WELL, A_DASH }); g.act(ACT_LEARN, 1); ok("the third too", g.kits == 3 && g.kit[2].a == A_WELL);
+	offer({ A_BEAM, A_SALVO, A_DASH }); g.act(ACT_LEARN, 0 + 10); ok("then you replace one", g.kits == 3 && g.kit[1].a == A_BEAM && g.kit[0].a == A_BARRAGE && g.kit[2].a == A_WELL);
+	offer({ UPGRADE + A_BEAM, A_SALVO, A_DASH }); g.act(ACT_LEARN, 0); ok("or improve one", g.kit[1].a == A_BEAM && g.kit[1].level == 2);
+	const int before = g.scrap; offer({ A_BRAKE, A_SALVO, A_DASH }); g.act(ACT_SKIP, 0); ok("or keep them for scrap", g.scrap > before && g.kit[0].a == A_BARRAGE);
+	// own cooldowns
+	g.input.ability = true; g.input.extra = 2; g.step(0.1);
+	ok("each has its own cooldown", g.p().ability_t > 6 && g.kit[1].t > 12 && g.kit[2].t == 0 && g.beam_t > 0);
+	// every ability does what its text says
+	for (int a = A_DASH; a < A_COUNT; a++) {
+		Lab h; h.calm = true; h.god(); h.p().hp = 1e6;
+		for (int k = 0; k < 4000; k++) { const Point q = h.random_open_point(); if (dist(q.x, q.y, h.depot_yard.x, h.depot_yard.y) > 400 && h.world.walk_line(q.x - 80, q.y, q.x + 480, q.y, 40)) { h.at(q.x / TILE, q.y / TILE); break; } }
+		h.p().angle = h.p().turret = h.p().input.aim = 0; h.input.aim = 0; h.input.aiming = true; h.give_ability(a, 1);
+		const int m = h.spawn_mob(M_RAIDER, h.p().x + 170, h.p().y); Unit &o = h.tanks[size_t(m)];
+		o.max_hp = o.hp = 1e5; o.stun_t = 99; if (a == A_SMOKE) o.x -= 40; h.step(0.3);
+		const double x0 = h.p().x, y0 = h.p().y, d0 = dist(o.x, o.y, x0, y0); h.p().hp = 5e6;
+		h.input.extra = 2; h.input.mx = a == A_DASH ? 1 : 0; h.step(0.25);
+		bool good = h.kit[1].t > 0;
+		const double lost = [&] { h.step(1.2); return 1e5 - o.hp; }();
+		switch (a) {
+			case A_DASH: good = good && dist(h.p().x, h.p().y, x0, y0) > 60; break;
+			case A_MINE: good = good && h.count(EV_MINE_DROP) == 1 && h.mines.size() == 2; break;
+			case A_SHIELD_WAVE: good = good && h.p().shield > 20 && dist(o.x, o.y, x0, y0) > d0 + 5; break;
+			case A_TURRET: good = good && h.count(EV_SENTRY) + h.count(EV_TURRET_UP) > 0; break;
+			case A_SMOKE: good = good && h.screens.size() == 1 && o.slow_t > 0; break;
+			case A_REPAIR: h.step(2); good = good && h.p().hp > 9e6; break;
+			case A_OVERDRIVE: good = good && h.p().p_rapid > 3 && h.p().p_speed > 3; break;
+			case A_WELL: h.step(2); good = good && 1e5 - o.hp > 20 && h.wells.empty(); break;
+			case A_BRAKE: good = good && h.brake_t > 2; break;
+			case A_IRONCLAD: { h.p().spawn_prot = 0; const double hp = h.p().hp; h.hurt(h.p(), 500, m, K_SHELL); good = good && h.p().hp == hp; break; }
+			default: good = good && lost > 25;
+		}
+		ok(ABILITY_IDS[a], good, lost);
+	}
+	// time brake: the same shell needs longer
+	Lab b; b.calm = true; b.god(); const int s = b.spawn_mob(M_RAIDER, b.p().x + 300, b.p().y); b.tanks[size_t(s)].stun_t = 99;
+	b.bullets.push_back({ s, b.p().x + 900, b.p().y - 500, -100, 0, 5, 4, 5 }); b.step(1); const double free_way = b.p().x + 900 - b.bullets[0].x;
+	b.bullets.clear(); b.brake_t = 3; b.bullets.push_back({ s, b.p().x + 900, b.p().y - 500, -100, 0, 5, 4, 5 }); b.step(1);
+	ok("time brake slows their shells", b.p().x + 900 - b.bullets[0].x < free_way * 0.4, free_way);
+}
+static void bosses() {
+	{
+		Lab g; const int want[] = { M_JUGG, M_OVERSEER, M_WARDEN, M_GOLIATH, M_BASILISK };
+		bool good = true;
+		for (int k = 0; k < 10; k++) { const auto b = g.bosses_of((k + 1) * 5); good = good && b.size() == 1 && b[0].m == want[k % 5] && b[0].revenge == (k > 4); }
+		ok("five bosses, and the same five again from wave 30", good && g.bosses_of(55).size() == 2 && g.bosses_of(12).empty());
+		int bad = 0, late = 0;
+		for (uint32_t s = 1; s < 400; s++) { Lab q(-1, s); int end = -9; for (const auto &p : q.plan) { const int l = q.S.event[p.which].lasts; for (int k = 0; k < l; k++) bad += (p.wave + k) % 5 == 0; bad += p.wave <= end; end = p.wave + l - 1; late += p.wave >= 16 && p.wave < 31; } }
+		ok("later events: never on a boss wave, never two at once", bad == 0 && late > 400, late / 399.0);
+	}
+	for (int rev = 0; rev < 2; rev++) for (uint32_t seed = 1; seed < 4; seed++) { // Warden
+		Lab g(-2, seed); g.calm = true; g.god();
+		const int i = g.spawn_mob(M_WARDEN, 32 * TILE, 8 * TILE, false, rev); Unit &w = g.tanks[size_t(i)];
+		g.step(0.2);
+		const int n = g.parts_left();
+		int off = 0; for (int k : g.mobs) if (g.machine(g.tanks[size_t(k)]) == M_GENERATOR && !g.flow_.reaches(g.world, g.tanks[size_t(k)].x, g.tanks[size_t(k)].y)) off++;
+		const double little = g.hurt(w, 100, 0, K_SHELL);
+		if (seed == 1) { ok(rev ? "returned Warden: four generators" : "Warden: three generators", n == 3 + rev && off == 0, n); ok("its armor is closed", little < 5, little); }
+		else ok("generators in another run", n == 3 + rev && off == 0, n);
+		for (int k : std::vector<int>(g.mobs)) if (g.machine(g.tanks[size_t(k)]) == M_GENERATOR) g.hurt(g.tanks[size_t(k)], 1e5, 0, K_SHELL);
+		g.step(0.1);
+		const double much = g.hurt(w, 100, 0, K_SHELL);
+		if (seed == 1) ok("without them it is open and stalls", much > 90 && w.stun_t > 2, much);
+		w.hp = w.max_hp * 0.45; g.step(5);
+		if (seed == 1) ok("at half health it raises new ones, once", g.parts_left() == 2 + rev, g.parts_left());
+		for (int k : std::vector<int>(g.mobs)) if (g.machine(g.tanks[size_t(k)]) == M_GENERATOR) g.hurt(g.tanks[size_t(k)], 1e5, 0, K_SHELL);
+		g.step(9); if (seed == 1) ok("then stays open", g.parts_left() == 0 && !g.minds[size_t(i)].shut);
+		g.hurt(w, 1e6, 0, K_SHELL); if (seed == 1) ok("and falls", !w.alive && g.bosses_down == 1);
+	}
+	for (int rev = 0; rev < 2; rev++) { // Basilisk
+		Lab g; g.calm = true; g.god(); g.at(32, 21);
+		const int i = g.spawn_mob(M_BASILISK, 32 * TILE, 14 * TILE, false, rev); Unit &b = g.tanks[size_t(i)];
+		g.step(3);
+		int up = 0; for (const Unit &o : g.tanks) up += o.alive && g.machine(o) == M_MIRROR;
+		ok(rev ? "returned Basilisk: four mirrors" : "Basilisk: five mirrors", up == 5 - rev, up);
+		ok("its armor is closed", g.hurt(b, 100, 0, K_SHELL) < 5);
+		ok("mirrors cannot be shot", [&] { for (Unit &o : g.tanks) if (o.alive && g.machine(o) == M_MIRROR) return g.hurt(o, 1e6, 0, K_SHELL) == 0; return false; }());
+		double open = -1;
+		for (int t = 0; t < 60 * 90 && open < 0; t++) { // stand behind the closest mirror
+			const Unit *m = nullptr; double md = 1e9;
+			for (const Unit &o : g.tanks) if (o.alive && g.machine(o) == M_MIRROR) { const double d = dist(o.x, o.y, b.x, b.y); if (d < md && d > 150) { md = d; m = &o; } }
+			if (m && t % 30 == 0) { const double a = std::atan2(m->y - b.y, m->x - b.x); const int n = g.world.nearest_walkable(g.world.index_at(m->x + std::cos(a) * 75, m->y + std::sin(a) * 75), 2); if (n >= 0) { g.p().x = n % g.world.w * TILE + 32; g.p().y = n / g.world.w * TILE + 32; } }
+			g.step(1 / 60.0); if (g.count(EV_GAZE)) open = t / 60.0;
+		}
+		ok("a mirror throws the gaze back", open > 0 && !g.minds[size_t(i)].shut && b.stun_t > 1, open);
+		ok("then it is open", g.hurt(b, 100, 0, K_SHELL) > 90);
+		g.at(32, 38); g.step(14); ok("and closes again", g.count(EV_BOSS_ARMOR) >= 3);
+		g.minds[size_t(i)].shut = false; g.hurt(b, 1e6, 0, K_SHELL); g.step(0.1); up = 0; for (const Unit &o : g.tanks) up += o.alive && g.machine(o) == M_MIRROR;
+		ok("its mirrors go with it", !b.alive && up == 0);
+	}
+	{ // Juggernaut
+		Lab g; g.calm = true; g.god(); g.at(32, 22); const int i = g.spawn_mob(M_JUGG, 32 * TILE, 18 * TILE, false, true); g.minds[size_t(i)].cd = 0;
+		int most = 0; for (int t = 0; t < 60 * 30; t++) { g.p().hp = g.p().max_hp; g.step(1 / 60.0); most = std::max(most, g.minds[size_t(i)].combo); }
+		ok("returned Juggernaut: three charges in a row", most == 2, most); ok("on burning ground", g.fires.size() > 0 || g.count(EV_CHARGE) > 3, double(g.fires.size()));
+		g.kill_all(); g.step(6); ok("the fire goes out", g.fires.empty());
+	}
+	{ // Overseer
+		Lab g; g.calm = true; g.god(); g.at(32, 22); const int i = g.spawn_mob(M_OVERSEER, 32 * TILE, 16 * TILE, false, true); Unit &o = g.tanks[size_t(i)];
+		g.step(0.5); o.hp = o.max_hp * 0.6; g.step(0.2); ok("returned Overseer: three of them", g.alive(M_OVERSEER) == 3, g.alive(M_OVERSEER));
+		const int score = g.kills; for (int k : std::vector<int>(g.mobs)) if (g.tanks[size_t(k)].fake) g.hurt(g.tanks[size_t(k)], 1e4, 0, K_SHELL);
+		ok("mirages burst and count for nothing", g.alive(M_OVERSEER) == 1 && g.kills == score && g.bosses_down == 0);
+		o.hp = o.max_hp * 0.3; g.step(0.2); ok("again at one third", g.alive(M_OVERSEER) == 3); g.hurt(o, 1e6, 0, K_SHELL); g.step(0.1); ok("with the real one all are gone", g.alive(M_OVERSEER) == 0 && g.bosses_down == 1, g.alive(M_OVERSEER));
+	}
+	{ // Goliath
+		Lab g; g.calm = true; g.god(); g.at(32, 24); const int i = g.spawn_mob(M_GOLIATH, 32 * TILE, 12 * TILE, false, true); Unit &o = g.tanks[size_t(i)];
+		o.angle = PI / 2; const double front = g.hurt(o, 100, 0, K_SHELL); o.hp = o.max_hp * 0.45; const double v = o.mods.speed; g.step(0.3); o.stun_t = 0; o.angle = PI / 2;
+		ok("returned Goliath: throws off its armor and gets fast", front < 70 && o.loose && o.mods.speed > v * 1.5 && g.hurt(o, 100, 0, K_SHELL) > 90, front);
+	}
+	for (int k = 0; k < 10; k++) { // boss practice
+		Lab g(-2, uint32_t(k + 3)); g.run.practice = k; Config c; c.seed = uint32_t(k + 3); g.start(c, map_json); g.god();
+		const int kits = g.kits, w = g.wave; g.calm = false; g.step(26);
+		int chief = -1; for (int m : g.mobs) if (g.tanks[size_t(m)].def->boss) chief = g.machine(g.tanks[size_t(m)]);
+		ok("boss practice", w == k * 5 + 4 && g.wave == w + 1 && chief == g.S.bosses[k % 5] && kits == std::min(3, 1 + (w + 2) / 5) && g.dialog.type == DLG_NONE, kits);
+		while (g.state != ENDED && g.time < 400) { g.kill_all(); g.update(1 / 60.0); } if (k == 0) ok("ends without cores", g.state == ENDED && g.result.cores == 0 && g.result.done);
+	}
+}
 int main(int argc, char **argv) {
 	if (argc < 2 || !f.load(argv[1])) return 2;
 	map_json = f.map("blackout");
 	const std::string only = argc > 2 ? argv[2] : "";
 	struct Part { const char *name; void (*go)(); };
-	for (const Part &p : { Part{ "basics", basics }, Part{ "modules", modules }, Part{ "gear", gear }, Part{ "machines", machines }, Part{ "gates", gates }, Part{ "bridges", bridges }, Part{ "drawing", drawing }, Part{ "events", events }, Part{ "repeatable", repeatable } }) if (only.empty() || only == p.name) p.go();
+	for (const Part &p : { Part{ "basics", basics }, Part{ "modules", modules }, Part{ "gear", gear }, Part{ "machines", machines }, Part{ "gates", gates }, Part{ "bridges", bridges }, Part{ "drawing", drawing }, Part{ "events", events }, Part{ "repeatable", repeatable }, Part{ "kits", kits }, Part{ "bosses", bosses } }) if (only.empty() || only == p.name) p.go();
 	std::printf("%d checks passed, %d failed\n", passed, failed);
 	return failed ? 1 : 0;
 }

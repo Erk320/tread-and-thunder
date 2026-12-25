@@ -6,14 +6,18 @@ var controls := Controls.new()
 var hud := Hud.new()
 var menu := Menu.new()
 var sound := Sound.new()
+var scape := Soundscape.new()
 var playing := false
 var _ended := 0.0
+var _practice := -1 # which boss is practised, -1 = a real run
 var _last_map := ""
 
 func _ready() -> void:
 	Settings.open()
 	TranslationServer.set_locale(LANGUAGE)
 	add_child(sound)
+	add_child(scape)
+	view.loud.connect(func(at, how): if playing: scape.loud(at, how))
 	if not view.core:
 		var l := Ui.label("The C++ core is not built yet. See docs/SETUP.md, step 3.", 24, Color.WHITE)
 		add_child(l)
@@ -36,7 +40,8 @@ func _ready() -> void:
 	controls.next_pressed.connect(func(): if hud.run: hud.run.next())
 	controls.shop_pressed.connect(func(): if hud.run: hud.run.shop())
 	menu.event_test.connect(func(kind): view.core.set_off(kind); resume())
-	menu.play.connect(play)
+	menu.play.connect(func(): _practice = -1; play())
+	menu.practice.connect(func(which): _practice = which; Settings.mode = "surv"; play())
 	menu.restart.connect(play)
 	menu.resume.connect(resume)
 	menu.leave.connect(attract)
@@ -60,7 +65,8 @@ func attract() -> void:
 	var maps := Menu.MAPS.filter(func(m): return m != _last_map)
 	_last_map = maps.pick_random()
 	view.start({ map = _last_map, mode = ["ffa", "tdm"].pick_random(), bots = 7, difficulty = "hard", attract = true, tank = "striker", skin = "standard", color = 0, score_limit = 999, time_limit = 3600 })
-	Sound.engine(-1)
+	scape.stop()
+	Sound.duck(false)
 	Sound.music("menu")
 	menu.show_page("main")
 
@@ -86,13 +92,14 @@ func play() -> void:
 	menu.show_page("wait") # loading a map takes a moment on the phone
 	for i in 2: await get_tree().process_frame
 	menu.hide_all()
+	menu.view_practice = _practice if Settings.mode == "surv" else -1
 	var front := Settings.mode == "front"
 	var surv := Settings.mode == "surv"
 	var problem := view.start({ map = "frontline" if front else "blackout" if surv else Settings.map, mode = Settings.mode, bots = 0 if surv else Settings.bots, difficulty = Settings.difficulty, attract = false,
 		tank = Settings.front_tank if front else Settings.surv_tank if surv else Settings.tank, skin = Settings.skin, color = Settings.color,
 		score_limit = Settings.front_kills if front else Settings.score_ffa if Settings.mode == "ffa" else Settings.score_tdm, time_limit = 1800 if front else 360000 if surv else Settings.time_limit,
 		size = Settings.front_size, kills_rule = Settings.front_rule == "kills", tickets = Settings.tickets, events = Settings.events,
-		armory = PackedInt32Array(Settings.armory), deck = Settings.deck, event = Settings.run_event })
+		armory = PackedInt32Array(Settings.armory), deck = Settings.deck, event = Settings.run_event, practice = menu.view_practice })
 	if problem: attract(); return
 	Settings.save()
 	playing = true
@@ -101,7 +108,10 @@ func play() -> void:
 	controls.active = true
 	hud.start()
 	hud.visible = true
-	Sound.music("battle")
+	scape.start(view)
+	Sound.duck(false)
+	Sound.heat(0)
+	Sound.music("valley" if surv else "battle")
 	if controls.device == Controls.KEYS: Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func pause() -> void:
@@ -112,12 +122,13 @@ func pause() -> void:
 	controls.release()
 	controls.active = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	Sound.engine(-1)
 	Sound.quiet()
+	Sound.duck(true)
 	menu.show_page("pause")
 
 func resume() -> void:
 	menu.hide_all()
+	Sound.duck(false)
 	get_tree().paused = false
 	controls.active = true
 	if controls.device == Controls.KEYS: Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
@@ -132,8 +143,7 @@ func _process(dt: float) -> void:
 	var at := view.to_screen(view.tank_at(view.player))
 	controls.read(at)
 	view.advance(dt, controls.move, controls.angle, controls.flags, at.distance_to(controls.mouse) / view.zoom)
-	var alive := view.state[me + S.ALIVE] > 0
-	Sound.engine(clampf(absf(view.state[me + S.SPEED]) / 230.0, 0, 1) if alive and _ended == 0 else -1.0)
+	scape.step(dt, _ended > 0)
 	if int(view.state[S.STATE]) == S.ENDED:
 		if _ended == 0:
 			var won := _won()
@@ -142,10 +152,10 @@ func _process(dt: float) -> void:
 				_bank()
 				var r: Dictionary = view.core.run_result()
 				hud._news.clear()
-				hud.say(tr("Evacuated") if r.evac else tr("Overrun"), tr("Out with %d cores") % r.cores if r.evac else tr("You reached wave %d") % r.wave, Ui.GOLD if r.evac else Color("ff5a4e"), 3.0)
+				if _practice >= 0: hud.say(tr("Boss beaten") if won > 0 else tr("Try again"), "", Ui.GOLD if won > 0 else Color("ff5a4e"), 3.0)
+				else: hud.say(tr("Evacuated") if r.evac else tr("Overrun"), tr("Out with %d cores") % r.cores if r.evac else tr("You reached wave %d") % r.wave, Ui.GOLD if r.evac else Color("ff5a4e"), 3.0)
 			else: hud.say(tr("Victory") if won > 0 else tr("Draw") if won == 0 else tr("Defeat"), "", Ui.GOLD if won > 0 else Color("ff5a4e") if won < 0 else Color.WHITE, 3.0)
-			Sound.music("")
-			Sound.play_here("victory" if won > 0 else "defeat")
+			Sound.music("victory" if won > 0 else "defeat")
 		_ended += dt
 		if _ended > 3.2:
 			playing = false
@@ -165,6 +175,7 @@ func _end_run() -> void:
 	Sound.quiet()
 
 func _bank() -> void:
+	if _practice >= 0: return
 	var r: Dictionary = view.core.run_result()
 	menu.record = r.wave > Settings.best_wave and Settings.runs > 0
 	Settings.best_wave = maxi(Settings.best_wave, r.wave)
@@ -183,7 +194,9 @@ func _bank() -> void:
 
 # 1 won, 0 draw, -1 lost
 func _won() -> int:
-	if view.run: return 1 if view.core.run_result().evac else -1
+	if view.run:
+		var r: Dictionary = view.core.run_result()
+		return 1 if r.evac or (_practice >= 0 and r.killer < 0 and r.bosses) else -1
 	if view.roster[1] >= 0: return signi(int(view.state[S.SCORE_BLUE]) - int(view.state[S.SCORE_RED]))
 	return 1 if view.core.standings()[0] == view.player else -1
 

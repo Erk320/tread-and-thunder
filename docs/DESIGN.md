@@ -55,6 +55,38 @@ The Everspace article was read directly. The others come from search summaries, 
 - **Leaving a run** from the pause screen keeps the cores. The web version gave nothing, which punished stopping for real life.
 - The events can be started by hand on a hidden page: pause a Survival run, tap five times on the right half of the heading "Paused".
 
+### Abilities you collect in a run (added after step 3, asked for by the owner)
+
+You start with the ability of your tank. After waves 3, 8, 13, 18, 23 and so on (always two waves before a boss) you choose one of three. You can carry three, each with its own button and cooldown. With three on board you choose which one the new one replaces, or keep what you have and take scrap. Only valid for that run.
+
+| Offered | Abilities |
+|---|---|
+| Waves 3 and 8 | The seven of the tanks, tuned for Survival: Dash, Barrage, Mines, Shield wave, Gun turret, Rail lance, Smoke |
+| From wave 13 | Stronger, only in Survival: Shockwave, Rocket salvo, Field repair, Overdrive, Gravity well |
+| From wave 18 one card, from 23 mostly | Strongest: Sunbeam (a burning beam you steer), Time brake (machines and their shells crawl), Ironclad (nothing hurts you and you ram) |
+
+Every ability also counts for the Overclock module and the Turbine. Numbers and texts: `abilities` in `game/data/runs.json`.
+
+### Five bosses, and their return
+
+| Wave | Boss | Return | What is new in the return |
+|---|---|---|---|
+| 5 | Juggernaut | 30 | Rebounds from walls: three charges in a row, and leaves burning ground |
+| 10 | Overseer | 35 | Splits into three at two thirds and one third of its health. Two are mirages that burst at a hit |
+| 15 | **Warden**, puzzle: hunt | 40 | Four generators instead of three, and it jumps to the one you attack |
+| 20 | Goliath | 45 | At half health it throws off its armor: open from the front, but nearly twice as fast |
+| 25 | **Basilisk**, puzzle: lure | 50 | Its gaze sweeps after you, and the armor closes sooner |
+
+From wave 55 the returned bosses come again with a normal Juggernaut or Overseer next to them.
+
+- **Warden**: nothing gets through its armor while its shield generators stand. They are at random places around you, shown on the map and with arrows at the edge, and defend themselves with slow rings of shells. The Warden hunts you meanwhile and shells the way to the next generator. With the last generator it stalls and is open. At half health it raises the armor once more with two new generators.
+- **Basilisk**: only its own gaze can break its armor. Mirrors stand around the field. Get a mirror between you and it while the laser is locked: the beam goes back, the Basilisk is stunned and open for a few seconds, the mirror is used up and another one rises elsewhere.
+- One puzzle is about finding and destroying, the other about position, so they do not feel the same.
+- **Boss practice** in the Survival menu starts right before any boss, first or second encounter, with a fitting set of modules and abilities. No cores for that. Without it hardly anybody would see waves 30 to 50.
+
+### More events in long runs
+The first 15 waves stay as they are (none, one or two events). After that every stretch between two bosses has its own chance of 60%, and thunderstorm, fog and tornado can come back. Never two at the same time: two warnings at once are unfair on a phone screen. No new events for now, because the runs already differ more through abilities and bosses.
+
 ---
 
 ## Frontline: battlefield events
@@ -161,3 +193,15 @@ Avoid Sonniss until its licence has been read; it could not be opened before.
 ## Not decided, ask the owner
 - Playing with friends over the internet or the same Wi-Fi. Today every opponent is a bot. The core is kept separate and repeatable, so it can be added later, but it is a large job of its own.
 - Spanish text. All text should go through one translation file from the start, so this stays easy.
+
+---
+
+## Sound, music and weather (as built in step 4)
+- **Everything is calculated**, no recordings: `tools/make_sounds.py` (sounds) and `tools/make_music.py` (music). So there is nothing to licence, and a sound can be changed by changing a number.
+- **Music in layers.** Battle and valley have three layers of equal length (calm, drive, heat), the boss song has two. All play together and are faded, so the music never jumps. How hot it is comes from shots, hits and blasts near you, enemies near you, low health, the last minute and boss phases. It rises fast and cools down slowly.
+- **Engines:** yours and those of the three nearest tanks, each a quiet and a running loop that blend with speed. More than three would only be noise.
+- **Far away sounds** are duller as well as quieter, so you hear how far a fight is.
+- **Phone speakers** play almost nothing below 300 Hz. Deep sounds get overtones until about a third of them is above that.
+- **Wind** is one number per map that comes in gusts. Trees, leaves, dust, snow, mist, rain and the sound of the place all follow it.
+- **Mist** drifts over all maps, thin enough to never hide a tank. With effects set to "Few" it is off.
+- **Fires** after big explosions burn 3 to 6 seconds and light what stands around them. They do no damage: they are only a picture.

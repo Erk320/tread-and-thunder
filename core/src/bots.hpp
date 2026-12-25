@@ -415,7 +415,7 @@ inline int Bot::pick_shoot_target(Battle &g) const {
 		if (!m.known || !m.visible || !o.alive) continue;
 		const double d = dist(t.x, t.y, m.x, m.y);
 		if (d > (t.def->reach > 0 ? t.def->reach : 950)) continue;
-		const double s = 1000 - d + (o.id == target ? 320 : 0) + (1 - o.hp / o.max_hp) * 220;
+		const double s = 1000 - d + (o.id == target ? 320 : 0) + (1 - o.hp / o.max_hp) * 220 + g.shoot_bias(o);
 		if (s > bs) { bs = s; best = o.id; }
 	}
 	return best;

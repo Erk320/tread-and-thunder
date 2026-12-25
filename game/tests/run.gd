@@ -1,7 +1,7 @@
 extends SceneTree
 # Plays Survival with a bot in the player's tank, or shows one screen after another, and saves pictures.
 #   godot --windowed --resolution 1344x605 --path game -s res://tests/run.gd -- <folder> <what>
-# what: walk | screens | event <0-5> | play <seconds> [event] [first wave] | menus | touch | zoo | gear | flood
+# what: walk | screens | boss <0-9> | kit | skills | close | event <0-5> | play <seconds> [event] [first wave] | menus | touch | zoo | gear | flood
 var main: Node
 var out := "user://"
 var bad := 0
@@ -41,6 +41,7 @@ func begin(event := -2) -> void:
 func close_dialogs() -> void: # takes the first card, closes shop and evacuation
 	var d := int(v(S.V_DIALOG))
 	if d == S.DRAFT: main.view.core.act(S.CHOOSE, 0)
+	elif d == S.LEARN_ONE: main.view.core.act(S.LEARN, 0)
 	elif d: main.view.core.act(S.CLOSE, 0)
 
 func run() -> void:
@@ -62,6 +63,10 @@ func run() -> void:
 		"zoo": await zoo()
 		"gear": await gear()
 		"flood": await flood()
+		"boss": await boss(int(args[2]))
+		"kit": await kit()
+		"skills": await skills()
+		"close": await close()
 	print("run test done, %d wrong" % bad)
 	quit(bad)
 
@@ -70,7 +75,7 @@ func menus() -> void:
 	set_.set("mode", "surv")
 	set_.set("cores", 23)
 	set_.set("armory", [2, 5, 0, 1, 0, 0, 3, 0, 0])
-	for p in ["main", "setup", "armory", "run_events", "help"]:
+	for p in ["main", "setup", "armory", "bosses", "run_events", "help", "settings", "credits", "licences"]:
 		main.menu.show_page(p)
 		await picture("m_" + p)
 
@@ -342,3 +347,131 @@ func flood() -> void:
 		lab(3, p[i * 4], p[i * 4 + 1] + 60)
 		await picture("f_%d" % i, 0.8)
 		lab(4)
+
+# one boss from the practice page, first closed, then open, then nearly beaten
+func boss(which: int) -> void:
+	var set_ := load("res://settings.gd")
+	var before: Array = [set_.get("runs"), set_.get("cores"), set_.get("deck")]
+	main.menu.practice.emit(which)
+	await wait(0.5)
+	check(v(S.V_PRACTICE) == which, "practice starts, wave %d with %d abilities" % [v(S.V_WAVE), v(S.V_KITS)])
+	await picture("b%d_0" % which, 0.3)
+	Engine.time_scale = 2.0
+	main.view.core.act(S.NEXT_WAVE, 0)
+	for i in 10: lab(4); await wait(0.15)
+	lab(9, 4) # the bot fights it
+	for n in range(1, 6):
+		for i in 6: lab(4); await wait(0.25)
+		await picture("b%d_%d" % [which, n], 0.0)
+	lab(13, 0.32)
+	for n in range(6, 9):
+		for i in 6: lab(4); await wait(0.25)
+		await picture("b%d_%d" % [which, n], 0.0)
+	Engine.time_scale = 6.0
+	var t := 0.0
+	while main.menu.page != "result" and t < 260:
+		lab(4)
+		if v(S.V_DIALOG) == S.DRAFT: main.view.core.act(S.CHOOSE, 0) # the bot opened a landmark and nobody is there to pick a card
+		await wait(0.1)
+		t += 0.1
+	Engine.time_scale = 1.0
+	await picture("b%d_end" % which, 0.4)
+	check(main.menu.page == "result", "the practice ends")
+	check([set_.get("runs"), set_.get("cores"), set_.get("deck")] == before, "practice leaves record, cores and events alone")
+
+# abilities by touch: one button, two, three, a choice, a replacement
+func kit() -> void:
+	await begin()
+	var c: Controls = main.controls
+	c.device = Controls.TOUCH
+	lab(3, 32.5 * 64, 28.5 * 64)
+	await wait(0.2)
+	check(c.abilities == 1, "one button at the start")
+	await picture("k_one", 0.2)
+	for n in 2:
+		lab(15, n)
+		await wait(0.6)
+		check(v(S.V_DIALOG) == S.LEARN_ONE, "a choice of abilities opens")
+		await picture("k_offer%d" % n, 0.3)
+		await choice(n)
+		check(v(S.V_DIALOG) == 0 and c.abilities == n + 2, "a tap on a card adds button %d" % (n + 2))
+	await picture("k_three", 0.3)
+	lab(12)
+	var size: Vector2 = main.hud.size
+	for i in 3:
+		check(Rect2(Vector2(6, 6), size - Vector2(12, 12)).encloses(Rect2(c.ability_at[i] - Vector2.ONE * c.ability_r, Vector2.ONE * c.ability_r * 2)), "button %d is on the screen" % (i + 1))
+		check(c.ability_at[i].distance_to(c.aim.home) > c.radius + c.ability_r + 6, "and clear of the stick")
+		for k in i: check(c.ability_at[i].distance_to(c.ability_at[k]) > c.ability_r * 2 + 4, "and clear of button %d" % (k + 1))
+	for i in 3:
+		await tap(c.ability_at[i])
+		await wait(0.15)
+		var busy := range(3).filter(func(k): return v(S.V_KIT + k * S.PER_KIT + 1) > 0)
+		check(i in busy and busy.size() == i + 1, "button %d uses ability %d only" % [i + 1, i + 1])
+	await picture("k_used", 0.2)
+	set_left(true)
+	await picture("k_left", 0.3)
+	for i in 3: check(c.ability_at[i].x < size.x / 2 and c.ability_at[i].x > 40, "left-handed: button %d on the left" % (i + 1))
+	set_left(false)
+	# with three abilities a new one replaces one
+	lab(15, 4)
+	await wait(0.6)
+	var last := int(v(S.V_CHOICE + 2)) if v(S.V_CHOICE + 2) < S.UPGRADE else int(v(S.V_CHOICE))
+	var card := 2 if v(S.V_CHOICE + 2) < S.UPGRADE else 0
+	await picture("k_late", 0.3)
+	await choice(card)
+	check(v(S.V_DIALOG) == S.LEARN_ONE and main.hud.run._swap == card, "it asks which one goes")
+	await picture("k_swap", 0.3)
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait(0.2)
+	check(v(S.V_DIALOG) == S.LEARN_ONE and main.hud.run._swap < 0 and not paused, "the back gesture goes back to the cards")
+	await choice(card)
+	await choice(1)
+	check(v(S.V_DIALOG) == 0 and int(v(S.V_KIT + S.PER_KIT)) == last, "the second one was replaced")
+	lab(15, 4)
+	await wait(0.6)
+	var had := v(S.V_SCRAP)
+	await choice(4)
+	check(v(S.V_DIALOG) == 0 and v(S.V_SCRAP) == had + 25, "or take scrap and keep all three")
+
+func set_left(on: bool) -> void:
+	load("res://settings.gd").set("left_handed", on)
+	main.menu.changed.emit()
+
+# every ability that only Survival has, in use
+func skills() -> void:
+	await begin()
+	lab(3, 32.5 * 64, 28.5 * 64)
+	lab(0, 17)
+	main.view.core.act(S.NEXT_WAVE, 0)
+	for a in range(1, 16):
+		for i in 4: lab(5, S.MACHINES.find(["raider", "brute"][i % 2]), i * 1.57 + 0.5)
+		lab(11, a, 0)
+		lab(12)
+		lab(4)
+		await wait(0.3)
+		main.controls._ability |= 1
+		await picture("a_%02d_%s" % [a, S.ABILITIES[a]], 0.28)
+		await picture("a_%02d_b" % a, 0.4)
+		check(v(S.V_DIALOG) == 0, "used " + S.ABILITIES[a])
+		main.view.core.lab(10, 0, 0)
+		lab(4)
+		await wait(0.1)
+
+# the bosses from close by
+func close() -> void:
+	await begin()
+	lab(3, 32.5 * 64, 28.5 * 64)
+	lab(0, 14)
+	main.view.core.act(S.NEXT_WAVE, 0)
+	await wait(0.2)
+	for id in ["warden", "basilisk", "overseer", "goliath", "jugg"]:
+		for back_ in 2:
+			lab(14 if back_ else 5, S.MACHINES.find(id), 0.15)
+			if id == "warden" and not back_: lab(5, S.MACHINES.find("generator"), 2.6)
+			if id == "basilisk" and not back_: lab(5, S.MACHINES.find("mirror"), 2.6)
+			for k in 5: lab(4); await wait(0.1)
+			await picture("c_%s_%d" % [id, back_], 0.0)
+			for k in 12: lab(4); await wait(0.1)
+			await picture("c_%s_%d_b" % [id, back_], 0.0)
+			main.view.core.lab(10, 0, 0)
+			await wait(0.1)

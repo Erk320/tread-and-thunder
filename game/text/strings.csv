@@ -114,6 +114,8 @@ Legendary,Legendary
 %dst,%dst
 %dnd,%dnd
 %drd,%drd
+Boss beaten,Boss beaten
+Try again,Try again
 Evacuated,Evacuated
 Overrun,Overrun
 Out with %d cores,Out with %d cores
@@ -156,6 +158,7 @@ Difficulty,Difficulty
 "Best wave %d, %d runs, %d times flown out","Best wave %d, %d runs, %d times flown out"
 Cores buy upgrades that stay.,Cores buy upgrades that stay.
 Armory,Armory
+Boss practice,Boss practice
 "These upgrades stay for every Survival run. You earn cores by clearing waves, beating bosses and flying out in time.","These upgrades stay for every Survival run. You earn cores by clearing waves, beating bosses and flying out in time."
 Start with %s,Start with %s
 Full,Full
@@ -176,22 +179,32 @@ Medium,Medium
 Many,Many
 120 pictures a second (uses more battery),120 pictures a second (uses more battery)
 Show pictures per second,Show pictures per second
+Credits,Credits
+All licence texts,All licence texts
 On,On
 Off,Off
 Paused,Paused
 Continue,Continue
 Start again,Start again
+End the practice,End the practice
 End the run and keep the cores,End the run and keep the cores
 Leave the battle,Leave the battle
 Test: battlefield events,Test: battlefield events
 Starts an event now. Only events that this battle has can start.,Starts an event now. Only events that this battle has can start.
 All of them,All of them
 All six events in the next battle,All six events in the next battle
+"Straight to one boss, with modules and abilities like in a real run. It costs nothing and earns nothing.","Straight to one boss, with modules and abilities like in a real run. It costs nothing and earns nothing."
+"When they come back, stronger and with a new trick","When they come back, stronger and with a new trick"
+The first time,The first time
 Test: run events,Test: run events
 Starts an event now. One that is already going on is stopped.,Starts an event now. One that is already going on is stopped.
 Flown out in time.,Flown out in time.
 Destroyed by: %s.,Destroyed by: %s.
 The run is over.,The run is over.
+%s in %s,%s in %s
+Beaten,Beaten
+Practice does not change your record or your cores.,Practice does not change your record or your cores.
+Another boss,Another boss
 That is your best wave so far!,That is your best wave so far!
 Wave,Wave
 Waves cleared,Waves cleared
@@ -253,12 +266,35 @@ Stand in a sector to capture it. Tap a sector letter to send your squad there. T
 Yellow marks,Yellow marks
 "In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish.","In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish."
 "Machines leave scrap: drive over it, then buy gear at the depot in the middle. Park beside a landmark to switch it on. Tap a piece of gear to use it.","Machines leave scrap: drive over it, then buy gear at the depot in the middle. Park beside a landmark to switch it on. Tap a piece of gear to use it."
+Abilities,Abilities
+In Survival you can carry three. Every few waves you choose another one or improve one you have. Each has its own button.,In Survival you can carry three. Every few waves you choose another one or improve one you have. Each has its own button.
+Bosses,Bosses
+"If the health bar of a boss is grey, its armor is closed. Blue marks are generators you must destroy, golden marks are mirrors to hide behind.","If the health bar of a boss is grey, its armor is closed. Blue marks are generators you must destroy, golden marks are mirrors to hide behind."
 Run events,Run events
 "A siren means something is coming. The place it hits is marked in red, on the ground and on the small map. Get out of there and look what it leaves behind.","A siren means something is coming. The place it hits is marked in red, on the ground and on the small map. Get out of there and look what it leaves behind."
+"Game, maps, bots and pictures","Game, maps, bots and pictures"
+Made for this project and drawn by its own code.,Made for this project and drawn by its own code.
+Music and sounds,Music and sounds
+Composed and calculated by scripts of this project. No recordings and no samples were used.,Composed and calculated by scripts of this project. No recordings and no samples were used.
+Letters,Letters
+Black Ops One. Copyright 2022 The PinyonScript Project Authors. SIL Open Font License 1.1.,Black Ops One. Copyright 2022 The PinyonScript Project Authors. SIL Open Font License 1.1.
+Barlow Condensed. Copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1.,Barlow Condensed. Copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1.
+Engine,Engine
+"Godot Engine and godot-cpp, by Juan Linietsky, Ariel Manzur and the Godot contributors. MIT License.","Godot Engine and godot-cpp, by Juan Linietsky, Ariel Manzur and the Godot contributors. MIT License."
 Wave %d,Wave %d
 Wave cleared,Wave cleared
 +%d scrap,+%d scrap
+"It is back, and it has learned","It is back, and it has learned"
 Boss,Boss
+"%s, level %d","%s, level %d"
+New ability: %s,New ability: %s
+The armor is open,The armor is open
+Attack!,Attack!
+Its armor is closed. Destroy %d shield generators.,Its armor is closed. Destroy %d shield generators.
+Its armor is closed. Lure its gaze into a mirror.,Its armor is closed. Lure its gaze into a mirror.
+Two of them are mirages,Two of them are mirages
+It throws off its armor,It throws off its armor
+"Open from every side now, but fast","Open from every side now, but fast"
 %s destroyed,%s destroyed
 No free slot: +%d scrap,No free slot: +%d scrap
 Early start: +%d scrap,Early start: +%d scrap
@@ -271,11 +307,14 @@ Another power cell: +40 scrap,Another power cell: +40 scrap
 Railguards roll out of the tunnel,Railguards roll out of the tunnel
 Second wind,Second wind
 One more in reserve,One more in reserve
-"%s, level %d","%s, level %d"
 Wave %d next,Wave %d next
 Scout the valley,Scout the valley
 Machines in %s,Machines in %s
 %d left,%d left
+Armor closed: %d generators left,Armor closed: %d generators left
+Armor closed: use a mirror,Armor closed: use a mirror
+Open for %d seconds,Open for %d seconds
+Armor open,Armor open
 The points are set,The points are set
 Pulling the lever,Pulling the lever
 %d of 3 cells,%d of 3 cells
@@ -286,7 +325,6 @@ Open the workshop,Open the workshop
 Depot,Depot
 Wagon shop,Wagon shop
 Lever,Lever
-Engine,Engine
 Choose a module,Choose a module
 Extra module,Extra module
 Crashed bomber,Crashed bomber
@@ -304,6 +342,15 @@ Other cards: free (%d),Other cards: free (%d)
 Other cards: %d scrap,Other cards: %d scrap
 Take 25 scrap instead,Take 25 scrap instead
 You have %d scrap,You have %d scrap
+"Hits a third harder or lasts longer, and is ready sooner","Hits a third harder or lasts longer, and is ready sooner"
+Every %d seconds,Every %d seconds
+Which one do you give up?,Which one do you give up?
+%s takes its place,%s takes its place
+Level %d,Level %d
+Choose an ability,Choose an ability
+It gets its own button. Only for this run.,It gets its own button. Only for this run.
+You carry three. A new one replaces one of them.,You carry three. A new one replaces one of them.
+You have,You have
 Together with %s: %s,Together with %s: %s
 Workshop,Workshop
 "Everything at half price, one of each","Everything at half price, one of each"
@@ -345,6 +392,11 @@ Opening the vault,Opening the vault
 Swift,Swift
 Armored,Armored
 Volatile,Volatile
+Standard,Standard
+Strong,Strong
+5fb8ff,5fb8ff
+Outstanding,Outstanding
+ff7ab8,ff7ab8
 Scout,Scout
 Fast and fragile. Dashes out of trouble.,Fast and fragile. Dashes out of trouble.
 Nitro dash,Nitro dash
@@ -531,6 +583,12 @@ Railguard,Railguard
 An armored gun wagon. It can only move along the rails.,An armored gun wagon. It can only move along the rails.
 Supply train,Supply train
 Wagon,Wagon
+Warden,Warden
+"Shield generators around the valley feed its armor. Destroy them all, then attack.","Shield generators around the valley feed its armor. Destroy them all, then attack."
+Basilisk,Basilisk
+Only its own gaze breaks its armor. Get a mirror between you and the beam.,Only its own gaze breaks its armor. Get a mirror between you and the beam.
+Shield generator,Shield generator
+Mirror,Mirror
 First contact,First contact
 Gun buggies,Gun buggies
 Raiding party,Raiding party
@@ -633,6 +691,42 @@ Scavenger,Scavenger
 Caches hold 20% more,Caches hold 20% more
 Reserve crew,Reserve crew
 Survive one fatal hit per run,Survive one fatal hit per run
+Dash,Dash
+A burst of speed,A burst of speed
+Five shells in a fan,Five shells in a fan
+Mines,Mines
+Two mines behind you,Two mines behind you
+"A shield for 7 seconds, and machines close to you are pushed away","A shield for 7 seconds, and machines close to you are pushed away"
+Builds a gun that guards the ground for 26 seconds,Builds a gun that guards the ground for 26 seconds
+Rail lance,Rail lance
+"Charges for a moment, then shoots through everything in line","Charges for a moment, then shoots through everything in line"
+A cloud for 7 seconds. Machines cannot aim into it and slow down inside,A cloud for 7 seconds. Machines cannot aim into it and slow down inside
+Shockwave,Shockwave
+Throws every machine around you back and stuns it,Throws every machine around you back and stuns it
+Rocket salvo,Rocket salvo
+Eight rockets that find their own targets,Eight rockets that find their own targets
+Field repair,Field repair
+Restores half of your armor in 3 seconds,Restores half of your armor in 3 seconds
+Overdrive,Overdrive
+Twice the rate of fire and more speed for 6 seconds,Twice the rate of fire and more speed for 6 seconds
+Gravity well,Gravity well
+"Drags machines and their shells together, then bursts","Drags machines and their shells together, then bursts"
+Sunbeam,Sunbeam
+"A burning beam for 3.5 seconds. Steer it with your aim, walls of planks melt","A burning beam for 3.5 seconds. Steer it with your aim, walls of planks melt"
+Time brake,Time brake
+"Machines and their shells crawl for 5 seconds, you do not","Machines and their shells crawl for 5 seconds, you do not"
+Ironclad,Ironclad
+"Nothing hurts you for 5 seconds, and you ram machines out of the way","Nothing hurts you for 5 seconds, and you ram machines out of the way"
+Revenge Juggernaut,Revenge Juggernaut
+It rebounds and charges three times in a row. The ground behind it burns.,It rebounds and charges three times in a row. The ground behind it burns.
+Revenge Overseer,Revenge Overseer
+It splits into three. Two are mirages that burst at a hit.,It splits into three. Two are mirages that burst at a hit.
+Revenge Warden,Revenge Warden
+"More generators, and it jumps to the one you attack.","More generators, and it jumps to the one you attack."
+Revenge Goliath,Revenge Goliath
+At half health it throws off its armor and runs you down.,At half health it throws off its armor and runs you down.
+Revenge Basilisk,Revenge Basilisk
+Its gaze sweeps after you. Stay behind the mirror until it ends.,Its gaze sweeps after you. Stay behind the mirror until it ends.
 Thunderstorm,Thunderstorm
 Thunderstorm coming. Stay away from tall things.,Thunderstorm coming. Stay away from tall things.
 "Wet ground: braking takes longer, and the low meadows flood.","Wet ground: braking takes longer, and the low meadows flood."

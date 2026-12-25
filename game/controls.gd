@@ -19,9 +19,10 @@ var active := false
 var radius := 70.0
 var drive := { finger = -1, base = Vector2.ZERO, now = Vector2.ZERO, home = Vector2.ZERO, v = Vector2.ZERO }
 var aim := { finger = -1, base = Vector2.ZERO, now = Vector2.ZERO, home = Vector2.ZERO, v = Vector2.ZERO }
-var ability_at := Vector2.ZERO
+var ability_at: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO] # around the stick that aims
 var ability_r := 38.0
-var ability_down := false
+var ability_down := -1 # the finger is on this one
+var abilities := 1 # how many the player has; more than one only in Survival
 var pause_box := Rect2()
 var score_box := Rect2()
 var taps := [] # [Rect2, what to do]: other places that can be tapped, filled again for every picture
@@ -31,7 +32,7 @@ var angle := 0.0
 var flags := 0
 var move := Vector2.ZERO
 var _tap := false
-var _ability := false
+var _ability := 0 # one bit for each that was pressed
 var _down_at := 0.0
 var _busy := false # the mouse button went down on something else than the battlefield
 
@@ -43,13 +44,16 @@ func layout(room: Rect2) -> void: # room = the screen without the camera hole an
 	drive.home = right if Settings.left_handed else left
 	aim.home = left if Settings.left_handed else right
 	ability_r = 36.0 * Settings.stick_size
-	ability_at = aim.home + Vector2((1 if Settings.left_handed else -1) * (radius + ability_r + 18), 34)
+	var way := radius + ability_r + 21
+	for i in 3:
+		var a := deg_to_rad([-16.0, 27.0, 70.0][i])
+		ability_at[i] = aim.home + Vector2((1 if Settings.left_handed else -1) * cos(a), -sin(a)) * way
 
 func release() -> void:
 	for st in [drive, aim]: st.finger = -1; st.v = Vector2.ZERO
 	_tap = false
-	_ability = false
-	ability_down = false
+	_ability = 0
+	ability_down = -1
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not active: return
@@ -71,7 +75,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			if pause_box.has_point(mouse): pause_pressed.emit()
 			elif _tapped(mouse): _busy = true
 			elif score_box.has_point(mouse): score_pressed.emit()
-			elif e.button_index == MOUSE_BUTTON_RIGHT and sticks: _ability = true
+			elif e.button_index == MOUSE_BUTTON_RIGHT and sticks: _ability |= 1
 		elif device == TOUCH and e is InputEventMouseMotion and e.relative.length() > 3: device = KEYS
 	elif e is InputEventKey:
 		device = KEYS
@@ -82,7 +86,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6: order_pressed.emit(e.physical_keycode - KEY_1)
 			elif e.physical_keycode == KEY_N: next_pressed.emit()
 			elif e.physical_keycode == KEY_B: shop_pressed.emit()
-			elif e.physical_keycode in [KEY_SHIFT, KEY_E, KEY_Q]: _ability = true
+			elif e.physical_keycode in [KEY_SHIFT, KEY_Q]: _ability |= 1
+			elif e.physical_keycode == KEY_E: _ability |= 2 if abilities > 1 else 1
+			elif e.physical_keycode in [KEY_R, KEY_F] and abilities > 2: _ability |= 4
 	elif e is InputEventJoypadButton and e.pressed:
 		device = PAD
 		if e.button_index == JOY_BUTTON_START: pause_pressed.emit()
@@ -90,7 +96,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index >= JOY_BUTTON_DPAD_UP and e.button_index <= JOY_BUTTON_DPAD_RIGHT: pad_pressed.emit([Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT][e.button_index - JOY_BUTTON_DPAD_UP])
 		elif not sticks:
 			if e.button_index == JOY_BUTTON_A: pad_pressed.emit(Vector2i.ZERO)
-		elif e.button_index in [JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]: _ability = true
+		elif e.button_index == JOY_BUTTON_RIGHT_SHOULDER: _ability |= 1
+		elif e.button_index == JOY_BUTTON_LEFT_SHOULDER: _ability |= 2 if abilities > 1 else 1
+		elif e.button_index == JOY_BUTTON_A: _ability |= 4 if abilities > 2 else 1
 	elif e is InputEventJoypadMotion and absf(e.axis_value) > 0.4: device = PAD
 
 func _tapped(at: Vector2) -> bool:
@@ -103,9 +111,9 @@ func _finger_down(index: int, at: Vector2) -> void:
 	if _tapped(at): return
 	if not sticks: return
 	if score_box.has_point(at): score_pressed.emit(); return
-	if at.distance_to(ability_at) < ability_r + 10:
-		_ability = true
-		ability_down = true
+	for i in abilities: if at.distance_to(ability_at[i]) < ability_r + (10 if abilities == 1 else 6):
+		_ability |= 1 << i
+		ability_down = i
 		return
 	var left := at.x < get_viewport().get_visible_rect().size.x / 2
 	var st := drive if left != Settings.left_handed else aim
@@ -117,7 +125,7 @@ func _finger_down(index: int, at: Vector2) -> void:
 	if st == aim: _down_at = Time.get_ticks_msec() / 1000.0
 
 func _finger_up(index: int) -> void:
-	ability_down = false
+	ability_down = -1
 	for st in [drive, aim]:
 		if st.finger != index: continue
 		if st == aim and Time.get_ticks_msec() / 1000.0 - _down_at < TAP_TIME and st.now.distance_to(st.base) < TAP_MOVE: _tap = true
@@ -159,6 +167,8 @@ func read(tank_at: Vector2) -> void:
 		move = Vector2.ZERO
 		flags &= ~(S.FIRE | S.AIMING_FLAG)
 	if _tap: flags |= S.TAP
-	if _ability: flags |= S.ABILITY
+	if _ability & 1: flags |= S.ABILITY
+	if _ability & 2: flags |= S.ABILITY_2
+	if _ability & 4: flags |= S.ABILITY_3
 	_tap = false
-	_ability = false
+	_ability = 0

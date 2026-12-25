@@ -22,8 +22,10 @@
     stowaway: { L: 46, W: 46, tw: 11, tr: 12, bl: 0 }, stormcaller: { L: 44, W: 42, tw: 9, tr: 14, bl: 0 }, kite: { L: 46, W: 72, tw: 0, tr: 6, bl: 0 },
     lurker: { L: 40, W: 36, tw: 6, tr: 8, bl: 0 }, burrower: { L: 58, W: 44, tw: 11, tr: 11, bl: 0 }, railguard: { L: 80, W: 58, tw: 0, tr: 18, bl: 32, bw: 5, brake: 7.6, brakeL: 6, guns: [-7, 7] },
     engine: { L: 118, W: 56, tw: 0, tr: 10, bl: 0 }, wagon: { L: 118, W: 54, tw: 0, tr: 10, bl: 0 },
+    warden: { L: 104, W: 98, tw: 22, tr: 29, bl: 48, bw: 9, brake: 15, brakeL: 9, guns: [-13, 13] }, basilisk: { L: 118, W: 98, tw: 0, tr: 27, bl: 44, bw: 15, brake: 22, brakeL: 8 }, generator: { L: 64, W: 64, tw: 0, tr: 15, bl: 0 }, mirror: { L: 34, W: 66, tw: 0, tr: 7, bl: 0 },
   });
-  const EYES = { stowaway: '#ffb02a', stormcaller: '#6fe0ff', kite: '#ffb02a', lurker: '#ff3a55', burrower: '#ffb02a', railguard: '#ff5a2a', engine: '#ffe9a8', wagon: '#ffe9a8' };
+  const EYES = { stowaway: '#ffb02a', stormcaller: '#6fe0ff', kite: '#ffb02a', lurker: '#ff3a55', burrower: '#ffb02a', railguard: '#ff5a2a', engine: '#ffe9a8', wagon: '#ffe9a8', warden: '#5fc8ff', basilisk: '#ffb84a', generator: '#5fc8ff', mirror: '#cfefff' };
+  const PALE = '#76808a', PALE_D = '#4d5661', SCALE = ['#4f6048', '#5c6e50', '#465640'], BRONZE = '#a8834a';
   Object.assign(MACHINE_HULL, {
     stowaway(s, g, col) { // built from aircraft parts and freight
       s.poly(mirrorY([[-23, -12], [-17, -16.5], [14, -16.5], [22, -10]]), '#5f6650', 0.6, 2.8, 0.36);
@@ -49,6 +51,31 @@
       s.poly(mirrorY([[-28, -12], [-21, -16.5], [6, -16.5], [15, -13]]), '#6b5038', 0.6, 3, 0.38); s.box(-25, -9, 14, 18, 1.4, MD, 0.76, 1.8, 0.3).grille(-23, -7, 10, 14, 2.4); s.box(-9, -12, 14, 24, 2, RUST, 0.84, 2, 0.32); hazard(s, 6, -12, 5, 24); eye(s, -2, -7.6, 1.8, col); eye(s, -2, 7.6, 1.8, col);
       s.poly([[13, -14.5], [22, -12], [44, 0], [22, 12], [13, 14.5]], '#a19c90', 0.9, 5, 0.5); for (let i = 0; i < 5; i++) { const x = 15 + i * 5.2, h = 14 - i * 2.6; s.groove([[x, -h], [x + 4, 0], [x + 1.5, h]], 1.5, 0.4, 0.5); } for (const k of [-1, 1]) for (let i = 0; i < 3; i++) s.poly([[17 + i * 7, k * (13 - i * 3.4)], [22 + i * 7, k * (17 - i * 3.6)], [23 + i * 7, k * (10.6 - i * 3.4)]], '#c4bfb2', 0.9, 1, 0.3);
       s.rivets([[-6, -9], [-6, 9], [2, -9], [2, 9]], 0.8);
+    },
+    warden(s, g, col) { // a walking fortress: a pale keep with four shield masts
+      s.poly(mirrorY([[-50, -26], [-40, -35], [38, -35], [52, -20]]), PALE_D, 0.56, 4.6, 0.46); s.poly(mirrorY([[34, -30], [48, -36], [62, -20], [66, -8]]), PALE, 0.86, 4.6, 0.46); s.poly(mirrorY([[44, -9], [58, -7], [62, 0]]), '#8f9aa5', 0.98, 2.4, 0.3);
+      s.grille(-49, -17, 17, 34, 3.4); s.box(-29, -31, 56, 62, 6, PALE, 0.72, 3.6, 0.36); s.disc(0, 0, 27, PALE_D, 0.8, 2.6, 0.24);
+      s.paint((c) => { c.strokeStyle = col; c.lineWidth = 2.6; c.globalAlpha = 0.9; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(0, 0, 30, i * 1.5708 + 0.28, i * 1.5708 + 1.29); c.stroke(); } });
+      for (const x of [-34, 32]) for (const k of [-1, 1]) { s.disc(x, k * 38, 11.4, PALE_D, 0.9, 3, 0.4); s.disc(x, k * 38, 8.4, COPPER, 0.98, 2, 0.34); s.disc(x, k * 38, 5.6, '#1d2126', 0.9, 1, 0.1); eye(s, x, k * 38, 4.2, col); s.groove([[x, k * 27], [x * 0.7, k * 22]], 1.2, 0.3, 0.45); }
+      hazard(s, 30, -8, 6, 16); s.rivets([[-24, -26], [-8, -27], [8, -27], [22, -26], [-24, 26], [-8, 27], [8, 27], [22, 26], [52, -16], [52, 16]], 1.5);
+    },
+    basilisk(s, g, col) { // a mechanical lizard: scales over the back, one burning eye
+      for (const k of [-1, 1]) for (const [x, a] of [[24, 0.95], [-4, 1.57], [-32, 2.2]]) { turn(s, x, k * 26, k * a, () => { s.tube(0, 0, 19, 5, BRONZE, 0.5, 'x', { r: 1 }); s.disc(20, 0, 6.4, '#6e5730', 0.46, 1.8, 0.34); for (const q of [-0.6, 0, 0.6]) s.poly([[24, q * 7 - 2], [31, q * 11], [24, q * 7 + 2]], '#cfc7b2', 0.5, 1, 0.3); }); }
+      s.poly(mirrorY([[-46, -8], [-60, -5], [-72, -1.6]]), SCALE[2], 0.5, 2.6, 0.4); for (const x of [-52, -60]) s.groove([[x, -7], [x - 3, 0], [x, 7]], 1.1, 0.3, 0.45);
+      s.poly(mirrorY([[-46, -20], [-32, -34], [16, -35], [38, -26], [50, -12]]), '#38442f', 0.6, 5, 0.46);
+      for (let i = 0; i < 5; i++) for (let j = -2; j <= 2; j++) { const x = 26 - i * 15 - Math.abs(j) * 3, y = j * (13 - (i > 3 ? 2.4 : 0)); s.poly([[x + 8, y], [x + 2, y - 7.4], [x - 9, y - 6], [x - 11, y], [x - 9, y + 6], [x + 2, y + 7.4]], SCALE[(i + j + 6) % 3], 0.82 - i * 0.03, 2.4, 0.36); }
+      s.poly(mirrorY([[30, -24], [46, -27], [66, -15], [73, -6]]), BRONZE, 0.9, 4.4, 0.46); for (const k of [-1, 1]) { s.poly([[58, k * 17], [76, k * 19], [66, k * 10]], '#cfc7b2', 0.96, 1.8, 0.36); eye(s, 52, k * 15, 2.6, col); }
+      s.rivets([[40, -21], [40, 21], [62, -10], [62, 10]], 1.4);
+    },
+    generator(s, g, col) { // stands on four feet and hums
+      for (let i = 0; i < 4; i++) turn(s, 0, 0, i * 1.5708 + 0.785, () => { s.box(12, -5, 20, 10, 2, PALE_D, 0.5, 2, 0.34); s.box(28, -8, 8, 16, 2, '#3b4149', 0.46, 1.8, 0.34); });
+      s.disc(0, 0, 24, PALE_D, 0.66, 3.6, 0.42); s.disc(0, 0, 20, COPPER, 0.76, 2.4, 0.34); for (let i = 0; i < 28; i++) turn(s, 0, 0, (i / 28) * TAU, () => s.groove([[15.4, 0], [19.6, 0]], 0.9, 0.24, 0.42)); s.disc(0, 0, 14.6, '#1b2026', 0.7, 1.4, 0.12); glowDot(s, 0, 0, 15, col);
+      for (let i = 0; i < 4; i++) turn(s, 0, 0, i * 1.5708, () => { s.box(19, -5, 9, 10, 1.6, PALE, 0.9, 2, 0.34); s.disc(24, 0, 2.6, col, 0.98, 0.8, 0.2); });
+    },
+    mirror(s, g, col) { // polished steel on a swivel, looking to the right
+      s.disc(-3, 0, 14, '#4a4438', 0.4, 2.6, 0.36); for (const k of [-1, 1]) turn(s, -4, 0, k * 2.2, () => s.box(8, -3, 12, 6, 1.4, '#5b5344', 0.42, 1.6, 0.3)); s.box(-9, -5, 12, 10, 2, BRONZE, 0.66, 1.8, 0.34); s.tube(-6, 0, 0.1, 2, MD, 0.6);
+      s.poly([[-1, -30], [5, -31], [9, -16], [10.6, 0], [9, 16], [5, 31], [-1, 30], [2, 15], [3, 0], [2, -15]], BRONZE, 0.86, 2.2, 0.4); s.poly([[4.4, -27], [7.6, -15], [9.2, 0], [7.6, 15], [4.4, 27], [6.6, 27], [10.8, 15], [12.4, 0], [10.8, -15], [6.6, -27]], '#dff3ff', 0.98, 1, 0.1);
+      s.paint((c) => { c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(8, -20); c.quadraticCurveTo(12.6, -8, 11.8, 4); c.stroke(); }); s.rivets([[1, -26], [1, 26], [3.4, -10], [3.4, 10]], 0.9);
     },
     railguard(s, g, col) {
       s.box(-40, -24, 80, 48, 3, '#3b3f3a', 0.5, 2.6, 0.34); for (const k of [-1, 1]) { s.poly([[-36, k * 28], [-30, k * 22], [30, k * 22], [36, k * 28]], '#5b6350', 0.8, 2.8, 0.4); for (const x of [-27, -9, 9, 27]) s.disc(x, k * 25, 3.4, MD, 0.86, 1.2, 0.26); hazard(s, -30, k * 18 - 2, 14, 4); hazard(s, 16, k * 18 - 2, 14, 4); }
@@ -85,6 +112,11 @@
     stowaway(s, g, col) { s.disc(0, 0, 9.4, MM, 0.84, 2.2, 0.34); s.box(-3, -6, 12, 12, 1.6, '#5f6650', 0.92, 1.6, 0.3); eye(s, 5, 0, 2.2, col); s.rivets([[-6, -4], [-6, 4]], 0.8); },
     stormcaller(s, g, col) { s.disc(0, 0, 13, MD, 0.7, 2.6, 0.3); s.disc(0, 0, 11, COPPER, 0.8, 1.8, 0.3); s.disc(0, 0, 8.4, '#33373e', 0.76, 1, 0.1); s.disc(0, 0, 7, COPPER, 0.9, 1.6, 0.3); s.disc(0, 0, 4.6, '#c9cfd4', 1, 1.6, 0.3); glowDot(s, 0, 0, 5, col); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + Math.PI; turn(s, 0, 0, a, () => { s.tube(9, 0, 9, 1.7, STEEL_D, 0.86, 'x'); s.disc(19, 0, 3.2, '#c9cfd4', 0.96, 1.2, 0.3); glowDot(s, 19, 0, 3, col); }); } },
     railguard(s, g, col) { s.poly(mirrorY([[-20, -9], [-14, -16], [9, -16], [20, -8]]), '#5b6350', 0.8, 3.2, 0.4); s.box(-16, -7, 14, 14, 2, MD, 0.92, 1.8, 0.28); for (const k of [-1, 1]) s.box(8, k * 7 - 4, 13, 8, 1.4, '#434a3c', 0.9, 1.8, 0.34); s.box(-6, -13.4, 12, 5, 1, RUST, 0.92, 1.2, 0.24).box(-6, 8.4, 12, 5, 1, RUST, 0.92, 1.2, 0.24); eye(s, 4, 0, 2.6, col); s.rivets([[-13, -12], [-13, 12], [12, -12.6], [12, 12.6]], 1); },
+  });
+  Object.assign(MACHINE_TURRET, {
+    warden(s, g, col) { const hex = (r, o = 0) => Array.from({ length: 6 }, (_, i) => [Math.cos(i * 1.0472 + o) * r, Math.sin(i * 1.0472 + o) * r]); s.poly(hex(29), PALE, 0.8, 4.4, 0.42); s.poly(hex(20), PALE_D, 0.9, 2.4, 0.26); for (const k of [-1, 1]) s.box(12, k * 13 - 8, 17, 16, 2.4, '#59636e', 0.92, 2.6, 0.4); s.disc(-4, 0, 11, COPPER, 0.98, 2, 0.3); eye(s, -4, 0, 7.4, col); s.rivets(hex(24), 1.5); },
+    basilisk(s, g, col) { s.poly(mirrorY([[-30, -9], [-22, -20], [6, -24], [24, -14]]), SCALE[1], 0.8, 4.2, 0.42); for (let i = 0; i < 3; i++) s.poly(mirrorY([[-6 - i * 9, -13], [-14 - i * 9, -11], [-17 - i * 9, 0]]), SCALE[(i * 2) % 3], 0.92, 2, 0.32); s.box(16, -12, 13, 24, 3, BRONZE, 0.92, 3, 0.42); s.disc(4, 0, 14, BRONZE, 0.98, 2.6, 0.36); s.disc(4, 0, 11, '#15120c', 0.9, 1, 0.1); eye(s, 4, 0, 9.4, col); s.paint((c) => { c.fillStyle = '#1a0d02'; c.beginPath(); c.ellipse(4, 0, 2, 8, 0, 0, TAU); c.fill(); }); s.rivets([[-22, -14], [-22, 14], [8, -20], [8, 20]], 1.4); },
+    generator(s, g, col) { for (let i = 0; i < 3; i++) turn(s, 0, 0, (i / 3) * TAU, () => s.box(3, -2.6, 11, 5.2, 1.4, '#c9d3dc', 0.9, 1.4, 0.3)); s.disc(0, 0, 7, PALE, 0.96, 1.8, 0.3); eye(s, 0, 0, 5, col); },
   });
   for (const id of Object.keys(EYES)) await exportMachine(id);
 

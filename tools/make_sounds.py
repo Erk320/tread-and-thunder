@@ -85,7 +85,30 @@ def noise(c, t0, dur, vol, kind, f0, f1, q=1, attack=0.003):
     c.add(t0, biquad(rng.uniform(-1, 1, n), kind, sweep(f0, f1, n, dur), q) * envelope(n, dur, vol, attack))
 
 
+def speak(a, want=0.32):
+    """A phone speaker plays almost nothing below 300 Hz. A deep sound gets overtones, made from itself, until about a third of it is above that.
+    The ear hears the deep tone from its overtones, and on headphones the bass is still there."""
+    f = np.fft.rfftfreq(len(a), 1 / RATE)
+    share = lambda x: (lambda p: p[f > 300].sum() / max(p.sum(), 1e-9))(np.abs(np.fft.rfft(x)) ** 2)
+    top = np.abs(a).max()
+    if top < 1e-6 or share(a) >= want:
+        return a
+    x = a / top
+    bent = np.tanh(5 * x) + 0.6 * np.abs(np.tanh(3 * x))
+    F = np.fft.rfft(bent)
+    F *= np.clip((f - 230) / 140, 0, 1) / (1 + (f / 2600) ** 2)  # only the part a small speaker can play, without hiss
+    over = np.fft.irfft(F, len(a))
+    over /= max(np.abs(over).max(), 1e-9)
+    low, high = 0.0, 3.0
+    for _ in range(14):
+        k = (low + high) / 2
+        low, high = (k, high) if share(x + k * over) < want else (low, k)
+    y = x + high * over
+    return y / np.abs(y).max() * top
+
+
 def save(name, c, peak=0.9, fade=0.01):
+    c.a = speak(c.a)
     a = c.a
     if not c.loop and fade:
         k = int(fade * RATE)
@@ -107,27 +130,9 @@ def sound(name, seconds):
     return make
 
 
-@sound("shoot_scout", 0.2)
 def _(c): noise(c, 0, 0.13, 0.55, "lowpass", 5000, 700, 0.7); tone(c, "triangle", 340, 95, 0, 0.12, 0.5)
-@sound("shoot_striker", 0.3)
 def _(c): noise(c, 0, 0.22, 0.65, "lowpass", 2800, 300, 0.7); tone(c, "sine", 175, 45, 0, 0.2, 0.85); tone(c, "square", 95, 40, 0, 0.07, 0.12)
-@sound("shoot_titan", 0.5)
 def _(c): noise(c, 0, 0.38, 0.85, "lowpass", 1900, 140, 0.8); tone(c, "sine", 115, 28, 0, 0.34, 1.0); tone(c, "sawtooth", 70, 30, 0, 0.16, 0.2)
-def boom(size):
-    def f(c):
-        noise(c, 0, 1.1 * size, 0.95, "lowpass", 1700, 70, 0.8, 0.004)
-        tone(c, "sine", 95, 24, 0, 0.85 * size, 1.0)
-        noise(c, 0, 0.28, 0.55, "bandpass", 2600, 500, 1)
-        for _ in range(4): noise(c, 0.08 + rng.random() * 0.5, 0.05, 0.22, "highpass", 2500, 1200, 1)
-    return f
-sound("explosion", 1.35)(boom(1.15))
-sound("explosion_big", 1.9)(boom(1.6))
-@sound("hit", 0.15)
-def _(c): tone(c, "square", 1250, 480, 0, 0.07, 0.2); noise(c, 0, 0.1, 0.42, "bandpass", 3200, 1500, 2.2); tone(c, "triangle", 320, 120, 0, 0.1, 0.4)
-@sound("wall", 0.16)
-def _(c): noise(c, 0, 0.11, 0.45, "lowpass", 900, 180, 1); tone(c, "sine", 140, 55, 0, 0.08, 0.3)
-@sound("ricochet", 0.25)
-def _(c): tone(c, "sine", 2900, 650, 0, 0.2, 0.22)
 @sound("pickup", 0.5)
 def _(c):
     for i, f in enumerate((523, 659, 784, 1047)): tone(c, "square", f, f, i * 0.055, 0.11, 0.11)
@@ -137,13 +142,11 @@ def _(c):
     for i, f in enumerate((392, 523, 659)): tone(c, "triangle", f, f * 1.01, i * 0.07, 0.2, 0.2)
 @sound("shield", 0.2)
 def _(c): tone(c, "sine", 820, 1500, 0, 0.16, 0.25); noise(c, 0, 0.12, 0.2, "highpass", 5200, 3000, 1)
-@sound("rail", 0.55)
 def _(c): tone(c, "sawtooth", 3200, 110, 0, 0.48, 0.32); noise(c, 0, 0.32, 0.4, "bandpass", 6500, 800, 3); tone(c, "sine", 85, 38, 0, 0.32, 0.6)
 @sound("missile", 0.5)
 def _(c): noise(c, 0, 0.45, 0.45, "bandpass", 500, 2600, 2, 0.04); tone(c, "triangle", 210, 80, 0, 0.15, 0.3)
 @sound("dash", 0.5)
 def _(c): noise(c, 0, 0.42, 0.5, "bandpass", 380, 3200, 1.2, 0.03); tone(c, "sawtooth", 90, 180, 0, 0.3, 0.12)
-@sound("barrage", 0.35)
 def _(c):
     for i in range(3): noise(c, i * 0.035, 0.15, 0.45, "lowpass", 3000, 400, 0.7)
     tone(c, "sine", 160, 40, 0, 0.25, 0.8)
@@ -155,9 +158,7 @@ def _(c): tone(c, "square", 1900, 1900, 0, 0.05, 0.1)
 def _(c): tone(c, "square", 660, 660, 0, 0.13, 0.18)
 @sound("go", 0.5)
 def _(c): tone(c, "square", 990, 990, 0, 0.45, 0.2); tone(c, "square", 495, 495, 0, 0.45, 0.14)
-@sound("kill", 0.45)
 def _(c): tone(c, "sine", 880, 880, 0, 0.16, 0.3); tone(c, "sine", 1320, 1320, 0.07, 0.3, 0.3)
-@sound("hitmark", 0.06)
 def _(c): tone(c, "square", 2300, 1900, 0, 0.035, 0.1)
 @sound("death", 1.0)
 def _(c): tone(c, "sawtooth", 320, 55, 0, 0.9, 0.25); noise(c, 0, 0.9, 0.3, "lowpass", 800, 100, 1)
@@ -181,73 +182,10 @@ def _(c): tone(c, "sine", 200, 900, 0, 0.4, 0.2); tone(c, "triangle", 400, 1800,
 @sound("denied", 0.15)
 def _(c): tone(c, "square", 210, 150, 0, 0.11, 0.12)
 def midi(m): return 440 * 2 ** ((m - 69) / 12)
-@sound("victory", 1.2)
 def _(c):
     for m, o in ((60, 0), (64, 0.14), (67, 0.28), (72, 0.42), (67, 0.62), (72, 0.76)): tone(c, "square", midi(m), 0, o, 0.32, 0.12); tone(c, "sawtooth", midi(m) / 2, 0, o, 0.3, 0.06)
-@sound("defeat", 1.2)
 def _(c):
     for m, o in ((64, 0), (62, 0.22), (60, 0.44), (55, 0.7)): tone(c, "triangle", midi(m), 0, o, 0.4, 0.2)
-
-# ---------- engine: a loop of one second; the game changes its pitch with the speed ----------
-c = Clip(2.0, loop=True)
-n = len(c.a)
-t = np.arange(n) / RATE
-raw = wave_of("sawtooth", 36 * t) + wave_of("square", 18 * t)
-hiss = biquad(rng.uniform(-1, 1, n * 2), "bandpass", 140, 0.8)
-fade = np.linspace(0, 1, n)
-raw = raw + 0.5 * (hiss[:n] * fade + hiss[n:] * (1 - fade)) * 3
-twice = biquad(np.tile(raw, 2), "lowpass", 330, 2.5)
-c.a = twice[n:] * 0.45
-save("engine", c)
-
-# ---------- music: the two loops of the web version, four chords long ----------
-CHORDS = [(45, (69, 72, 76, 81), (57, 60, 64)), (41, (65, 69, 72, 77), (53, 57, 60)), (48, (72, 76, 79, 84), (55, 60, 64)), (43, (67, 71, 74, 79), (55, 59, 62))]
-
-
-def kick(c, t, v=0.75):
-    m = int(0.32 * RATE)
-    f = 155 * (42 / 155) ** np.clip(np.arange(m) / RATE / 0.13, 0, 1)
-    c.add(t, np.sin(2 * np.pi * np.cumsum(f) / RATE) * envelope(m, 0.32, v, 0.003))
-
-
-def snare(c, t, v=0.22): noise(c, t, 0.17, v, "bandpass", 1900, 1100, 0.8); tone(c, "triangle", 210, 120, t, 0.08, v * 0.8)
-def hat(c, t, v): noise(c, t, 0.045, v, "highpass", 7500, 7000, 0.7)
-
-
-def voice(c, kind, f, t, dur, v, cut0, cut1, q, attack):
-    m = int(dur * RATE)
-    c.add(t, biquad(wave_of(kind, f * np.arange(m) / RATE), "lowpass", sweep(cut0, cut1, m, dur), q) * envelope(m, dur, v, attack))
-
-
-def pad(c, notes, t, dur, v):
-    m = int(dur * RATE)
-    k = np.arange(m) / m
-    env = np.where(k < 0.3, k / 0.3, (1 - k) / 0.7) * v
-    s = sum(wave_of("sawtooth", midi(x) * 2 ** (det / 1200) * np.arange(m) / RATE) for x in notes for det in (-6, 6))
-    c.add(t, biquad(s, "lowpass", 850, 0.0) * env)
-
-
-for name, bpm in (("music_menu", 84), ("music_battle", 104)):
-    step = 60 / bpm / 4
-    c = Clip(step * 64, loop=True)
-    for i in range(64):
-        t, s, (bass, arp, chord) = i * step, i & 15, CHORDS[i >> 4]
-        if name == "music_battle":
-            if s in (0, 8, 10): kick(c, t)
-            if s in (4, 12): snare(c, t)
-            if i >> 4 == 3 and s >= 14: snare(c, t, 0.14)
-            if s % 2 == 0: hat(c, t, 0.055 if s & 3 == 2 else 0.03)
-            if s in (0, 3, 6, 8, 11, 14): voice(c, "sawtooth", midi(bass - 12 + (12 if s == 8 else 0)), t, step * 2.3, 0.16, 900, 220, 4, 0.01)
-            voice(c, "square", midi(arp[s & 3]), t, step * 0.9, 0.026, 2200, 2200, 1, 0.005)
-            if s == 0: pad(c, chord, t, step * 16, 0.018)
-        else:
-            if s == 0: pad(c, chord, t, step * 16, 0.028); voice(c, "sawtooth", midi(bass - 12), t, step * 7, 0.13, 900, 220, 4, 0.01)
-            if s == 8: voice(c, "sawtooth", midi(bass - 5), t, step * 7, 0.1, 900, 220, 4, 0.01)
-            if s & 3 == 0: voice(c, "square", midi(arp[s >> 2] + 12), t, step * 3.2, 0.016, 2200, 2200, 1, 0.005)
-            if s in (0, 8): kick(c, t, 0.35)
-            if s == 12: hat(c, t, 0.03)
-    save(name, c, 0.85)
-
 
 # ---------- Frontline ----------
 @sound("siren", 2.0)
@@ -265,7 +203,6 @@ def _(c):
 @sound("lost", 0.8)
 def _(c):
     for i, f in enumerate((440, 349, 262)): tone(c, "sawtooth", f, f * 0.98, i * 0.13, 0.34, 0.08, 0.02); tone(c, "triangle", f / 2, f / 2, i * 0.13, 0.34, 0.18, 0.02)
-@sound("lob", 0.6)
 def _(c): noise(c, 0, 0.3, 0.7, "lowpass", 1100, 120, 0.9); tone(c, "sine", 150, 40, 0, 0.3, 1.0); noise(c, 0.05, 0.45, 0.16, "bandpass", 900, 2400, 2, 0.1)
 @sound("smoke", 1.3)
 def _(c): tone(c, "sine", 160, 60, 0, 0.12, 0.4); noise(c, 0, 1.2, 0.4, "bandpass", 2600, 900, 0.7, 0.06)
@@ -321,7 +258,6 @@ def _(c): tone(c, "sawtooth", 1800, 60, 0, 0.6, 0.2); noise(c, 0, 0.7, 0.4, "ban
 @sound("arc", 0.24)
 def _(c):
     for i in range(5): noise(c, i * 0.03 + rng.random() * 0.01, 0.03, 0.4, "highpass", 3200, 5200, 2); tone(c, "sawtooth", 900 + rng.random() * 900, 300, i * 0.03, 0.03, 0.12)
-@sound("crit", 0.3)
 def _(c): tone(c, "square", 1900, 1250, 0, 0.09, 0.16); noise(c, 0, 0.12, 0.4, "bandpass", 4200, 2100, 2); tone(c, "sine", 300, 90, 0, 0.18, 0.5)
 @sound("spare", 1.6)
 def _(c):
@@ -389,5 +325,235 @@ bed("wind", 4.0, [("bandpass", 260, 760, 2.4, 0.9, 1), ("lowpass", 150, 210, 2, 
 bed("train", 2.0, [("lowpass", 200, 240, 2, 0.6, 1), ("bandpass", 1500, 1700, 1, 0.07, 4)], [(i * 0.5 + o, 420, 0.5) for i in range(4) for o in (0, 0.13)])
 bed("fire", 3.0, [("lowpass", 420, 620, 1, 0.3, 2), ("highpass", 3600, 4200, 1, 0.03, 3)], [(rng.random() * 2.9, 1500 + rng.random() * 1500, 0.1 + rng.random() * 0.2) for _ in range(26)])
 
+
+# ---------- guns, blasts and hits: a crack, a body that also a small speaker can play, and an echo from the hills ----------
+def hiss(n, low, high):
+    """noise between two frequencies, made in one go"""
+    x, f = np.fft.rfft(rng.uniform(-1, 1, n)), np.fft.rfftfreq(n, 1 / RATE)
+    return np.fft.irfft(x / np.sqrt((1 + (low / np.maximum(f, 1)) ** 6) * (1 + (f / high) ** 6)), n) * 2.2
+
+
+def sec(d): return np.arange(int(d * RATE)) / RATE
+
+
+def puff(c, t0, d, vol, low, high, fall, attack=0.001):
+    """a burst of noise that dies away; fall = how fast"""
+    t = sec(d)
+    c.add(t0, hiss(len(t), low, high) * np.exp(-t * fall) * np.minimum(t / attack, 1) * vol)
+
+
+def punch(c, t0, d, vol, f0, f1, drop, fall, drive=2.5):
+    """a falling tone, driven hard so it has overtones"""
+    t = sec(d)
+    c.add(t0, np.tanh(np.sin(2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-t / drop)) / RATE) * np.exp(-t * fall) * drive) * vol)
+
+
+def ring(c, t0, parts, vol):
+    """struck metal: (frequency, volume, fall)"""
+    t = sec(max(5 / d for _, _, d in parts))
+    c.add(t0, sum(v * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, v, d in parts) * vol)
+
+
+def echo(c, wet, fall, low=200, high=2200, late=0.03):
+    """the answer of the land around"""
+    n = len(c.a)
+    t = sec(n / RATE)[:n]
+    h = hiss(n, low, high) * np.exp(-t * fall) * (t > late) * np.minimum(np.maximum(t - late, 0) / 0.05, 1)
+    h /= np.sqrt((h ** 2).sum())
+    size = 2 * n
+    c.a = c.a + np.fft.irfft(np.fft.rfft(c.a, size) * np.fft.rfft(h, size), size)[:n] * wet
+
+
+@sound("shoot_scout", 0.45)
+def _(c): puff(c, 0, 0.1, 0.9, 1800, 9000, 60); punch(c, 0, 0.14, 0.6, 620, 170, 0.018, 26); puff(c, 0, 0.16, 0.6, 400, 3000, 30); ring(c, 0.05, ((2900, 0.5, 40), (4100, 0.3, 55)), 0.12); echo(c, 0.3, 12, 500, 4000)
+@sound("shoot_striker", 0.8)
+def _(c): puff(c, 0, 0.12, 0.9, 1200, 7500, 48); punch(c, 0, 0.32, 0.85, 380, 82, 0.03, 12); puff(c, 0, 0.34, 0.8, 180, 2200, 15); ring(c, 0.12, ((1250, 0.5, 26), (2130, 0.3, 34)), 0.1); echo(c, 0.42, 7)
+@sound("shoot_titan", 1.3)
+def _(c): puff(c, 0, 0.16, 0.8, 800, 6000, 38); punch(c, 0, 0.6, 1.0, 300, 54, 0.045, 6.5, 3.4); puff(c, 0, 0.6, 0.95, 90, 1500, 8); ring(c, 0.2, ((720, 0.5, 15), (1180, 0.4, 20), (1930, 0.2, 28)), 0.12); echo(c, 0.55, 4.4, 120, 1800)
+@sound("shoot_guardian", 0.7)
+def _(c): puff(c, 0, 0.1, 0.7, 900, 5000, 50); punch(c, 0, 0.26, 0.8, 300, 104, 0.04, 14); puff(c, 0.045, 0.12, 0.6, 700, 4200, 44); punch(c, 0.045, 0.24, 0.6, 270, 96, 0.04, 14); ring(c, 0.02, ((540, 0.6, 12), (867, 0.4, 16)), 0.16); echo(c, 0.34, 8)
+@sound("shoot_sapper", 0.6)
+def _(c): puff(c, 0, 0.07, 0.9, 2200, 8000, 80); punch(c, 0, 0.2, 0.75, 460, 120, 0.02, 18, 4); ring(c, 0, ((980, 0.6, 22), (1570, 0.5, 28), (2650, 0.3, 40)), 0.26); puff(c, 0.09, 0.05, 0.4, 1500, 5000, 90); echo(c, 0.3, 9)
+@sound("shoot_longbow", 1.7)
+def _(c): puff(c, 0, 0.05, 1.0, 2500, 12000, 110, 0.0004); punch(c, 0, 0.4, 0.8, 520, 72, 0.02, 9, 3); puff(c, 0.004, 0.4, 0.7, 300, 3200, 13); echo(c, 0.8, 3.2, 260, 3400, 0.09); puff(c, 0.34, 0.2, 0.1, 900, 2600, 16, 0.03)
+@sound("lob", 1.1)
+def _(c): punch(c, 0, 0.5, 1.0, 210, 66, 0.05, 8, 3); puff(c, 0, 0.4, 0.8, 150, 1100, 11); ring(c, 0, ((330, 0.6, 9), (505, 0.4, 12)), 0.22); puff(c, 0.05, 0.6, 0.26, 900, 3600, 5, 0.2); echo(c, 0.4, 5, 120, 1500)
+@sound("shoot_turret", 0.3)
+def _(c): puff(c, 0, 0.07, 0.8, 1500, 7000, 75); punch(c, 0, 0.1, 0.6, 520, 210, 0.015, 34); echo(c, 0.22, 16, 500, 3500)
+@sound("shoot_machine", 0.36)
+def _(c): puff(c, 0, 0.09, 0.7, 1000, 5200, 50); tone(c, "sawtooth", 760, 150, 0, 0.1, 0.4, 0.001); punch(c, 0, 0.12, 0.5, 330, 120, 0.02, 24, 5); echo(c, 0.22, 13)
+@sound("shoot_cannon", 0.95)
+def _(c): puff(c, 0, 0.16, 0.7, 700, 4600, 34); punch(c, 0, 0.46, 0.9, 240, 58, 0.05, 8, 6); tone(c, "sawtooth", 300, 60, 0, 0.3, 0.3, 0.001); puff(c, 0, 0.42, 0.8, 120, 1400, 10); ring(c, 0.02, ((410, 0.5, 10), (690, 0.4, 13)), 0.14); echo(c, 0.42, 5.5, 130, 1700)
+@sound("rail", 1.0)
+def _(c): tone(c, "sawtooth", 3600, 140, 0, 0.42, 0.34); puff(c, 0, 0.3, 0.9, 2500, 11000, 22, 0.0004); punch(c, 0, 0.35, 0.7, 420, 64, 0.03, 9, 4); ring(c, 0, ((1840, 0.4, 9), (2770, 0.3, 12)), 0.12); echo(c, 0.5, 5, 400, 4500)
+@sound("barrage", 0.8)
+def _(c):
+    for i in range(5): puff(c, i * 0.028, 0.12, 0.6, 900, 6500, 40); punch(c, i * 0.028, 0.2, 0.42, 380 - i * 22, 90, 0.03, 15)
+    puff(c, 0, 0.4, 0.5, 160, 1800, 11); echo(c, 0.42, 7)
+
+
+def blast(size):
+    def f(c):
+        puff(c, 0, 0.2, 1.0, 900, 9000, 26, 0.0006); punch(c, 0, 0.8 * size, 1.0, 230, 44, 0.06, 4.6 / size, 4)
+        puff(c, 0, 1.0 * size, 1.0, 70, 1500, 4.8 / size, 0.003); puff(c, 0.03, 0.9 * size, 0.42, 1200, 5000, 6 / size, 0.02)
+        for _ in range(int(9 * size)): puff(c, 0.12 + rng.random() * 0.75 * size, 0.05, 0.1 + rng.random() * 0.2, 1400, 5200, 70)  # stones and pieces coming down
+        echo(c, 0.5, 3.6 / size, 90, 1600)
+    return f
+sound("explosion", 1.7)(blast(1.0))
+sound("explosion_big", 2.8)(blast(1.7))
+@sound("hit", 0.5)
+def _(c): puff(c, 0, 0.09, 0.9, 1200, 7500, 48, 0.0005); punch(c, 0, 0.16, 0.6, 420, 130, 0.02, 20, 3); ring(c, 0, ((731, 0.5, 15), (1187, 0.5, 19), (1973, 0.34, 26), (3110, 0.2, 36)), 0.42); echo(c, 0.16, 12)
+@sound("hit_me", 0.7)
+def _(c): punch(c, 0, 0.3, 1.0, 230, 70, 0.03, 11, 4); puff(c, 0, 0.16, 0.8, 300, 2600, 26, 0.0005); ring(c, 0, ((262, 0.6, 8), (418, 0.5, 10), (655, 0.4, 14), (1040, 0.2, 20)), 0.5)
+@sound("wall", 0.45)
+def _(c):
+    puff(c, 0, 0.12, 0.8, 350, 2800, 34, 0.0005); punch(c, 0, 0.12, 0.5, 260, 90, 0.02, 24)
+    for _ in range(7): puff(c, 0.05 + rng.random() * 0.26, 0.03, 0.08 + rng.random() * 0.14, 1600, 5000, 110)
+@sound("ricochet", 0.6)
+def _(c): ring(c, 0, ((1460, 0.4, 24), (2310, 0.4, 30)), 0.36); puff(c, 0, 0.04, 0.6, 2500, 9000, 110, 0.0004); tone(c, "sine", 3300, 900, 0.015, 0.42, 0.26, 0.004); tone(c, "sine", 3350, 930, 0.015, 0.42, 0.16, 0.004)
+@sound("shut", 0.8)  # a shell on closed armor
+def _(c): ring(c, 0, ((196, 0.7, 6), (311, 0.6, 7), (523, 0.4, 10), (841, 0.26, 14)), 0.55); puff(c, 0, 0.05, 0.5, 900, 4000, 80, 0.0005); tone(c, "sine", 1240, 1210, 0, 0.3, 0.07)
+@sound("hitmark", 0.09)
+def _(c): ring(c, 0, ((2350, 0.7, 70), (3520, 0.4, 90)), 0.34); puff(c, 0, 0.012, 0.2, 3500, 9000, 260, 0.0004)
+@sound("crit", 0.4)
+def _(c): ring(c, 0, ((1568, 0.6, 16), (2349, 0.5, 18), (3136, 0.3, 24)), 0.42); puff(c, 0, 0.1, 0.7, 2200, 9000, 44, 0.0004); punch(c, 0, 0.16, 0.6, 520, 130, 0.02, 20, 3)
+@sound("kill", 0.7)
+def _(c): ring(c, 0, ((880, 0.6, 12), (1760, 0.25, 16)), 0.42); ring(c, 0.075, ((1319, 0.7, 8), (2637, 0.25, 12)), 0.48); puff(c, 0, 0.05, 0.4, 900, 5000, 70)
+@sound("ready", 0.22)  # an ability can be used again
+def _(c): ring(c, 0, ((1175, 0.6, 26), (2350, 0.2, 40)), 0.2); ring(c, 0.05, ((1568, 0.6, 22),), 0.2)
+
+# ---------- water, falling pieces, the abilities and bosses of long runs ----------
+@sound("splash", 1.0)
+def _(c):
+    puff(c, 0, 0.5, 0.9, 500, 4200, 9, 0.004); punch(c, 0, 0.16, 0.5, 260, 90, 0.03, 18, 2); puff(c, 0.12, 0.7, 0.42, 1800, 7000, 6, 0.09)
+    for _ in range(12): f = 500 + rng.random() * 1100; tone(c, "sine", f, f * 1.7, 0.2 + rng.random() * 0.6, 0.045, 0.1, 0.005)
+@sound("rubble", 1.1)
+def _(c):
+    for i in range(22): t = rng.random() ** 1.5 * 0.9; puff(c, t, 0.05, (0.12 + rng.random() * 0.3) * (1 - t * 0.6), 700, 4000, 80); punch(c, t, 0.05, 0.12, 300 + rng.random() * 260, 150, 0.01, 60)
+@sound("well", 2.2)
+def _(c): tone(c, "sine", 220, 44, 0, 2.1, 0.7, 0.3); tone(c, "triangle", 440, 88, 0, 1.9, 0.3, 0.3); puff(c, 0, 2.0, 0.42, 200, 1500, 1.4, 0.5); tone(c, "sine", 1300, 160, 0, 1.2, 0.12, 0.1)
+@sound("slow", 1.7)  # time brake
+def _(c):
+    tone(c, "sawtooth", 660, 82, 0, 1.4, 0.16, 0.02); tone(c, "sine", 1320, 165, 0, 1.5, 0.26, 0.02)
+    t = 0.0
+    for i in range(7): puff(c, t, 0.03, 0.6, 1800, 5200, 120, 0.0005); ring(c, t, ((1900, 0.5, 60),), 0.24); t += 0.07 + i * 0.05
+@sound("ironclad", 1.0)
+def _(c):
+    for t in (0, 0.13, 0.24): puff(c, t, 0.06, 0.6, 700, 4200, 60, 0.0005); ring(c, t, ((330 + t * 500, 0.6, 9), (547 + t * 700, 0.5, 11), (903, 0.3, 16)), 0.36)
+    tone(c, "sine", 110, 165, 0.2, 0.7, 0.3, 0.05)
+@sound("salvo", 0.7)
+def _(c): puff(c, 0, 0.6, 0.7, 500, 3800, 6, 0.03); tone(c, "sawtooth", 160, 420, 0, 0.5, 0.12, 0.04); punch(c, 0, 0.1, 0.4, 300, 120, 0.02, 26)
+@sound("open", 1.6)  # the armor of a boss breaks
+def _(c):
+    puff(c, 0, 0.3, 1.0, 1800, 10000, 16, 0.0005); punch(c, 0, 0.6, 0.9, 260, 52, 0.05, 6, 4)
+    for _ in range(16): f = 1500 + rng.random() * 3600; ring(c, rng.random() ** 2 * 0.8, ((f, 0.6, 16), (f * 1.51, 0.3, 22)), 0.13)
+    echo(c, 0.4, 4, 300, 4000)
+@sound("mirage", 1.1)
+def _(c):
+    for i in range(3): tone(c, "sine", 900 + i * 180, 2100 - i * 420, i * 0.12, 0.6, 0.2, 0.1); tone(c, "triangle", 450 + i * 90, 1050 - i * 210, i * 0.12, 0.6, 0.12, 0.1)
+@sound("gaze", 1.0)  # a beam strikes a mirror
+def _(c): ring(c, 0, ((1318, 0.6, 5), (1976, 0.5, 6), (2637, 0.4, 7), (3951, 0.2, 10)), 0.3); puff(c, 0, 0.5, 0.6, 2500, 11000, 10, 0.001); punch(c, 0, 0.3, 0.6, 320, 80, 0.03, 10, 3)
+
+
+# ---------- engines: one set for each weight. The game blends the calm loop into the hard one and turns the pitch with the speed ----------
+def engine(name, fire, body, whine, rattle):
+    """fire = explosions per second, body = where the exhaust booms"""
+    seconds = 2.0
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    for hard in (0, 1):
+        c = Clip(seconds, loop=True)
+        r = np.random.default_rng(int(fire * 7))
+        base = round(fire * seconds / 4) * 4 / seconds
+        x = np.zeros(n)
+        for k in range(1, int(4200 / base * 4)):  # overtones of a whole turn of four cylinders, so it is a little uneven
+            f = k * base / 4
+            shape = sum(a * np.exp(-((f - m) / w) ** 2) for m, w, a in ((body, body * 0.5, 1.0), (body * 2.6, body * 0.8, 0.7), (body * 6, body * 2, 0.22 + 0.4 * hard), (body * 13, body * 5, 0.05 + 0.16 * hard)))
+            x += shape * (1.0 if k % 4 == 0 else 0.34) * np.sin(2 * np.pi * f * t + r.random() * 0.9)
+        x /= np.sqrt((x ** 2).mean())
+        beat = (0.5 + 0.5 * np.cos(2 * np.pi * base * t)) ** 3
+        air = np.tile(hiss(n, 300, 3500 + 2500 * hard), 1)
+        x = np.tanh(x * (0.7 + 0.6 * hard)) + air * beat * (0.25 + 0.35 * hard)
+        if whine: x += (0.05 + 0.09 * hard) * np.sin(2 * np.pi * round(whine * seconds) / seconds * t + 0.7 * np.sin(2 * np.pi * 2 * t))
+        c.a = x / np.sqrt((x ** 2).mean()) * 0.2
+        if hard and rattle:  # links of the treads
+            for i in range(rattle * int(seconds)):
+                puff(c, i / rattle, 0.03, 0.16 + 0.1 * (i % 3 == 0), 1500, 5200, 110, 0.0006)
+        save("engine_" + name + ("_run" if hard else ""), c)
+
+
+engine("light", 58, 150, 940, 26)
+engine("medium", 40, 112, 620, 20)
+engine("heavy", 26, 84, 380, 14)
+engine("machine", 72, 210, 1330, 0)
+
+
+# ---------- the places: long loops in stereo ----------
+class Wide:
+    """a loop with a left and a right side"""
+    def __init__(self, seconds):
+        self.n = int(seconds * RATE)
+        self.seconds = seconds
+        self.s = [Clip(seconds, loop=True), Clip(seconds, loop=True)]
+
+    def air(self, low, high, vol, waves=1, depth=0.4):
+        t = np.arange(self.n) / self.n
+        for i, c in enumerate(self.s):
+            swell = 1 + depth * np.sin(2 * np.pi * (waves * t + i * 0.17)) * np.sin(2 * np.pi * (t * (waves + 1) + 0.3 + i * 0.1))
+            c.a += hiss(self.n, low, high) * swell * vol
+
+    def at(self, t, pan, x):
+        self.s[0].add(t, x * np.sqrt(1 - pan))
+        self.s[1].add(t, x * np.sqrt(pan))
+
+    def save(self, name, loud):
+        a = np.stack([c.a for c in self.s])
+        a *= loud / np.sqrt((a ** 2).mean())
+        a = np.tanh(a)
+        with wave.open(OUT + name + ".wav", "wb") as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE)
+            w.writeframes((a.T * 32767).astype("<i2").tobytes())
+
+
+def chirp(f0, f1, d, vol, trill=0.0):
+    t = sec(d)
+    f = np.linspace(f0, f1, len(t)) * (1 + trill * np.sin(2 * np.pi * 28 * t))
+    return np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.sin(np.linspace(0, np.pi, len(t))) ** 1.5 * vol
+
+
+w = Wide(8); w.air(120, 420, 0.5, 1, 0.7); w.air(500, 1400, 0.16, 2, 0.9); w.air(3000, 7500, 0.05, 2, 0.9)
+w.save("amb_desert", 0.09)
+w = Wide(8); w.air(160, 520, 0.45, 1, 0.8); w.air(900, 1300, 0.2, 2, 1.0); w.air(1900, 2300, 0.07, 3, 1.0)
+w.save("amb_snow", 0.09)
+w = Wide(10); w.air(200, 900, 0.16, 1, 0.5)
+for i in range(9):  # birds
+    f, p, t0 = 1900 + rng.random() * 2300, rng.random(), rng.random() * 9
+    for k in range(int(2 + rng.integers(4))): w.at(t0 + k * 0.13, p, chirp(f, f * (1.25 if k % 2 else 0.82), 0.08, 0.32))
+for k in range(150): w.at(k / 15.0, 0.2, chirp(5200, 5100, 0.03, 0.05)); w.at(k / 15.0 + 0.02, 0.85, chirp(4600, 4550, 0.03, 0.045))
+w.save("amb_steppe", 0.06)
+w = Wide(10); w.air(300, 1500, 0.1, 1, 0.4)
+for k in range(230): w.at(k / 23.0, 0.15, chirp(4350, 4300, 0.026, 0.12)); w.at(k / 23.0 + 0.017, 0.8, chirp(5150, 5080, 0.024, 0.1))
+for i in range(7):
+    f, p, t0 = 900 + rng.random() * 1500, rng.random(), rng.random() * 9
+    for k in range(3): w.at(t0 + k * 0.21, p, chirp(f, f * 1.5, 0.14, 0.3, 0.04))
+w.save("amb_jungle", 0.06)
+w = Wide(10); w.air(120, 500, 0.24, 1, 0.6)
+for k in range(180):  # crickets in groups
+    if (k // 6) % 3: w.at(k / 18.0, 0.25, chirp(4150, 4120, 0.03, 0.2))
+    if (k // 9) % 2: w.at(k / 18.0 + 0.025, 0.78, chirp(3720, 3700, 0.032, 0.16))
+for t0, p in ((2.2, 0.3), (7.1, 0.75)):  # an owl, far off
+    for k, d in ((0, 0.2), (0.42, 0.16), (0.62, 0.42)): w.at(t0 + k, p, chirp(420, 395, d, 0.42))
+w.save("amb_valley", 0.06)
+w = Wide(8); w.air(70, 260, 0.5, 1, 0.3); w.air(700, 1500, 0.07, 3, 0.6)
+t = np.arange(w.n) / RATE
+for i, c in enumerate(w.s): c.a += 0.16 * np.sin(2 * np.pi * 100 * t + i) + 0.08 * np.sin(2 * np.pi * 150 * t) + 0.05 * np.sin(2 * np.pi * 300 * t + i)
+for i in range(6):
+    c = Clip(1.4); ring(c, 0, ((380 + rng.random() * 300, 0.6, 5), (900 + rng.random() * 400, 0.4, 8)), 0.3); puff(c, 0, 0.06, 0.2, 800, 3000, 60); w.at(rng.random() * 8, rng.random(), c.a)
+w.save("amb_foundry", 0.08)
+w = Wide(6); w.air(900, 7000, 0.32, 1, 0.12); w.air(250, 900, 0.12, 2, 0.2)
+for i in range(420): w.at(rng.random() * 6, rng.random(), chirp(1400 + rng.random() * 3800, 900 + rng.random() * 1500, 0.012, 0.16 + rng.random() * 0.4))
+w.save("rain", 0.12)
+bed("beam", 1.5, [("bandpass", 900, 1300, 3, 0.5, 3), ("highpass", 4200, 5200, 1, 0.1, 2), ("lowpass", 240, 300, 2, 0.5, 2)])
+bed("hum", 2.0, [("bandpass", 180, 210, 9, 1.3, 2), ("bandpass", 540, 620, 12, 0.5, 4)])
 
 print("made", len([f for f in os.listdir(OUT) if f.endswith(".wav")]), "sounds")

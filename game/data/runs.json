@@ -8,16 +8,53 @@
   { "id": "adaptive", "hp": 1, "dmg": 0.95, "scrap": 1, "cores": 1.1 }
  ],
  "machines": {
-  "stowaway": { "name": "Stowaway", "hp": 150, "speed": 112, "accel": 7, "turn": 3.6, "radius": 22, "mass": 2.4, "fireCd": 1, "dmg": 26, "bulletSpeed": 430, "bulletR": 9, "bulletLife": 1.5, "recoil": 7, "flash": 0.6, "kick": 4, "contact": 12, "front": 0.12, "scrap": 14, "cost": 8, "sound": "clank", "tip": "Hides behind a hull plate and throws it. Hit it before it picks the plate up again." },
+  "stowaway": { "name": "Stowaway", "hp": 150, "speed": 112, "accel": 7, "turn": 3.6, "radius": 22, "mass": 2.4, "fireCd": 1, "dmg": 26, "bulletSpeed": 430, "bulletR": 9, "bulletLife": 1.5, "recoil": 7, "flash": 0.6, "kick": 4, "contact": 12, "front": 0.12, "scrap": 14, "cost": 8, "sound": "clang", "tip": "Hides behind a hull plate and throws it. Hit it before it picks the plate up again." },
   "stormcaller": { "name": "Stormcaller", "hp": 120, "speed": 104, "accel": 7, "turn": 3.4, "radius": 21, "mass": 1.6, "fireCd": 1.1, "dmg": 8, "bulletSpeed": 420, "bulletR": 4, "bulletLife": 1.3, "recoil": 4, "flash": 0.7, "kick": 4, "contact": 0, "scrap": 12, "cost": 7, "sound": "arc", "tip": "Speeds up the machines it is linked to. Destroy it and they are all stunned." },
   "kite": { "name": "Kite", "hp": 32, "speed": 235, "accel": 3.4, "turn": 5, "radius": 17, "mass": 0.5, "fireCd": 1, "dmg": 13, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 0.4, "kick": 0, "contact": 0, "scrap": 4, "cost": 3, "sound": "minedrop", "tip": "Rides the storm and drops bombs. Helpless when the wind stops." },
   "lurker": { "name": "Lurker", "hp": 70, "speed": 172, "accel": 8, "turn": 6, "radius": 18, "mass": 1, "fireCd": 1, "dmg": 20, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 0.4, "kick": 0, "contact": 20, "scrap": 7, "cost": 4, "sound": "hit", "tip": "Only its eyes show. It cannot move while your headlight is on it." },
   "burrower": { "name": "Burrower", "hp": 135, "speed": 150, "accel": 6, "turn": 4, "radius": 23, "mass": 2.6, "fireCd": 1, "dmg": 30, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 0.4, "kick": 0, "contact": 0, "scrap": 11, "cost": 6, "sound": "collapse", "tip": "Digs towards you and bursts out. Keep moving, then shoot it while it is stuck." },
-  "railguard": { "name": "Railguard", "hp": 230, "speed": 130, "accel": 5, "turn": 2, "radius": 34, "mass": 40, "fireCd": 0.24, "dmg": 6.5, "bulletSpeed": 540, "bulletR": 3.6, "bulletLife": 1.2, "recoil": 6, "flash": 1, "kick": 0, "contact": 18, "scrap": 18, "cost": 9, "sound": "shoot_titan", "tip": "An armored gun wagon. It can only move along the rails." },
+  "railguard": { "name": "Railguard", "hp": 230, "speed": 130, "accel": 5, "turn": 2, "radius": 34, "mass": 40, "fireCd": 0.24, "dmg": 6.5, "bulletSpeed": 540, "bulletR": 3.6, "bulletLife": 1.2, "recoil": 6, "flash": 1, "kick": 0, "contact": 18, "scrap": 18, "cost": 9, "sound": "shoot_cannon", "tip": "An armored gun wagon. It can only move along the rails." },
   "engine": { "name": "Supply train", "hp": 400, "speed": 118, "accel": 3, "turn": 2, "radius": 44, "mass": 400, "fireCd": 1, "dmg": 0, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 1, "kick": 0, "contact": 0, "scrap": 30, "cost": 0, "sound": "hit", "tip": "" },
-  "wagon": { "name": "Wagon", "hp": 9999, "speed": 118, "accel": 3, "turn": 2, "radius": 42, "mass": 400, "fireCd": 1, "dmg": 0, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 1, "kick": 0, "contact": 0, "scrap": 0, "cost": 0, "sound": "hit", "tip": "" }
+  "wagon": { "name": "Wagon", "hp": 9999, "speed": 118, "accel": 3, "turn": 2, "radius": 42, "mass": 400, "fireCd": 1, "dmg": 0, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 1, "kick": 0, "contact": 0, "scrap": 0, "cost": 0, "sound": "hit", "tip": "" },
+  "warden": { "name": "Warden", "hp": 2000, "speed": 88, "accel": 6, "turn": 2.2, "radius": 46, "mass": 40, "fireCd": 1, "dmg": 13, "bulletSpeed": 330, "bulletR": 6.5, "bulletLife": 2.2, "recoil": 12, "flash": 1.6, "kick": 4, "contact": 26, "scrap": 130, "cost": 2, "boss": 1, "sound": "shoot_cannon", "tip": "Shield generators around the valley feed its armor. Destroy them all, then attack." },
+  "basilisk": { "name": "Basilisk", "hp": 2300, "speed": 84, "accel": 6, "turn": 2.4, "radius": 46, "mass": 40, "fireCd": 1, "dmg": 13, "bulletSpeed": 340, "bulletR": 6, "bulletLife": 2, "recoil": 10, "flash": 1.4, "kick": 4, "contact": 28, "scrap": 170, "cost": 2, "boss": 1, "sound": "shoot_cannon", "tip": "Only its own gaze breaks its armor. Get a mirror between you and the beam." },
+  "generator": { "name": "Shield generator", "hp": 120, "speed": 0, "accel": 5, "turn": 1, "radius": 27, "mass": 4000, "fireCd": 1, "dmg": 8, "bulletSpeed": 190, "bulletR": 5, "bulletLife": 2.1, "recoil": 0, "flash": 0.6, "kick": 0, "contact": 0, "scrap": 8, "cost": 4, "sound": "arc", "tip": "" },
+  "mirror": { "name": "Mirror", "hp": 9999, "speed": 0, "accel": 5, "turn": 1, "radius": 25, "mass": 4000, "fireCd": 1, "dmg": 0, "bulletSpeed": 500, "bulletR": 3, "bulletLife": 1, "recoil": 0, "flash": 0.4, "kick": 0, "contact": 0, "scrap": 0, "cost": 0, "sound": "hit", "tip": "" }
  },
- "director": { "none": 0.2, "one": 0.5, "two": 0.3, "first_wave": 4, "gap": 3, "boss_every": 5 },
+ "bosses": {
+  "note": "order = waves 5, 10, 15, 20, 25; from wave 30 the same five return with something new. late = more health for every five waves after its first place.",
+  "order": ["jugg", "overseer", "warden", "goliath", "basilisk"], "late": 0.42, "revenge_hp": 1.1, "revenge_dmg": 1.12, "revenge_speed": 1.08,
+  "closed": 0.04, "warden_parts": [3, 2], "warden_parts_revenge": [4, 3], "warden_open_at": 0.5, "warden_stall": 3.4, "warden_jump_cd": 9, "warden_jump_warn": 1.3,
+  "mirrors": 5, "mirrors_revenge": 4, "mirror_back": 5, "gaze_every": 3.6, "gaze_charge": 1.75, "gaze_lock": 0.5, "gaze_dmg": 34, "gaze_open": 9, "gaze_open_revenge": 7, "gaze_stun": 2.4, "gaze_back": 0.05,
+  "returns": {
+   "jugg": { "name": "Revenge Juggernaut", "tip": "It rebounds and charges three times in a row. The ground behind it burns." },
+   "overseer": { "name": "Revenge Overseer", "tip": "It splits into three. Two are mirages that burst at a hit." },
+   "warden": { "name": "Revenge Warden", "tip": "More generators, and it jumps to the one you attack." },
+   "goliath": { "name": "Revenge Goliath", "tip": "At half health it throws off its armor and runs you down." },
+   "basilisk": { "name": "Revenge Basilisk", "tip": "Its gaze sweeps after you. Stay behind the mirror until it ends." }
+  }
+ },
+ "ability_plan": { "note": "after wave first, first + every, ...; the cards of each offer by quality: 1 of the tanks, 2 stronger, 3 strongest, 0 = one of yours gets better", "first": 3, "every": 5, "slots": 3, "max_level": 3, "level_power": 0.35, "level_cd": 0.85,
+  "cards": [[1, 1, 1], [1, 1, 1], [2, 2, 2], [2, 2, 3], [3, 3, 2], [3, 3, 0], [3, 0, 0]] },
+ "abilities": {
+  "dash": { "name": "Dash", "tier": 1, "cd": 5, "text": "A burst of speed" },
+  "barrage": { "name": "Barrage", "tier": 1, "cd": 8, "text": "Five shells in a fan" },
+  "mine": { "name": "Mines", "tier": 1, "cd": 6, "text": "Two mines behind you" },
+  "shieldwave": { "name": "Shield wave", "tier": 1, "cd": 14, "text": "A shield for 7 seconds, and machines close to you are pushed away", "amount": 38, "amount_wave": 2.5, "time": 7, "r": 170 },
+  "turret": { "name": "Gun turret", "tier": 1, "cd": 16, "text": "Builds a gun that guards the ground for 26 seconds", "life": 26 },
+  "lance": { "name": "Rail lance", "tier": 1, "cd": 9, "text": "Charges for a moment, then shoots through everything in line", "charge": 0.55, "dmg": 62, "dmg_wave": 4.5 },
+  "smoke": { "name": "Smoke screen", "tier": 1, "cd": 15, "text": "A cloud for 7 seconds. Machines cannot aim into it and slow down inside", "r": 185, "time": 7, "slow": 0.6 },
+  "shock": { "name": "Shockwave", "tier": 2, "cd": 11, "text": "Throws every machine around you back and stuns it", "r": 250, "dmg": 45, "dmg_wave": 4, "stun": 1.8 },
+  "salvo": { "name": "Rocket salvo", "tier": 2, "cd": 12, "text": "Eight rockets that find their own targets", "count": 8, "every": 0.09, "dmg": 20, "dmg_wave": 1.3, "splash": 46 },
+  "repair": { "name": "Field repair", "tier": 2, "cd": 24, "text": "Restores half of your armor in 3 seconds", "part": 0.5, "time": 3 },
+  "overdrive": { "name": "Overdrive", "tier": 2, "cd": 20, "text": "Twice the rate of fire and more speed for 6 seconds", "time": 6 },
+  "well": { "name": "Gravity well", "tier": 2, "cd": 15, "text": "Drags machines and their shells together, then bursts", "r": 270, "time": 2.8, "pull": 1500, "reach": 420, "dmg": 60, "dmg_wave": 5, "burst": 170 },
+  "beam": { "name": "Sunbeam", "tier": 3, "cd": 20, "text": "A burning beam for 3.5 seconds. Steer it with your aim, walls of planks melt", "time": 3.5, "reach": 780, "dps": 150, "dps_wave": 11, "half": 15 },
+  "brake": { "name": "Time brake", "tier": 3, "cd": 26, "text": "Machines and their shells crawl for 5 seconds, you do not", "time": 5, "pace": 0.3, "boss_pace": 0.5 },
+  "ironclad": { "name": "Ironclad", "tier": 3, "cd": 24, "text": "Nothing hurts you for 5 seconds, and you ram machines out of the way", "time": 5, "ram": 90, "ram_wave": 7 }
+ },
+ "practice": { "note": "Boss practice: straight to one boss, with the modules a run usually has by then", "rest": 9, "modules_wave": 1.15, "scrap": 120 },
+ "director": { "none": 0.2, "one": 0.5, "two": 0.3, "first_wave": 4, "gap": 3, "boss_every": 5, "late_from": 16, "late_chance": 0.6, "late_again": ["storm", "tornado", "fog"] },
  "events": {
   "storm": { "name": "Thunderstorm", "waves": [4, 12], "lasts": 3, "warn": 16, "enemy": "stormcaller", "count": 2,
    "alarm": "Thunderstorm coming. Stay away from tall things.", "go": "Wet ground: braking takes longer, and the low meadows flood.", "over": "The storm moves on. It left something where the lightning struck.", "hint": "Thunder, far away",

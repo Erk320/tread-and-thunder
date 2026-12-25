@@ -79,11 +79,11 @@ func run() -> void:
 			await process_frame
 			t -= root.get_process_delta_time()
 			heard[0] = heard[0] or main.sound._there.any(func(p): return p.playing)
-			heard[1] = heard[1] or main.sound._engine.playing
+			heard[1] = heard[1] or main.sound._loops.keys().any(func(k): return String(k).begins_with("me") and main.sound._loops[k].playing)
 			if me(S.ALIVE) > 0: furthest = maxf(furthest, from.distance_to(Vector2(me(S.X), me(S.Y))))
 	check(furthest > 60, "the left thumb drives (%d units)" % furthest)
 	check(main.view.core.results()[main.view.player * S.PER_RESULT + S.T_SHOTS] > 0, "the right thumb fires")
-	check(heard[0] and heard[1] and main.sound._music.playing, "shots, engine and music are playing")
+	check(heard[0] and heard[1] and main.sound._music[0].playing, "shots, engine and music are playing")
 	var friends := 0
 	var named := 0
 	for i in main.view.names.size():
@@ -93,10 +93,10 @@ func run() -> void:
 		named += int(main.view.state[o + S.SEEN])
 	check(friends == named, "every teammate can be seen (%d of %d)" % [named, friends])
 	await picture("play_" + set_.get("map"))
-	finger(2, true, main.controls.ability_at)
+	finger(2, true, main.controls.ability_at[0])
 	await wait(0.1)
 	check(me(S.ABILITY_T) > 0 or me(S.ALIVE) == 0, "the special button works while both thumbs are down")
-	finger(2, false, main.controls.ability_at)
+	finger(2, false, main.controls.ability_at[0])
 	finger(0, false, left)
 	finger(1, false, right)
 	finger(3, true, main.controls.score_box.get_center())

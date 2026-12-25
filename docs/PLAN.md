@@ -14,7 +14,9 @@ Setup, then six steps. Every step ends with an app on the phone. Tick the boxes 
 | Phone speed | Measured on the Pixel 8 Pro with 12 lights and smoke: 24 tanks 118 fps (94 at worst), 48 tanks 79 (53), 96 tanks 60 (59) |
 | FFA and TDM in Godot (step 1) | Finished, played by the owner on the phone at a solid 60 fps |
 | Frontline in Godot (step 2) | Finished, played by the owner on the phone: 12 against 12 at a solid 60 fps |
-| Survival in Godot (step 3) | Built and tested on the computer (version 0.4.0). Not yet played on the phone |
+| Survival in Godot (step 3) | Finished, played by the owner on the phone: two runs, up to wave 20, at a solid 60 fps |
+| Additions to Survival | Five bosses and their returns, three abilities per run, boss practice (version 0.5.0). Tested on the computer, not yet on the phone |
+| Sound, music, effects (step 4) | Built and measured on the computer (version 0.5.0). Not yet heard by a person |
 
 ---
 
@@ -113,7 +115,7 @@ Goal: the web Survival on the same map, where each run plays out differently.
 - [x] Event director and event deck
 - [x] Six run events with their exclusive enemies and rewards (`docs/DESIGN.md`)
 - [x] New enemy art, made with the same sculpt tools as the rest
-- [ ] Played by the owner on the phone (version 0.4.0): two runs in a row feel clearly different, still 60 fps
+- [x] Played by the owner on the phone (version 0.4.0): two runs, up to wave 20, solid 60 fps
 
 **Tests:** 100 simulated runs with a test bot: events never land on a boss wave, never two at once, no unreachable landmark, no enemy stuck; compare average wave reached with and without events (within 1.5 waves).
 **Results on the computer (2026-12-25)**, Veteran, a bot in the player's tank, 100 runs per line (sinkhole 300), runs stop at wave 30 or 40 minutes:
@@ -136,12 +138,36 @@ Checks: 173 rule checks (every bridge both ways, every landmark and gate in ever
 
 **Done when** two runs in a row feel clearly different to the owner.
 
+### Additions the owner asked for after step 3 (version 0.5.0)
+- [x] Two puzzle bosses: Warden (find and destroy its generators) and Basilisk (send its own gaze back with mirrors)
+- [x] All five bosses return from wave 30 with something new
+- [x] Up to three abilities per run, stronger ones in later waves, with replacing
+- [x] Events can come back in long runs. No new kinds of events
+- [x] Boss practice in the Survival menu
+- [ ] Played by the owner on the phone
+
+**Results on the computer (2026-12-25)**, Veteran, a bot in the player's tank:
+
+| Boss practice, 60 fights each | First time | Return |
+|---|---|---|
+| Juggernaut | won 93% | 65% |
+| Overseer | 100% | 67% |
+| Warden | 72% | 40% |
+| Goliath | 73% | 65% |
+| Basilisk | 62% | 28% |
+
+Average wave in 300 runs each: 19.7 without events, 20.9 with events drawn as in the game (within the 1.5 waves of the plan). Before the additions it was 15.3 and 16.2, so the abilities make a run about 4 waves longer. The bot uses abilities and solves the puzzles, but not as cleverly as a person.
+
 ## Step 4: Sound, music and effects
-- [ ] Engine loops that follow speed, one weapon sound per tank, distance and direction, hit confirmation
-- [ ] Music: menu, battle, boss, victory, with layers that rise with the fight
-- [ ] Weather: rain, lightning, dust, snow, fog, wind in trees
-- [ ] Effects pass: fire that lights its surroundings, water splashes, scorch marks, falling debris
-- [ ] `CREDITS.md` complete, credits screen in the app
+- [x] Engine loops that follow speed, one weapon sound per tank, distance and direction, hit confirmation
+- [x] Music: menu, battle, boss, victory, with layers that rise with the fight
+- [x] Weather: rain, lightning, dust, snow, fog, wind in trees
+- [x] Effects pass: fire that lights its surroundings, water splashes, scorch marks, falling debris
+- [x] `CREDITS.md` complete, credits screen in the app
+
+- [ ] Heard and played by the owner on the phone (version 0.5.0), on the speaker and with headphones
+
+**Checked on the computer:** every sound the game asks for exists (one was missing: the Stowaway fired silently). 20 seconds each of FFA, Frontline, Survival and a boss were recorded and measured: no overload beyond 0.2% of the time, which the limiter catches, and the music follows the fight. Sounds, music and wind cost 0.04 ms of a frame. **Nobody has listened to it yet**, numbers cannot tell whether it is nice.
 
 **Done when** the game sounds complete on phone speakers and headphones, and still runs at 60 fps in the heaviest scene.
 

@@ -7,6 +7,7 @@ signal restart
 signal leave # back to the start screen
 signal give_up # stop a Survival run and keep its cores
 signal changed # a setting that something else has to react to
+signal practice(which: int) # one boss of Survival: 0 to 4, or 5 to 9 for its return
 signal event_test(kind: int) # hidden page: start a battlefield event now, -1 = all
 const MAPS := ["dunes", "frost", "foundry", "monsoon"]
 const TANKS := ["scout", "striker", "titan"]
@@ -20,6 +21,7 @@ const FRONT_KILLS := [100, 150, 250]
 const HARDNESS := ["Weaker machines, a quarter fewer cores.", "The way it is meant to be.", "Tougher machines, 30% more cores.", "No mercy, 60% more cores.", "Close to Veteran, 10% more cores."]
 const EVENT_NAMES := ["Fuel truck", "Church tower", "Logs", "Silos", "Bridge", "Rain front"]
 var _heading_taps := 0
+var view_practice := -1 # the boss of the practice that just ended
 var record := false # was the last run the best so far
 var page := ""
 var _back_to := "main"
@@ -46,10 +48,13 @@ func show_page(id: String) -> void:
 		"setup": _setup()
 		"help": _help()
 		"settings": _settings()
+		"credits": _credits()
+		"licences": _licences()
 		"pause": _pause()
 		"events": _events()
 		"run_events": _run_events()
 		"armory": _armory()
+		"bosses": _bosses()
 		"wait":
 			_shade(0.8)
 			var l := Ui.label(tr("Loading"), 34, Ui.CREAM, Ui.title)
@@ -68,9 +73,11 @@ func back() -> bool:
 	match page:
 		"setup", "help": Settings.save(); show_page("main")
 		"settings": Settings.save(); show_page(_back_to)
+		"credits": show_page("settings")
+		"licences": show_page("credits")
 		"pause": resume.emit()
 		"events", "run_events": show_page("pause")
-		"armory": Settings.save(); show_page("setup")
+		"armory", "bosses": Settings.save(); show_page("setup")
 		"result": leave.emit()
 		_: return false
 	return true
@@ -281,6 +288,7 @@ func _setup_surv(left: BoxContainer, right: BoxContainer) -> void:
 	var skins := []
 	for s in data.skins: skins.append([s.id, tr(s.name)])
 	right.add_child(_choice(skins, "skin", 44, 17))
+	right.add_child(Ui.button(tr("Boss practice"), show_page.bind("bosses"), "", Vector2(0, 50)))
 
 # upgrades that stay, paid with cores
 func _armory() -> void:
@@ -390,6 +398,8 @@ func _help() -> void:
 			["Frontline", "Stand in a sector to capture it. Tap a sector letter to send your squad there. Tap the small map to see all of it."],
 			["Yellow marks", "In Frontline a small yellow arrow marks something you can set off by shooting it, or a bridge you can finish."],
 			["Survival", "Machines leave scrap: drive over it, then buy gear at the depot in the middle. Park beside a landmark to switch it on. Tap a piece of gear to use it."],
+			["Abilities", "In Survival you can carry three. Every few waves you choose another one or improve one you have. Each has its own button."],
+			["Bosses", "If the health bar of a boss is grey, its armor is closed. Blue marks are generators you must destroy, golden marks are mirrors to hide behind."],
 			["Run events", "A siren means something is coming. The place it hits is marked in red, on the ground and on the small map. Get out of there and look what it leaves behind."]]:
 		var a := Ui.label(tr(l[0]), 21)
 		a.custom_minimum_size.x = 150
@@ -432,6 +442,44 @@ func _settings() -> void:
 	a.add_child(Ui.row([Ui.wide(Ui.label(tr("Effects"), 20), 0.6), Ui.wide(_choice([[0, tr("Few")], [1, tr("Medium")], [2, tr("Many")]], "effects", 46))]))
 	a.add_child(_switch(tr("120 pictures a second (uses more battery)"), "smooth"))
 	b.add_child(_switch(tr("Show pictures per second"), "show_fps"))
+	a.add_child(Ui.button(tr("Credits"), show_page.bind("credits")))
+
+# ---------- credits. The same list is in CREDITS.md ----------
+const CREDITS := [["Game, maps, bots and pictures", "Made for this project and drawn by its own code."],
+	["Music and sounds", "Composed and calculated by scripts of this project. No recordings and no samples were used."],
+	["Letters", "Black Ops One. Copyright 2022 The PinyonScript Project Authors. SIL Open Font License 1.1."],
+	["", "Barlow Condensed. Copyright 2017 The Barlow Project Authors. SIL Open Font License 1.1."],
+	["Engine", "Godot Engine and godot-cpp, by Juan Linietsky, Ariel Manzur and the Godot contributors. MIT License."]]
+
+func _long(body: Control) -> Control: # a list that can be pushed up and down
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	var list := Ui.wide(Ui.row([], 10, true))
+	scroll.add_child(list)
+	return list
+
+func _credits() -> void:
+	_shade(0.45)
+	var list := _long(_sheet(tr("Credits"), 1000, 490))
+	for l in CREDITS:
+		var a := Ui.label(tr(l[0]) if l[0] else "", 21)
+		a.custom_minimum_size.x = 290
+		list.add_child(Ui.row([a, Ui.wide(_text(tr(l[1]), 20))], 12))
+	list.add_child(Ui.label("Tread & Thunder  %s" % ProjectSettings.get_setting("application/config/version"), 20, Ui.INK2, Ui.medium))
+	list.add_child(Ui.button(tr("All licence texts"), show_page.bind("licences"), "", Vector2(280, 52)))
+
+func _licences() -> void: # the engine knows the exact texts of everything inside it; one of them is the licence of our letters
+	_shade(0.45)
+	var list := _long(_sheet(tr("All licence texts"), 1000, 490))
+	list.add_child(_text("Godot Engine\n" + Engine.get_license_text(), 15))
+	for part in Engine.get_copyright_info():
+		var lines := PackedStringArray([part.name])
+		for f in part.parts: lines.append("© %s.  %s" % [", ".join(f.copyright), f.license])
+		list.add_child(_text("\n".join(lines), 15))
+	var texts := Engine.get_license_info()
+	for id in texts: list.add_child(_text(id + "\n" + texts[id], 14))
 
 func _slider(text: String, key: String, from: float, to: float) -> Control:
 	var s := HSlider.new()
@@ -462,7 +510,7 @@ func _pause() -> void:
 	body.add_child(Ui.button(tr("Continue"), func(): resume.emit(), "Primary", Vector2(0, 62)))
 	body.add_child(Ui.button(tr("Settings"), func(): _back_to = "pause"; show_page("settings")))
 	body.add_child(Ui.button(tr("Start again"), func(): restart.emit()))
-	if Settings.mode == "surv": body.add_child(Ui.button(tr("End the run and keep the cores"), func(): give_up.emit()))
+	if Settings.mode == "surv": body.add_child(Ui.button(tr("End the practice") if view_practice >= 0 else tr("End the run and keep the cores"), func(): give_up.emit()))
 	else: body.add_child(Ui.button(tr("Leave the battle"), func(): leave.emit()))
 
 func _events() -> void:
@@ -477,6 +525,31 @@ func _events() -> void:
 	var all := Settings.events == 63
 	body.add_child(Ui.row([Ui.wide(Ui.label(tr("All six events in the next battle"))), Ui.button(tr("On") if all else tr("Off"), func(): Settings.events = -1 if all else 63; show_page("events"), "Primary" if all else "", Vector2(84, 46))], 10))
 
+# every boss on its own, to learn how it fights
+func _bosses() -> void:
+	_shade(0.45)
+	var body := _sheet(tr("Boss practice"), 1090, 500)
+	body.add_child(_text(tr("Straight to one boss, with modules and abilities like in a real run. It costs nothing and earns nothing.")))
+	var info: Dictionary = Art.json("runs").bosses
+	for back_ in 2:
+		body.add_child(Ui.label(tr("When they come back, stronger and with a new trick") if back_ else tr("The first time"), 20))
+		var line := Ui.row([], 8)
+		for i in info.order.size():
+			var id: String = info.order[i]
+			var known: Dictionary = BattleView.about(id)
+			var c := _card(tr(info.returns[id].name if back_ else known.name), false, func(): Settings.save(); practice.emit(i + back_ * 5), 132)
+			c.toggle_mode = false
+			var g: Dictionary = Art.about(id).geom
+			var n := Art.tank(id, "standard", Color.WHITE)
+			n.scale = Vector2.ONE * 66.0 / maxf(g.L, g.W)
+			if back_: n.modulate = Color(1.15, 0.62, 0.55)
+			var hold := Control.new()
+			hold.resized.connect(func(): n.position = hold.size / 2 - Vector2(6, 0))
+			hold.add_child(n)
+			_inside(c, hold, 27)
+			line.add_child(Ui.wide(c))
+		body.add_child(line)
+
 func _run_events() -> void:
 	_shade(0.55)
 	var body := _sheet(tr("Test: run events"), 560, 400)
@@ -489,6 +562,11 @@ func _run_events() -> void:
 # Survival: how far it went and what it brought
 func _result_run(res: Dictionary, body: BoxContainer) -> void:
 	var why := tr("Flown out in time.") if res.evac else tr("Destroyed by: %s.") % tr(BattleView.about(S.MACHINES[res.killer]).name) if res.killer >= 0 else tr("The run is over.")
+	if view_practice >= 0:
+		body.add_child(_text(tr("%s in %s") % [tr("Beaten"), Hud.clock(res.time)] if res.killer < 0 and res.bosses else why, 22, Ui.INK))
+		body.add_child(_text(tr("Practice does not change your record or your cores.")))
+		body.add_child(Ui.button(tr("Another boss"), func(): leave.emit(); show_page("bosses"), "", Vector2(220, 56)))
+		return
 	body.add_child(_text(why + ("  " + tr("That is your best wave so far!") if record else ""), 20, Ui.INK))
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -553,7 +631,7 @@ func show_result(view: BattleView) -> void:
 	if view.run:
 		var run: Dictionary = view.core.run_result()
 		var below := Ui.row([Ui.button(tr("Main menu"), func(): leave.emit(), "", Vector2(130, 50)), Ui.button(tr("Play again"), func(): restart.emit(), "Primary", Vector2(170, 50))])
-		_result_run(run, _sheet(tr("Evacuated") if run.evac else tr("Overrun") if run.killer >= 0 else tr("Run ended"), 1000, 440, below, false))
+		_result_run(run, _sheet((tr("Boss beaten") if run.bosses and run.killer < 0 else tr("Try again")) if view_practice >= 0 else tr("Evacuated") if run.evac else tr("Overrun") if run.killer >= 0 else tr("Run ended"), 1000, 440, below, false))
 		if Input.get_connected_joypads(): _focus.call_deferred()
 		return
 	var order: PackedInt32Array = view.core.standings()

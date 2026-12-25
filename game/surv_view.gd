@@ -429,6 +429,19 @@ func event(e: PackedFloat32Array, i: int) -> void:
 				if e[i + 4] == 1: _parked(); Sound.play("brakes", at); view.map_changed.emit()
 				elif e[i + 4] == 2: Sound.play_here("horn", 0.6)
 		S.EV_RUN_PRIZE: Sound.play_here("capture"); Buzz.short(40)
+		S.EV_ABILITY:
+			var kind: String = S.ABILITIES[a]
+			Sound.play({ shock = "shieldwave", salvo = "salvo", repair = "heal", overdrive = "boost", well = "well", beam = "charge", brake = "slow", ironclad = "ironclad", lance = "charge", smoke = "smoke", shieldwave = "shieldwave" }.get(kind, "boost"), at)
+			if kind in ["shock", "well"]: view.shake(0.3)
+			Buzz.short(25)
+		S.EV_LEARNED: Sound.play_here("upgrade")
+		S.EV_BOSS_ARMOR:
+			if a == 0: Sound.play_here("open"); view.shake(0.6); Buzz.pattern([40, 40, 80])
+			else: Sound.play_here("ironclad")
+		S.EV_GAZE: Sound.play("gaze", at); view.shake(0.3)
+		S.EV_MIRROR: Sound.play("build" if a else "open", at, 0.6)
+		S.EV_SPLIT: Sound.play_here("mirage")
+		S.EV_LOOSE: Sound.play_here("open"); view.shake(0.7)
 		S.EV_BOLT:
 			Sound.play("bolt", at)
 			var near := 1 - at.distance_to(view.tank_at(view.player)) / 900

@@ -50,6 +50,28 @@ inline void Survival::draw_events() {
 		if (!ok.empty()) plan.push_back({ which, ok[size_t(rng.below(int(ok.size())))] });
 	}
 	std::sort(plan.begin(), plan.end(), [](const Plan &a, const Plan &b) { return a.wave < b.wave; });
+	// long runs: every stretch between two bosses has its own chance. Weather can come back, what changes the map happens once.
+	for (int from = S.late_from; from < 120; from += S.boss_every) {
+		const double luck = rng.next(), pick = rng.next();
+		const int start = rng.below(S.boss_every);
+		if (luck >= S.late_chance) continue;
+		std::vector<int> can;
+		int free = 0, last = -1;
+		for (const Plan &p : plan) { free = std::max(free, p.wave + S.event[p.which].lasts - 1 + S.gap); last = p.which; }
+		for (int k = 0; k < RE_COUNT; k++) {
+			bool used = false;
+			for (const Plan &p : plan) used = used || p.which == k;
+			if (k != last && (!used || std::find(S.late_again.begin(), S.late_again.end(), k) != S.late_again.end())) can.push_back(k);
+		}
+		if (can.empty()) continue;
+		const int which = can[size_t(pick * double(can.size()))];
+		for (int k = 0; k < S.boss_every; k++) {
+			const int w = from + (start + k) % S.boss_every;
+			if (w < free || w / S.boss_every != (w + S.event[which].lasts - 1) / S.boss_every || w % S.boss_every == 0) continue;
+			plan.push_back({ which, w });
+			break;
+		}
+	}
 }
 inline void Survival::event_for_wave() {
 	if (ev >= 0) return;
@@ -180,7 +202,8 @@ inline void Survival::put_prize(int which, double x, double y) {
 }
 inline void Survival::give_prize(int which, double x, double y) {
 	const int p = which == RE_STORM ? PR_ROD : which == RE_TORNADO ? PR_TURBINE : which == RE_FOG ? PR_THERMAL : which == RE_SINKHOLE ? PR_DRILL : -1;
-	if (p < 0) { open_draft(DT_CARGO, 2, 0.3); emit(EV_RUN_PRIZE, x, y, which, -1); return; }
+	if (p < 0 || proto[p]) { // the second time there is nothing new of that kind: something rare instead
+ open_draft(DT_CARGO, 2, 0.3); emit(EV_RUN_PRIZE, x, y, which, -1); return; }
 	proto[p] = true;
 	if (p == PR_ROD) rod_ready = true;
 	recalc(false);
@@ -197,7 +220,9 @@ inline void Survival::update_event(double dt) {
 	slide(wind, ev == RE_TORNADO && (going || (ev_stage == ST_ALARM && ev_t < 6)) ? 1 : 0, 0.35);
 	quake = std::max(0.0, quake - dt * 0.8);
 	if ((avoid_t_ -= dt) <= 0) { avoid_t_ = 0.32; rebuild_avoid(); }
-	for (const Fire &f : fires) for (Unit &t : tanks) if (t.alive && !t.ghost && !t.flying && !t.decor && dist2(t.x, t.y, f.x, f.y) < (f.r + t.r() * 0.4) * (f.r + t.r() * 0.4)) { hurt(t, S.ev[RE_CRASH]["fire_dps"].n(11) * dt, -1, K_BURN); if (!t.alive) break; }
+	for (const Fire &f : fires) for (Unit &t : tanks) if (t.alive && !t.ghost && !t.flying && !t.decor && !(t.def->boss && f.life < 1e8) && dist2(t.x, t.y, f.x, f.y) < (f.r + t.r() * 0.4) * (f.r + t.r() * 0.4)) { hurt(t, S.ev[RE_CRASH]["fire_dps"].n(11) * dt, -1, K_BURN); if (!t.alive) break; }
+	for (Fire &f : fires) f.life -= dt;
+	fires.erase(std::remove_if(fires.begin(), fires.end(), [](const Fire &f) { return f.life <= 0; }), fires.end());
 	if (state != PLAYING || ev < 0) return;
 	if (ev_stage == ST_ALARM) {
 		if (ev == RE_SINKHOLE) {

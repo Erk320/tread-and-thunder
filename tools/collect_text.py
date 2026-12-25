@@ -20,7 +20,10 @@ for f in sorted(glob.glob("game/*.gd")):
     for m in re.finditer(r'\btr\("((?:[^"\\]|\\.)*)"', s):
         add(m[1])
     if f.endswith(("menu.gd", "hud.gd")):  # lists whose entries go through tr() later
-        for m in re.finditer(r"^const (?:MULTI|STREAK|LEVEL_NAMES|LEVEL_TEXT|AWARDS|ALARMS|USES|GO_LINES|FREE_LINES|EVENT_NAMES|FOUND|AWAKE|WORKING|GATES|SPECIAL|HARDNESS)\b.*$|^\s+for l in \[\[[\s\S]*?\]\]:", s, re.M):
+        for m in re.finditer(r"^const (?:MULTI|STREAK|LEVEL_NAMES|LEVEL_TEXT|AWARDS|ALARMS|USES|GO_LINES|FREE_LINES|EVENT_NAMES|FOUND|AWAKE|WORKING|GATES|SPECIAL|HARDNESS|TIERS|UPGRADES)\b.*$|^\s+for l in \[\[[\s\S]*?\]\]:", s, re.M):
+            for t in re.findall(r'"((?:[^"\\]|\\.)*)"', m[0]):
+                add(t)
+        for m in re.finditer(r"^const CREDITS := [\s\S]*?\]\]", s, re.M):
             for t in re.findall(r'"((?:[^"\\]|\\.)*)"', m[0]):
                 add(t)
         for t in re.findall(r'"(%d(?:th|st|nd|rd))"', s):
@@ -63,6 +66,15 @@ for t in [*surv["synergies"], *surv["armory"].values()]:
     add(t["n"]); add(t["d"])
     for v in t.get("lv", []):
         add(v)
+for t in runs["abilities"].values():
+    add(t["name"]); add(t["text"])
+    for v in t.values():
+        if isinstance(v, list):
+            for w in v:
+                if isinstance(w, str):
+                    add(w)
+for t in runs["bosses"]["returns"].values():
+    add(t["name"]); add(t["tip"])
 for t in [*runs["events"].values(), *runs["prototypes"].values()]:
     for k in ("name", "alarm", "go", "over", "hint", "won", "lost", "text"):
         add(t.get(k))

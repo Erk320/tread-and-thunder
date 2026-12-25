@@ -1,7 +1,7 @@
 """Makes the pictures of the events with the web version's drawing kit.
 Run from the project folder, then open http://127.0.0.1:8765/ in a browser and wait until the title says "done".
   python tools/export_events.py       the Frontline events: game/art/events, that map's ground and the "events" part of game/data/art.json
-  python tools/export_events.py run   the Survival runs: game/art/run, the eight new machines and the "run" part of art.json   (add ?only=kite,lever to the address for a few)
+  python tools/export_events.py run   the Survival runs: game/art/run, the twelve new machines and the "run" part of art.json   (add ?only=kite,lever to the address for a few)
 Only listens on this computer, and only writes to those places."""
 import http.server
 import json
@@ -11,7 +11,7 @@ import sys
 
 RUN = "run" in sys.argv
 GAME = "game/"
-NEW = "stowaway|stormcaller|kite|lurker|burrower|railguard|engine|wagon"
+NEW = "stowaway|stormcaller|kite|lurker|burrower|railguard|engine|wagon|warden|basilisk|generator|mirror"
 ALLOWED = re.compile(rf"art/(run/[a-z0-9_]+\.png|machines/({NEW})/[a-z0-9_]+\.png)" if RUN else r"art/(events/[a-z0-9_]+\.png|ground/frontline_\d_\d\.webp)")
 
 

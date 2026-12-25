@@ -151,6 +151,7 @@ func _process(dt: float) -> void:
 	if front: front.open_screens()
 	elif run: run.open_screens()
 	controls.layout(room)
+	controls.abilities = int(run.v(S.V_KITS)) if run else 1
 	controls.pause_box = Rect2(room.end.x - 52, room.position.y, 52, 48) if not run or not run.dialog() else Rect2()
 	if not get_tree().paused:
 		_t += dt
@@ -230,7 +231,7 @@ func _draw() -> void:
 	elif int(st[S.STATE]) != S.ENDED: _draw_death(st, me)
 	if int(st[S.STATE]) != S.ENDED:
 		if controls.device == Controls.TOUCH: _draw_stick(controls.drive, tr("Drive"), false); _draw_stick(controls.aim, tr("Aim and fire"), true)
-		_draw_ability(st, me)
+		_draw_abilities(st, me)
 	var maps: Variant = front if front else run
 	if maps and maps.big:
 		maps.draw_big()
@@ -441,19 +442,28 @@ func _draw_stick(k: Dictionary, text: String, fires: bool) -> void:
 	draw_circle(base + k.v * r, r * 0.42, Color(0.89, 0.25, 0.17, 0.9) if hot else Color(Ui.CREAM, 0.72 * a))
 	if not on: write(text, base + Vector2(0, r + 18), 16, Color(Ui.CREAM, 0.75), 1, 4)
 
-func _draw_ability(st: PackedFloat32Array, me: int) -> void:
-	var at := controls.ability_at
+# one button for each ability, with its own time
+func _draw_abilities(st: PackedFloat32Array, me: int) -> void:
+	if not run: _draw_ability(0, Art.json("tanks").tanks[view._tanks[view.player].id].ability, st[me + S.ABILITY_T], st[me + S.ABILITY_MAX], st[me + S.ALIVE] > 0); return
+	for i in controls.abilities:
+		var o := S.V_KIT + i * S.PER_KIT
+		_draw_ability(i, S.ABILITIES[int(run.v(o))], run.v(o + 1), run.v(o + 2), st[me + S.ALIVE] > 0, int(run.v(o + 3)))
+
+func _draw_ability(i: int, kind: String, left: float, all: float, alive: bool, level := 1) -> void:
+	var at := controls.ability_at[i]
 	var r := controls.ability_r
-	var left := st[me + S.ABILITY_T]
-	var ready := left <= 0 and st[me + S.ALIVE] > 0
-	draw_circle(at, r, Color("a3301f", 0.88) if ready else Color(0.08, 0.075, 0.06, 0.62))
+	var ready := left <= 0 and alive
+	var colour := Color("a3301f") if not run else Color(run.TIERS[int(run._runs.abilities[kind].tier)].c).darkened(0.35)
+	draw_circle(at, r, Color(colour, 0.88) if ready else Color(0.08, 0.075, 0.06, 0.62))
 	draw_arc(at, r, 0, TAU, 40, Color(Ui.CREAM, 0.95 if ready else 0.3), 3, true)
-	if controls.ability_down: draw_circle(at, r, Color(1, 1, 1, 0.2))
-	var kind: String = Art.json("tanks").tanks[view._tanks[view.player].id].ability
+	if controls.ability_down == i: draw_circle(at, r, Color(1, 1, 1, 0.2))
 	draw_texture_rect(Art.icon("ability_" + kind), Rect2(at - Vector2.ONE * r * 0.68, Vector2.ONE * r * 1.36), false, Color(1, 1, 1, 1.0 if ready else 0.35))
+	for k in level - 1: dot(at + Vector2.from_angle(PI / 2 + (k - (level - 2) / 2.0) * 0.4) * r, 5, Ui.GOLD)
 	if left > 0:
-		ring(at, r, 1 - left / maxf(st[me + S.ABILITY_MAX], 0.1), Ui.GOLD, 4)
+		ring(at, r, 1 - left / maxf(all, 0.1), Ui.GOLD, 4)
 		write(str(int(ceil(left))), at + Vector2(0, 10), 28, Color.WHITE, 1)
+	if controls.device == Controls.KEYS and controls.abilities > 1: write(["Q", "E", "R"][i], at + Vector2(r * 0.72, -r * 0.6), 15, Color(Ui.CREAM, 0.85), 1, 4)
+	elif controls.device == Controls.PAD and controls.abilities > 1: write(["RB", "LB", "A"][i], at + Vector2(r * 0.76, -r * 0.6), 14, Color(Ui.CREAM, 0.85), 1, 4)
 
 func _draw_cross(st: PackedFloat32Array, me: int) -> void:
 	var p := controls.mouse

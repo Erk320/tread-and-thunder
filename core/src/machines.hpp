@@ -3,7 +3,7 @@
 #pragma once
 
 namespace tt {
-inline int Survival::spawn_mob(int m, double x, double y, bool minion) {
+inline int Survival::spawn_mob(int m, double x, double y, bool minion, bool revenge) {
 	const int i = free_slot(m);
 	if (i < 0) return -1;
 	Unit &t = tanks[size_t(i)];
@@ -13,8 +13,9 @@ inline int Survival::spawn_mob(int m, double x, double y, bool minion) {
 	if (!flies && !world.walkable(world.index_at(x, y))) { const int n = world.nearest_walkable(world.index_at(x, y), 5); if (n >= 0) { x = n % world.w * TILE + 32; y = n / world.w * TILE + 32; } }
 	const int w = std::max(1, wave);
 	double hp = c.hp * (1 + 0.085 * (w - 1) + (w > 10 ? (w - 10) * 0.05 : 0)) * D.hp;
-	if (c.boss) { int place = 0; for (int k = 0; k < 3; k++) if (S.bosses[k] == m) place = k; hp = c.hp * D.hp * (1 + std::max(0, w / 5 - 1 - place) * 0.55); }
+	if (c.boss) { int place = 0; for (int k = 0; k < S.BOSSES; k++) if (S.bosses[k] == m) place = k; hp = c.hp * D.hp * (1 + std::max(0, w / 5 - 1 - place) * S.boss["late"].n(0.5)); }
 	t.mods.dmg = D.dmg * (1 + 0.035 * (w - 1)); t.mods.speed = 1 + std::min(0.25, w * 0.01);
+	if (c.boss && revenge) { t.revenge = true; hp *= S.boss["revenge_hp"].n(1); t.mods.dmg *= S.boss["revenge_dmg"].n(1); t.mods.speed *= S.boss["revenge_speed"].n(1); }
 	if (!c.boss && !minion && w >= 8 && m != M_SKITTER && m < FIRST_NEW_MACHINE && rng.chance(std::min(0.4, 0.1 + (w - 8) * 0.025))) {
 		t.elite = 1 + rng.below(3);
 		if (t.elite == EL_SWIFT) t.mods.speed *= 1.4;
@@ -31,7 +32,9 @@ inline int Survival::spawn_mob(int m, double x, double y, bool minion) {
 	if (m == M_BURROWER) { t.flying = t.ghost = true; q.cd = 1.2; }
 	if (m == M_LURKER) t.veil = 1;
 	mobs.push_back(i);
-	if (c.boss) emit(EV_BOSS, x, y, m, 0, 0, i);
+	q.hx = t.x; q.hy = t.y;
+	if (c.boss) emit(EV_BOSS, x, y, m, t.revenge, 0, i);
+	else if (m == M_GENERATOR) return i;
 	else if (!(seen_machines >> m & 1)) emit(EV_NEW_MACHINE, x, y, m);
 	seen_machines |= 1 << m;
 	return i;
@@ -61,7 +64,7 @@ inline void Survival::think(Unit &t, double dt) {
 	in.fire = false; in.mx = in.my = 0; m.n_links = 0;
 	m.defl = std::max(0.0, m.defl - dt); m.hit_t = std::max(0.0, m.hit_t - dt);
 	if (t.stun_t > 0) { m.laser = m.tell = -1; if (m.ph == 1) m.ph = 0; return; }
-	if ((m.look_t -= dt) <= 0) { m.look_t = 0.2 + rng.range(0, 0.1); m.tg = mob_target(t); m.los = m.tg >= 0 && world.los(t.x, t.y, tanks[size_t(m.tg)].x, tanks[size_t(m.tg)].y); }
+	if ((m.look_t -= dt) <= 0) { m.look_t = 0.2 + rng.range(0, 0.1); m.tg = mob_target(t); m.los = m.tg >= 0 && world.los(t.x, t.y, tanks[size_t(m.tg)].x, tanks[size_t(m.tg)].y) && !(m.tg == player && hidden(t)); }
 	if (m.tg < 0 || !tanks[size_t(m.tg)].alive) return;
 	Unit &tg = tanks[size_t(m.tg)];
 	const double dx = tg.x - t.x, dy = tg.y - t.y, d = std::max(1.0, std::hypot(dx, dy));
@@ -87,6 +90,9 @@ inline void Survival::think(Unit &t, double dt) {
 		case M_LURKER: mv = mind_lurker(t, m, tg, d, dt); break;
 		case M_BURROWER: mv = mind_burrower(t, m, tg, d, dt); break;
 		case M_RAILGUARD: mv = mind_railguard(t, m, tg, d, dt); break;
+		case M_WARDEN: mv = mind_warden(t, m, tg, d, dt); break;
+		case M_BASILISK: mv = mind_basilisk(t, m, tg, d, dt); break;
+		case M_GENERATOR: mind_generator(t, m, tg, d, dt); return;
 		default: break;
 	}
 	if (!t.alive) return;
@@ -164,8 +170,17 @@ inline bool Survival::charger(Unit &t, Mind &m, const Unit &tg, double d, double
 	}
 	if (m.ph == 2) {
 		m.ph_t -= dt;
-		if (m.ph_t < length - 0.2 && std::hypot(t.vx, t.vy) < t.def->dash * 0.3) { t.dash_t = 0; t.stun_t = t.def->boss ? 1.6 : 1.1; m.ph = 0; m.cd = 2.6; emit(EV_STALL, t.x, t.y, 0, 0, 0, t.id); }
-		else if (m.ph_t <= 0) { m.ph = 0; m.cd = rng.range(2.4, 3.8); }
+		if (t.revenge && machine(t) == M_JUGG && (m.sh_t -= dt) <= 0) { m.sh_t = 0.12; fires.push_back({ t.x - std::cos(t.dash_dir) * 30, t.y - std::sin(t.dash_dir) * 30, 34, time * 7, 9999, 5 }); }
+		const bool wall = m.ph_t < length - 0.2 && std::hypot(t.vx, t.vy) < t.def->dash * 0.3;
+		if ((wall || m.ph_t <= 0) && t.revenge && machine(t) == M_JUGG && m.combo < 2) { // it rebounds and comes again
+			m.combo++; m.ph = 1; m.ph_t = std::min(wind_up, 0.55); m.sh_t = 0; t.dash_t = 0;
+			if (wall) { t.vx = -std::cos(t.dash_dir) * 260; t.vy = -std::sin(t.dash_dir) * 260; emit(EV_STALL, t.x, t.y, 0, 0, 0, t.id); }
+			emit(EV_CHARGE, t.x, t.y, 1, 0, 0, t.id);
+			out = {};
+			return true;
+		}
+		if (wall) { t.dash_t = 0; t.stun_t = (t.def->boss ? 1.6 : 1.1) + (t.revenge ? 0.8 : 0); m.ph = 0; m.combo = 0; m.cd = 2.6; emit(EV_STALL, t.x, t.y, 0, 0, 0, t.id); }
+		else if (m.ph_t <= 0) { m.ph = 0; m.combo = 0; m.cd = rng.range(2.4, 3.8) * (t.loose ? 0.6 : 1); }
 		out = { std::cos(t.dash_dir), std::sin(t.dash_dir) };
 		return true;
 	}
@@ -240,6 +255,7 @@ inline Pt Survival::mind_jugg(Unit &t, Mind &m, Unit &tg, double d, double dt) {
 }
 inline Pt Survival::mind_overseer(Unit &t, Mind &m, Unit &, double d, double dt) {
 	const bool rage = t.hp < t.max_hp * 0.5;
+	if (t.revenge && !t.fake && t.hp < t.max_hp * (m.stage == 0 ? 0.67 : 0.34) && m.stage < 2) { m.stage++; split(t); return {}; }
 	if (m.ph == 3) { // spins and fires in a spiral
 		m.ph_t -= dt; m.sh_t -= dt; m.spin += dt * (rage ? 1.5 : 1.1) * m.side; m.side_t = 1;
 		if (m.sh_t <= 0) {
@@ -266,15 +282,16 @@ inline Pt Survival::mind_overseer(Unit &t, Mind &m, Unit &, double d, double dt)
 		m.seq = (m.seq + 1) % 4;
 		if (m.seq == 1) { m.ph = 3; m.ph_t = rage ? 4 : 3; m.sh_t = 0.5; emit(EV_CHARGE, t.x, t.y, 0, 0, 0, t.id); }
 		else if (m.seq == 2 && m.los) { m.ph = 1; m.ph_t = 1.3; m.aim = t.turret; emit(EV_CHARGE, t.x, t.y, 0, 0, 0, t.id); }
-		else if (m.seq == 3) { summon(t, rage ? M_RAIDER : M_SKITTER, rage ? 3 : 4); m.move = 2.6; }
+		else if (m.seq == 3 && !t.fake) { summon(t, rage ? M_RAIDER : M_SKITTER, rage ? 3 : 4); m.move = 2.6; }
 		else { volley(t, rage ? 11 : 7, 1.5, t.turret, 340); m.move = 1.5; }
 	}
 	return hold(t, m, d, 210, 380);
 }
 inline Pt Survival::mind_goliath(Unit &t, Mind &m, Unit &tg, double d, double dt) {
 	const bool rage = t.hp < t.max_hp * 0.5;
+	if (rage && t.revenge && !t.loose) { t.loose = true; t.mods.speed *= 1.75; t.stun_t = 1.2; m.cd = 0.4; m.ph = 0; m.tell = -1; emit(EV_LOOSE, t.x, t.y, 0, 0, 0, t.id); return {}; }
 	Pt v;
-	if (charger(t, m, tg, d, dt, 560, 1, 0.8, v)) return v;
+	if (charger(t, m, tg, d, dt, 560, t.loose ? 0.7 : 1, 0.8, v)) return v;
 	if (m.shots > 0) {
 		if ((m.sh_t -= dt) <= 0) {
 			m.sh_t = rage ? 0.26 : 0.36; m.shots--;

@@ -2,6 +2,7 @@ class_name BattleView
 extends Node2D
 # One battle on screen. The C++ core decides everything; this file turns its list of numbers into pictures, light, sound and shaking.
 signal happened(events: PackedFloat32Array)
+signal loud(at: Vector2, how: float) # something that makes the fight hotter
 signal map_changed # a wall, wreck or bridge appeared or went away
 const ROOM := [384, 512, 1536, 384] # how many quads fit: ground, air, sky, lights
 const PER_LAMP := 5 # x, y, light, light of a building, is it off
@@ -53,6 +54,11 @@ var _headlight: PointLight2D
 var _sun := DirectionalLight2D.new()
 var _tint := CanvasModulate.new()
 var _screen := ColorRect.new()
+var wind := 0.0 # now, 0 to about 1.5
+var gusty := 1.6
+var _wind_t := randf() * 50
+var _wind_tell := 0.0
+var _drift := randf() * 3000
 var _screen_layer := CanvasLayer.new()
 var _dark: SubViewport
 var _dark_quads: MultiMeshInstance2D
@@ -90,6 +96,7 @@ func _ready() -> void:
 	_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.material = Art.shader("screen")
+	(_screen.material as ShaderMaterial).set_shader_parameter("banks", Art.fx("clouds"))
 	_screen_layer.add_child(_screen)
 
 func _lamp(px: int) -> PointLight2D:
@@ -258,6 +265,33 @@ func add_weather(w: Weather) -> void:
 	_screen_layer.add_child(w)
 	_screen_layer.move_child(w, 0)
 
+# The wind comes in gusts. Trees, leaves, dust, snow, mist and the sound all follow this one number.
+func _blow(dt: float) -> void:
+	_wind_t += dt
+	var base: float = map.theme.get("wind", 0.0)
+	var storm := 0.0
+	if run: storm = maxf(surv(S.V_WIND), surv(S.V_RAIN) * 0.6)
+	for w in _weathers: if w != _weather and w._kind == "rain": storm = maxf(storm, w.modulate.a * 0.6)
+	var gust := 0.5 + 0.5 * sin(_wind_t * 0.31) * sin(_wind_t * 0.117 + 1.3)
+	wind = base * (0.45 + 0.9 * gust * gust * gusty) + storm
+	_drift += dt * (14 + 130 * wind)
+	for w in _weathers: w.wind = wind
+	_wind_tell -= dt
+	if _wind_tell <= 0:
+		_wind_tell = 0.1
+		map.set_wind(wind)
+		core.set_wind(wind)
+	var m := _screen.material as ShaderMaterial
+	var mist: Array = map.theme.get("mist", ["#ffffff", 0.0])
+	var c := Color(mist[0])
+	c.a = mist[1] * [0.0, 0.8, 1.0][Settings.effects] * (0.75 + 0.5 * gust)
+	if run and surv(S.V_FOG) > 0: c = c.lerp(Color(0.62, 0.68, 0.74, 0.5), surv(S.V_FOG))
+	m.set_shader_parameter("mist", c)
+	var span := get_viewport_rect().size / zoom
+	m.set_shader_parameter("span", span)
+	m.set_shader_parameter("corner_at", cam.get_screen_center_position() - span / 2)
+	m.set_shader_parameter("drift", _drift)
+
 func set_haze(c: Color) -> void:
 	(_screen.material as ShaderMaterial).set_shader_parameter("haze", c)
 
@@ -386,7 +420,7 @@ func _draw_tanks(dt: float) -> void:
 		n.rotation = hull
 		n.modulate.a = alpha
 		if run: # cold when slowed, pale blue when stunned, bigger when special
-			var c := Color(0.72, 0.95, 1.25) if state[o + S.SLOWED] > 0 or bits & S.STUNNED else Color.WHITE
+			var c := Color(0.72, 0.95, 1.25) if state[o + S.SLOWED] > 0 or bits & (S.STUNNED | S.BRAKED) else Color(1.2, 0.68, 0.6) if bits & S.REVENGE else Color.WHITE
 			n.modulate = Color(c, alpha)
 			n.scale = Vector2.ONE * (1.12 if state[o + S.ELITE] > 0 else 1.0)
 			if t.plate: t.plate.visible = not bits & S.PLATE_GONE
@@ -544,6 +578,7 @@ func _draw_light(dt: float) -> void:
 		l.color = Color(f[o + 2], f[o + 3], f[o + 4])
 		l.energy = minf(1.6, f[o + 5] * 1.2)
 		l.texture_scale = f[o + 6] / 128.0
+	_blow(get_process_delta_time())
 	var m := _screen.material as ShaderMaterial
 	var low := 0.0
 	if player >= 0:
@@ -615,6 +650,7 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 			var w := int(e[i + 4])
 			var tank := about(kind_of(id))
 			Sound.play("rail" if w == S.RAILGUN else "missile" if w == S.HOMING else tank.sound, at)
+			loud.emit(at, 0.05)
 			if mine: shake(tank.get("shake", 0.0))
 		S.EV_BARRAGE:
 			Sound.play("barrage", at)
@@ -623,20 +659,26 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 		S.EV_MINE_DROP: Sound.play("minedrop", at)
 		S.EV_MINE_ARMED: Sound.play("minebeep", at, 0.5)
 		S.EV_HIT: Sound.play("hit", at)
+		S.EV_FADE: if map.water_at(at): Sound.play("splash", at, 0.5)
 		S.EV_SHIELD_HIT: Sound.play("shield", at, 0.7)
 		S.EV_WALL_HIT: Sound.play("wall", at, 0.65)
 		S.EV_PROP_HIT: Sound.play("wall", at, 0.4)
 		S.EV_BOUNCE, S.EV_CLASH: Sound.play("ricochet", at, 0.7)
 		S.EV_HURT:
+			if mine or int(e[i + 7]) == player: loud.emit(at, 0.16)
 			var by := int(e[i + 7])
 			if player >= 0 and not mine and (by == player or (by >= 0 and roster[by * S.PER_ROSTER + S.R_TURRET_OF] == player)):
-				Sound.play_here("hitmark")
+				if not (run and int(state[S.HEAD + id * S.PER_TANK + S.BITS]) & S.SHUT): Sound.play_here("hitmark")
 				Buzz.short(12)
 			elif mine:
 				shake(0.25)
+				Sound.play_here("hit_me", clampf(a / 14.0, 0.35, 1.0))
 				Buzz.short(35)
 		S.EV_EXPLOSION:
 			Sound.play("explosion", at)
+			loud.emit(at, 0.2)
+			if map.water_at(at): Sound.play("splash", at)
+			else: _later(0.35, "rubble", at)
 			var alive := player >= 0 and state[S.HEAD + player * S.PER_TANK + S.ALIVE] > 0
 			var d := at.distance_to(tank_at(player) if alive else _at)
 			if d < 750:
@@ -669,7 +711,7 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 		S.EV_LANCE: Sound.play("charge", at)
 		S.EV_TURRET_UP: Sound.play("build", at)
 		S.EV_TURRET_GONE: Sound.play("crate", at)
-		S.EV_ARMOR: Sound.play("ricochet", at, 0.5)
+		S.EV_ARMOR: Sound.play("shut" if run and int(state[S.HEAD + id * S.PER_TANK + S.BITS]) & S.SHUT else "ricochet", at, 0.6)
 		S.EV_WHISTLE: Sound.play("whistle", at)
 		S.EV_PLANE: Sound.play("plane", at)
 		S.EV_CRATE: Sound.play("crate", at)
@@ -684,8 +726,12 @@ func _event(e: PackedFloat32Array, i: int) -> void:
 				if near > 0 and kind != S.BRIDGE: shake(0.8 * near)
 		_: if run: run.event(e, i)
 
+func _later(t: float, sound: String, at: Vector2) -> void:
+	get_tree().create_timer(t, false).timeout.connect(func(): Sound.play(sound, at))
+
 func _tank_gone(id: int, at: Vector2) -> void:
 	var small: bool = run != null and id != player and about(kind_of(id)).get("cost", 9) < 3 # a buggy is not a tank
+	loud.emit(at, 0.25)
 	Sound.play("explosion" if small else "explosion_big", at, 0.8 if small else 1.1)
 	if player >= 0 and id != player and state[S.HEAD + player * S.PER_TANK + S.ALIVE] > 0:
 		var d := at.distance_to(tank_at(player))

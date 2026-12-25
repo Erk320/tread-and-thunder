@@ -15,6 +15,7 @@ var sky := Node2D.new()
 var roofs := Node2D.new() # walls and buildings, row by row
 var shadows := {} # name -> [Rect2 on the ground, height, is it round]; for things an event can remove
 var tiles := PackedByteArray()
+var _swaying: Array[ShaderMaterial] = [] # bushes and trees
 var w := 0
 var h := 0
 var _covered := {}
@@ -65,6 +66,7 @@ func build(id: String, picture_only := false) -> void:
 	for st in data.structs:
 		for j in int(st.h): for i in int(st.w): _covered[Vector2i(int(st.tx) + i, int(st.ty) + j)] = true
 	var wind := Art.shader("sway")
+	_swaying = [wind]
 	wind.set_shader_parameter("amount", 0.035)
 	wind.set_shader_parameter("pace", 1.5)
 	var upper: Array[Node2D] = [] # drawn row by row, so nearer things overlap farther ones
@@ -103,6 +105,7 @@ func build(id: String, picture_only := false) -> void:
 		if st.type in bare: shadows["%d %d" % [st.tx, st.ty]] = [Rect2(Vector2(st.tx, st.ty) * T, Vector2(st.w, st.h) * T), float(a.shadow), a.get("round", false)]
 		if st.h * T - a.oy > 40: _structs.append([s, Rect2(st.tx * T - 6, st.ty * T + a.oy + 4, st.w * T + 12, 2 - a.oy)])
 	var leaves := Art.shader("sway")
+	_swaying.append(leaves)
 	for p in data.props:
 		var at := Vector2(p.tx + 0.5, p.ty + 0.5) * T
 		_prop_at.append(at)
@@ -196,6 +199,12 @@ func add_upper(s: Node2D, row: int) -> void:
 
 func house(at: Vector2i) -> Sprite2D:
 	return _houses.get(at)
+
+func set_wind(gust: float) -> void:
+	for m in _swaying: m.set_shader_parameter("gust", gust)
+
+func water_at(at: Vector2) -> bool:
+	return tile(int(at.x / T), int(at.y / T)) == 3
 
 func set_tiles(box: Rect2i, kind: int) -> void:
 	for y in range(box.position.y, box.end.y): for x in range(box.position.x, box.end.x): tiles[y * w + x] = kind

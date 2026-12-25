@@ -26,7 +26,7 @@ class BattleCore : public RefCounted {
 	// Frontline adds a block of its own at the end of the list; HEAD[25] says where it starts
 	enum { F_HEAD = 44, PER_ZONE = 10, PER_STRIKE = 4, PER_DROP = 3, PER_PLANE = 3, PER_SITE = 21, PER_SMOKE = 4, PER_INTEL = 4 };
 	// and so does Survival; HEAD[26] says where it starts
-	enum { V_HEAD = 84, V_PRICES = 10, PER_POI = 3, PER_SLOT = 2, PER_CACHE = 6, PER_CELL = 3, PER_WARNING = 4, PER_FLYER = 3, PER_PLATE = 4, V_FIXED = tt::MO_COUNT + V_PRICES + tt::POI_COUNT * PER_POI };
+	enum { V_HEAD = 90, V_PRICES = 10, PER_POI = 3, PER_SLOT = 2, PER_CACHE = 6, PER_CELL = 3, PER_WARNING = 4, PER_FLYER = 3, PER_PLATE = 4, V_FIXED = tt::MO_COUNT + V_PRICES + tt::POI_COUNT * PER_POI };
 	tt::Data data;
 	tt::Battle skirmish{ data };
 	tt::Frontline front{ data };
@@ -75,6 +75,7 @@ protected:
 		ClassDB::bind_method(D_METHOD("lamps"), &BattleCore::lamps);
 		ClassDB::bind_method(D_METHOD("turret_landed", "at"), &BattleCore::turret_landed);
 		ClassDB::bind_method(D_METHOD("set_quality", "quality"), &BattleCore::set_quality);
+		ClassDB::bind_method(D_METHOD("set_wind", "strength"), &BattleCore::set_wind);
 		ClassDB::bind_method(D_METHOD("layout"), &BattleCore::layout);
 		ClassDB::bind_method(D_METHOD("deploy", "zone", "tank", "go"), &BattleCore::deploy);
 		ClassDB::bind_method(D_METHOD("order", "zone"), &BattleCore::order);
@@ -115,7 +116,7 @@ public:
 			surv.run = tt::RunConfig();
 			const PackedInt32Array bought = s.get("armory", PackedInt32Array());
 			for (int i = 0; i < tt::AR_COUNT && i < bought.size(); i++) surv.run.armory[i] = int(tt::clampd(bought[i], 0, data.surv.armory_max[i]));
-			surv.run.deck = int(s.get("deck", (1 << tt::RE_COUNT) - 1)); surv.run.event = int(s.get("event", -1)); surv.run.event_wave = int(s.get("event_wave", 0));
+			surv.run.deck = int(s.get("deck", (1 << tt::RE_COUNT) - 1)); surv.run.event = int(s.get("event", -1)); surv.run.event_wave = int(s.get("event_wave", 0)); surv.run.practice = int(s.get("practice", -1));
 		}
 		const tt::Json map = tt::Json::parse(text(map_text));
 		const std::string error = now->start(c, map);
@@ -125,7 +126,7 @@ public:
 		remember();
 		return "";
 	}
-	// flags: 1 aiming, 2 fire, 4 ability, 8 tap, 16 aim help, 32 mouse, 64 game controller
+	// flags: 1 aiming, 2 fire, 4 ability, 8 tap, 16 aim help, 32 mouse, 64 game controller, 128 and 256 the second and third ability of a Survival run
 	// reach = how far away the mouse points
 	PackedFloat32Array frame(double dt, Vector2 move, double aim, int flags, Rect2 view, double reach) {
 		tt::Battle &battle = *now;
@@ -135,6 +136,7 @@ public:
 		in.aiming = flags & 1; in.fire = flags & 2; in.assist = flags & 16; in.mouse = flags & 32; in.cone = flags & 64 ? 0.18 : 0.2;
 		if (flags & 4) in.ability = true;
 		if (flags & 8) in.tap = true;
+		in.extra |= flags >> 6 & 6;
 		const tt::View v{ view.position.x, view.position.y, view.position.x + view.size.x, view.position.y + view.size.y };
 		ahead += std::min(dt, 0.1); // after a hiccup the battle slows down instead of jumping
 		int steps = 0;
@@ -193,8 +195,9 @@ public:
 		d["machines"] = surv.seen_machines; d["time"] = surv.time;
 		return d;
 	}
-	// only for tests: 0 go to this wave, 1 scrap, 2 fit a module, 3 put the player here, 4 full armor, 5 a machine here, 6 a prototype, 7 a power cell, 8 landmark on, 9 let the bot drive, 10 no machines
+	// only for tests: 0 go to this wave, 1 scrap, 2 fit a module, 3 put the player here, 4 full armor, 5 a machine here, 6 a prototype, 7 a power cell, 8 landmark on, 9 let the bot drive, 10 no machines, 11 an ability in slot y, 12 ready again, 13 the boss at this part of its health, 14 a machine that came back, 15 offer an ability
 	void lab(int what, double x, double y) {
+		if (what == 16 && now) { fx.event(*now, tt::Event{ float(tt::EV_EXPLOSION), float(x), float(y), 95, 0, 0, -1, -1 }); return; } // only the picture of a blast
 		if (!survived() || surv.player < 0) return;
 		tt::Unit &p = surv.tanks[size_t(surv.player)];
 		const int n = int(x);
@@ -209,6 +212,11 @@ public:
 		else if (what == 8 && n >= 0 && n < tt::POI_COUNT) surv.pois[size_t(n)].prog = 1;
 		else if (what == 9) surv.autopilot(data.skill_at(x));
 		else if (what == 10) for (int i : surv.mobs) surv.tanks[size_t(i)].alive = false; // clears the field
+		else if (what == 11 && n > 0 && n < tt::A_COUNT) surv.give_ability(n, int(y));
+		else if (what == 12) { p.ability_t = 0; for (tt::Kit &k : surv.kit) k.t = 0; }
+		else if (what == 13) { for (int i : surv.mobs) if (surv.tanks[size_t(i)].def->boss) surv.tanks[size_t(i)].hp = surv.tanks[size_t(i)].max_hp * x; }
+		else if (what == 14 && n >= 0 && n < tt::M_COUNT) surv.spawn_mob(n, p.x + std::cos(y) * 380, p.y + std::sin(y) * 380, false, true);
+		else if (what == 15) { tt::Dialog d; d.type = tt::DLG_ABILITY; d.rarity = n; surv.dialogs.push_back(d); }
 		pass_on();
 	}
 	// per tank: class at the start, team, colour, skin, name, is it the player, squad, tank that built this gun turret
@@ -226,6 +234,7 @@ public:
 	}
 	PackedFloat32Array lamps() const { PackedFloat32Array out; for (const tt::Lamp &l : now->lamps) for (double v : { l.x, l.y, l.r, double(l.bare), double(l.off) }) out.push_back(float(v)); return out; } // bare = light of a building, there is no lamp to draw
 	void turret_landed(Vector2 at) { fx.turret_landed(at.x, at.y); }
+	void set_wind(double w) { fx.wind = float(tt::clampd(w, 0, 2)); } // now and then, not every frame
 	void set_quality(double q) { fx.quality = float(tt::clampd(q, 0.3, 1)); }
 	// sizes of the blocks in the state list and the number of event types, so a test can compare them with state.gd
 	PackedInt32Array layout() const { PackedInt32Array out; for (int v : { int(HEAD), int(PER_TANK), int(PER_BULLET), int(PER_MINE), int(PER_ITEM), int(PER_SCRAP), int(PER_SPOT), int(tt::EV_TOTAL), int(PER_ROSTER), int(PER_RESULT), int(F_HEAD), int(PER_ZONE), int(PER_STRIKE), int(PER_DROP), int(PER_PLANE), int(PER_SITE), int(PER_SMOKE), int(PER_INTEL), int(V_HEAD), int(V_FIXED), int(PER_CACHE), int(PER_WARNING), int(PER_PLATE) }) out.push_back(v); return out; }
@@ -299,7 +308,7 @@ private:
 		for (int i = 0; i < tt::PR_COUNT; i++) bits |= int(s.proto[i]) << i;
 		for (int i = 0; i < tt::SY_COUNT; i++) syn |= int(s.syn[i]) << i;
 		for (size_t i = 0; i < s.gates.size(); i++) closed |= int(s.gates[i].closed) << i;
-		for (int i : s.mobs) if (s.tanks[size_t(i)].alive && s.tanks[size_t(i)].def->boss && boss < 0) boss = i;
+		for (int i : s.mobs) if (s.tanks[size_t(i)].alive && s.tanks[size_t(i)].def->boss && !s.tanks[size_t(i)].fake && boss < 0) boss = i;
 		for (const tt::Lamp &l : s.lamps) off += l.off;
 		const tt::Dialog &d = s.dialog;
 		auto pick = [&](size_t i) { return i < d.choices.size() ? double(d.choices[i]) : -1.0; };
@@ -309,6 +318,9 @@ private:
 				double(s.ev), double(s.ev_stage), s.ev_t, double(s.ev_spot), s.rain, s.fog, s.flood, s.wind, s.quake, s.tx, s.ty, s.lever, s.train_x, double(s.phase == tt::PH_REST && s.dialogs.empty() && !s.event_busy()), double(s.roofs_open), double(s.wagon_shop), double(s.bought), double(closed), s.train_stopped ? 1.0 : s.train_gone ? 2.0 : 0.0,
 				double(fall.on), double(fall.x), double(fall.y), double(fall.z), double(fall.a), double(off),
 				double(s.slots.size()), double(s.caches.size()), double(s.cells.size()), double(s.warnings.size()), double(s.planes.size()), double(s.plates.size()) }) *p++ = float(v);
+		*p++ = float(s.kits);
+		for (const tt::Kit &q : s.kit) for (double v : { double(q.a), q.t, q.max, double(q.level) }) *p++ = float(v);
+		for (double v : { boss >= 0 ? s.minds[size_t(boss)].open : 0.0, double(s.parts_left()), s.brake_t, double(s.run.practice), double(s.beam_t > 0) }) *p++ = float(v);
 		p = start + V_HEAD;
 		for (int v : s.levels) *p++ = float(v);
 		for (int i = 0; i < V_PRICES; i++) *p++ = float(s.price(i));
@@ -324,7 +336,7 @@ private:
 	int bits(const tt::Unit &t) const {
 		if (!survived()) return 0;
 		const tt::Mind &m = surv.minds[size_t(t.id)];
-		return int(t.stun_t > 0) | int(t.burn_t > 0) << 1 | int(m.plate >= 0) << 2 | int(t.ghost) << 3 | int(t.decor) << 4 | int(m.marked) << 5 | int(t.def->boss) << 6 | int(t.flying) << 7;
+		return int(t.stun_t > 0) | int(t.burn_t > 0) << 1 | int(m.plate >= 0) << 2 | int(t.ghost) << 3 | int(t.decor) << 4 | int(m.marked) << 5 | int(t.def->boss) << 6 | int(t.flying) << 7 | int(t.fake) << 8 | int(t.revenge) << 9 | int(m.shut) << 10 | int(t.loose) << 11 | int(surv.brake_t > 0 && t.team == 1 && !t.decor) << 12;
 	}
 	PackedFloat32Array state(double k, int steps) const {
 		const tt::Battle &b = *now;

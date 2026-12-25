@@ -5,8 +5,9 @@
 
 namespace tt {
 enum Weapon : uint8_t { W_NONE, W_TRIPLE, W_HOMING, W_RICOCHET, W_RAILGUN };
-enum Ability : uint8_t { A_NONE, A_DASH, A_BARRAGE, A_MINE, A_SHIELD_WAVE, A_TURRET, A_LANCE, A_SMOKE };
-inline const char *const ABILITY_IDS[] = { "", "dash", "barrage", "mine", "shieldwave", "turret", "lance", "smoke" };
+// the first seven belong to the tanks, the others can only be found in a Survival run
+enum Ability : uint8_t { A_NONE, A_DASH, A_BARRAGE, A_MINE, A_SHIELD_WAVE, A_TURRET, A_LANCE, A_SMOKE, A_SHOCK, A_SALVO, A_REPAIR, A_OVERDRIVE, A_WELL, A_BEAM, A_BRAKE, A_IRONCLAD, A_COUNT };
+inline const char *const ABILITY_IDS[] = { "", "dash", "barrage", "mine", "shieldwave", "turret", "lance", "smoke", "shock", "salvo", "repair", "overdrive", "well", "beam", "brake", "ironclad" };
 // the seven tanks, same order as "order" in tanks.json, checked while loading
 enum ClassIndex : int { SCOUT, STRIKER, TITAN, GUARDIAN, SAPPER, LONGBOW, HOWITZER, CLASS_COUNT };
 inline const char *const CLASS_IDS[CLASS_COUNT] = { "scout", "striker", "titan", "guardian", "sapper", "longbow", "howitzer" };
@@ -53,8 +54,8 @@ struct EventData { EventDef kind[FE_COUNT]; int draw_min = 0, draw_max = 0; doub
 
 // ---------- Survival, from survival.json and runs.json ----------
 // The first twelve are in survival.json, the others in runs.json. Checked while loading.
-enum Machine : int { M_SKITTER, M_RAIDER, M_LANCER, M_BRUTE, M_MORTAR, M_MENDER, M_CARRIER, M_JUGG, M_OVERSEER, M_GOLIATH, M_SENTRY, M_DRONE, M_STOWAWAY, M_STORMCALLER, M_KITE, M_LURKER, M_BURROWER, M_RAILGUARD, M_ENGINE, M_WAGON, M_COUNT };
-inline const char *const MACHINE_IDS[M_COUNT] = { "skitter", "raider", "lancer", "brute", "mortar", "mender", "carrier", "jugg", "overseer", "goliath", "sentry", "drone", "stowaway", "stormcaller", "kite", "lurker", "burrower", "railguard", "engine", "wagon" };
+enum Machine : int { M_SKITTER, M_RAIDER, M_LANCER, M_BRUTE, M_MORTAR, M_MENDER, M_CARRIER, M_JUGG, M_OVERSEER, M_GOLIATH, M_SENTRY, M_DRONE, M_STOWAWAY, M_STORMCALLER, M_KITE, M_LURKER, M_BURROWER, M_RAILGUARD, M_ENGINE, M_WAGON, M_WARDEN, M_BASILISK, M_GENERATOR, M_MIRROR, M_COUNT };
+inline const char *const MACHINE_IDS[M_COUNT] = { "skitter", "raider", "lancer", "brute", "mortar", "mender", "carrier", "jugg", "overseer", "goliath", "sentry", "drone", "stowaway", "stormcaller", "kite", "lurker", "burrower", "railguard", "engine", "wagon", "warden", "basilisk", "generator", "mirror" };
 constexpr int FIRST_NEW_MACHINE = M_STOWAWAY, MACHINE_CLASS = CLASS_COUNT + 1; // class number of a machine = MACHINE_CLASS + Machine
 enum Module : int { MO_HEAVY, MO_AUTO, MO_VELOCITY, MO_CRIT, MO_CRYO, MO_PLATE, MO_MECH, MO_TURBO, MO_OVER, MO_MAGNET, MO_TWIN, MO_PIERCE, MO_FRAG, MO_FIRE, MO_ARC, MO_REACT, MO_RAM, MO_CARGO, MO_BARRIER, MO_DRONE, MO_WIND, MO_COUNT };
 inline const char *const MODULE_IDS[MO_COUNT] = { "heavy", "auto", "velocity", "crit", "cryo", "plate", "mech", "turbo", "over", "magnet", "twin", "pierce", "frag", "fire", "arc", "react", "ram", "cargo", "barrier", "drone", "wind" };
@@ -74,6 +75,7 @@ struct ModuleDef { int rarity = 0, max = 1; };                                 /
 struct WaveDef { std::vector<std::pair<int, int>> groups; };                   // machine, how many
 struct ThemeDef { std::vector<std::pair<int, double>> weights; };
 struct Hardness { double hp = 1, dmg = 1, scrap = 1, cores = 1; };
+struct AbilityDef { int tier = 1; double cd = 10; Json q; };                     // tier 1 = of the tanks, 2 stronger, 3 strongest
 struct Crack { int gate = 0; std::vector<Pt> line; Box rubble; };
 struct Roof { std::string type; int tx = 0, ty = 0; Pt cache; };
 struct RunEventDef { int first = 4, last = 12, lasts = 1, enemy = -1, count = 1; double warn = 15; };
@@ -88,7 +90,13 @@ struct SurvivalData {
 	std::vector<std::pair<int, int>> shop, loot;                                 // gear or power, price or weight
 	std::vector<WaveDef> waves;
 	std::vector<ThemeDef> themes;
-	int bosses[3] = {};
+	static constexpr int BOSSES = 5;
+	int bosses[BOSSES] = {};                                                     // waves 5, 10, 15, 20 and 25; they come back from wave 30
+	Json boss;                                                                   // the numbers of the bosses, by name
+	AbilityDef abil[A_COUNT];
+	Json plan;                                                                   // when abilities are offered
+	Json practice;
+	int late_from = 16; double late_chance = 0; std::vector<int> late_again;     // events after the first part of a run
 	Hardness hard[5];
 	double none = 0, one = 0, two = 0; int first_wave = 4, gap = 3, boss_every = 5;
 	RunEventDef event[RE_COUNT];
@@ -230,11 +238,18 @@ struct Data {
 		for (const auto &q : s.loot) if (q.first < 0) return "survival.json hides something unknown";
 		for (const Json &q : j["waves"].arr) { WaveDef w; for (const Json &g : q["g"].arr) w.groups.push_back({ find(MACHINE_IDS, M_COUNT, g[0].str), g[1].i() }); s.waves.push_back(w); }
 		for (const Json &q : j["late_wave_themes"].arr) { ThemeDef t; for (const auto &w : q["w"].obj) t.weights.push_back({ find(MACHINE_IDS, M_COUNT, w.first), w.second.n() }); s.themes.push_back(t); }
-		for (int k = 0; k < 3; k++) s.bosses[k] = find(MACHINE_IDS, M_COUNT, j["boss_order"][k].str);
+		s.boss = runs["bosses"]; s.plan = runs["ability_plan"]; s.practice = runs["practice"];
+		for (int k = 0; k < SurvivalData::BOSSES; k++) if ((s.bosses[k] = find(MACHINE_IDS, M_COUNT, s.boss["order"][k].str)) < 0) return "runs.json needs five bosses";
+		for (int k = A_DASH; k < A_COUNT; k++) {
+			const Json &q = runs["abilities"][ABILITY_IDS[k]];
+			if (!q.has("cd")) return std::string("runs.json misses the ability ") + ABILITY_IDS[k];
+			s.abil[k] = { q["tier"].i(1), q["cd"].n(10), q };
+		}
 		if (runs["difficulty"].size() != 5) return "runs.json needs five difficulties";
 		for (int k = 0; k < 5; k++) { const Json &q = runs["difficulty"][k]; s.hard[k] = { q["hp"].n(1), q["dmg"].n(1), q["scrap"].n(1), q["cores"].n(1) }; }
 		const Json &d = runs["director"];
 		s.none = d["none"].n(); s.one = d["one"].n(); s.two = d["two"].n(); s.first_wave = d["first_wave"].i(4); s.gap = d["gap"].i(3); s.boss_every = d["boss_every"].i(5);
+		s.late_from = d["late_from"].i(16); s.late_chance = d["late_chance"].n(); for (const Json &q : d["late_again"].arr) s.late_again.push_back(find(RUN_EVENT_IDS, RE_COUNT, q.str));
 		for (int k = 0; k < RE_COUNT; k++) {
 			const Json &q = runs["events"][RUN_EVENT_IDS[k]];
 			if (!q.has("waves")) return std::string("runs.json misses ") + RUN_EVENT_IDS[k];

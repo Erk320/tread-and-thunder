@@ -33,6 +33,7 @@ public:
 	std::vector<Quad> low, mid, high, light;     // under the tanks, around the tanks, over everything, night light map
 	std::vector<Mark> marks;                     // new marks on the ground since the last take
 	std::vector<Flash> flashes;                  // the few brightest spots, for real lights that shape the pictures
+	float wind = 0;                              // how hard it blows, 0 to 1; the map decides
 	float quality = 1;                           // 0.4 to 1: how many particles
 	double clock = 0;
 
@@ -54,8 +55,9 @@ public:
 		const Json &t = themes_[theme.c_str()];
 		dust_ = Rgb::hex(t["dustColor"].str); wall_lo_ = Rgb::hex(t["wallLo"].str); crate_ = Rgb::hex(t["crate"].str); crate_light_ = Rgb::hex(t["crateLight"].str);
 		brick_top_ = Rgb::hex(t["brickTop"].str); brick_side_ = Rgb::hex(t["brickSide"].str);
+		if (t["tree"].arr.size() > 1) { leaf_ = Rgb::hex(t["tree"].arr[0].str); leaf_light_ = Rgb::hex(t["tree"].arr[1].str); }
 		dusty_ = theme != "foundry"; rain_ = t["ambient"].str == "rain"; night_ = b.cfg.night;
-		low_.clear(); high_.clear(); marks.clear(); wrecks_.clear(); flashes.clear(); casings_.clear();
+		low_.clear(); high_.clear(); marks.clear(); wrecks_.clear(); flashes.clear(); casings_.clear(); burns_.clear();
 		per_tank_.assign(b.tanks.size(), PerTank());
 		lava_.clear(); tele_.clear(); boost_.clear();
 		for (int i = 0; i < b.world.w * b.world.h; i++) {
@@ -84,11 +86,20 @@ public:
 			case EV_HIT: hit(x, y, e.a, shell_color(int(e.b)), int(e.b) == 4 ? 1.2f : 1); break;
 			case EV_SHIELD_HIT: shield_hit(x + rnd(-10, 10), y + rnd(-10, 10)); break;
 			case EV_WALL_HIT: wall_hit(x, y, e.a, e.b); mark(b, M_POCK, x + e.a * 4, y + e.b * 4, 0, 10, 10); break;
-			case EV_PROP_HIT: hit(x, y, std::atan2(e.b, e.a), shell_color(0), 0.6f); break;
+			case EV_PROP_HIT:
+				hit(x, y, std::atan2(e.b, e.a), shell_color(0), 0.6f);
+				if (e.id >= 0 && size_t(e.id) < b.world.props.size() && b.world.props[size_t(e.id)].type == TREE) leaves(float(b.world.props[size_t(e.id)].x), float(b.world.props[size_t(e.id)].y), n(7), 26);
+				break;
+			case EV_FADE: if (tile_at(b, x, y) == WATER) splash(x, y, 0.5f); break;
 			case EV_BOUNCE: hit(x, y, std::atan2(e.b, e.a), shell_color(2), 0.5f); break;
 			case EV_CLASH: hit(x, y, -1.57f, Rgb(), 0.8f); ring(x, y, 4, 26, Rgb(), 0.25f, 2); break;
 			case EV_SPLASH: ring(x, y, 6, e.a, rgb(0xffc878), 0.3f, 3); break;
-			case EV_EXPLOSION: explosion(b, x, y, e.a / 80, rgb(0x2c2b2a)); break;
+			case EV_EXPLOSION:
+				if (tile_at(b, x, y) == WATER) { splash(x, y, 0.6f + e.a / 80); add(high_, FLASH, x, y, 0.16f, 40, 90, rgb(0xffe2a0)).w = 1; break; }
+				explosion(b, x, y, e.a / 80, rgb(0x2c2b2a));
+				burn(b, x, y, std::min(1.4f, e.a / 80));
+				for (const Prop &p : b.world.props) if (p.alive && p.type == TREE && std::fabs(p.x - x) < 150 && std::fabs(p.y - y) < 150) leaves(float(p.x), float(p.y), n(9), 34);
+				break;
 			case EV_RAIL: rail(x, y, e.a, e.b); break;
 			case EV_BRICK: brick(x, y); mark(b, M_RUBBLE, x, y, 0, 60, 60); break;
 			case EV_PROP_GONE: if (int(e.a) == CRATE) crate(x, y); break;
@@ -121,6 +132,27 @@ public:
 		}
 	}
 	// a tank's turret came down again
+	static uint8_t tile_at(const Battle &b, float x, float y) { return b.world.tile(int(std::floor(x / TILE)), int(std::floor(y / TILE))); }
+	void splash(float x, float y, float s) {
+		for (int k = 0; k < 3; k++) { Particle &p = add(low_, RING, x, y, 0.5f + k * 0.28f, 4, (26 + k * 17) * s, rgb(0xe6f6fa), 0.75f - k * 0.18f); p.w = (5 - k) * s; }
+		for (int i = 0; i < n(5 * s); i++) { Particle &p = add(high_, DUST, x + rnd(-8, 8) * s, y + rnd(-8, 8) * s, rnd(0.4f, 0.75f), 7 * s, 26 * s, rgb(0xeaf7fb), 0.6f); p.vx = rnd(-26, 26) * s; p.vy = rnd(-60, -8) * s; p.drag = 2; }
+		debris(x, y, 0, 3.14f, n(12 * s), 30 * s, 170 * s, 160, 430, 0.5f, 1.0f, 2, 4, rgb(0xf2fbff), 1.4f);
+	}
+	void leaves(float x, float y, int count, float r) {
+		for (int i = 0; i < count; i++) {
+			const float a = rnd(0, 6.28f), d = rnd(0, r), life = rnd(1.3f, 2.8f);
+			Particle &p = add(high_, LEAF, x + std::cos(a) * d, y - 12 + std::sin(a) * d, life, rnd(2.6f, 4.6f), 0, rnd(0, 1) < 0.5f ? leaf_ : leaf_light_);
+			fly(p, a, rnd(15, 80), 1.6f); p.z = rnd(20, 60); p.vz = rnd(0, 60); p.vr = rnd(-6, 6);
+		}
+	}
+	// a small fire that stays for a while where something blew up
+	void burn(const Battle &b, float x, float y, float s) {
+		const uint8_t t = tile_at(b, x, y);
+		if (s < 0.75f || t == WALL || t == LAVA) return;
+		if (burns_.size() > 11) burns_.erase(burns_.begin());
+		const float life = rnd(2.6f, 5.2f) * s;
+		burns_.push_back({ x + rnd(-14, 14), y + rnd(-14, 14), life, life, s, rnd(0, 9) });
+	}
 	void turret_landed(float x, float y) { add(high_, DUST, x, y, 0.8f, 10, 26, dust_, 0.6f); }
 
 	// ---------- things that keep happening ----------
@@ -134,6 +166,26 @@ public:
 			add(high_, SMOKE, float(s.x) - float(s.vx) * 0.02f, float(s.y) - float(s.vy) * 0.02f, 0.5f, 3, 9, rgb(0xb9b4aa), 0.4f).drag = 2;
 		for (Wreck &w : wrecks_) { w.life -= dt; if ((w.smoke -= dt) <= 0 && w.life > 5) { w.smoke = 0.15f; damaged_smoke(w.x, w.y, w.life > 8); } }
 		while (!wrecks_.empty() && wrecks_.front().life <= 0) wrecks_.erase(wrecks_.begin());
+		for (Burn &q : burns_) {
+			q.life -= dt;
+			const float k = std::min(1.f, q.life / q.all * 1.6f);
+			if (!view.has(q.x, q.y, 60)) continue;
+			if (rnd(0, 1) < dt * 17 * k * quality) { const float a = rnd(0, 6.28f), d = rnd(0, 15) * q.s, life = rnd(0.25f, 0.5f), size = rnd(6, 12) * q.s * (0.5f + 0.5f * k); Particle &p = add(high_, FIRE, q.x + std::cos(a) * d, q.y + std::sin(a) * d, life, size, 2, rnd(0, 1) < 0.4f ? rgb(0xffc04a) : rgb(0xff7a22)); p.vx = rnd(-8, 8); p.vy = rnd(-44, -18); }
+			if (rnd(0, 1) < dt * 5 * quality) { const float life = rnd(0.9f, 1.7f); Particle &p = add(high_, SMOKE, q.x + rnd(-8, 8), q.y - 8, life, 6, 24 * q.s, rgb(0x2e2a28), 0.5f * k); p.vx = rnd(-6, 14); p.vy = rnd(-34, -18); p.drag = 0.6f; }
+		}
+		burns_.erase(std::remove_if(burns_.begin(), burns_.end(), [](const Burn &q) { return q.life <= 0; }), burns_.end());
+		// burning pieces drag smoke behind them
+		for (size_t i = 0, all = high_.size(); i < all; i++) if (high_[i].type == DEBRIS && high_[i].w == 3 && rnd(0, 1) < dt * 34) {
+			const float x = high_[i].x, y = high_[i].y - high_[i].z * 0.5f;
+			add(high_, SMOKE, x, y, 0.6f, 3, 10, rgb(0x4a4440), 0.55f);
+			add(high_, FIRE, x, y, 0.16f, 5, 2, rgb(0xff9a3a));
+		}
+		// leaves come off the trees when it blows
+		const float blow = wind + (s ? float(s->wind) * 2 : 0.f) + (f ? float(f->weather) * 0.6f : 0.f);
+		if (blow > 0.05f && view.x0 > -1e8) for (const Prop &p : b.world.props) if (p.alive && p.type == TREE && view.has(p.x, p.y, 40) && rnd(0, 1) < dt * 0.35f * blow * quality) {
+			Particle &q = add(high_, LEAF, float(p.x) + rnd(-26, 26), float(p.y) - 14 + rnd(-26, 26), rnd(1.6f, 3.2f), rnd(2.6f, 4.4f), 0, rnd(0, 1) < 0.5f ? leaf_ : leaf_light_);
+			q.vx = rnd(20, 60) * (1 + blow); q.vy = rnd(-8, 16); q.drag = 0.3f; q.z = rnd(20, 50); q.vr = rnd(-5, 5);
+		}
 		for (const Point &p : lava_) if (view.has(p.x, p.y, 40) && rnd(0, 1) < dt * 0.84f) {
 			const float x = float(p.x) + rnd(-24, 24), y = float(p.y) + rnd(-24, 24);
 			add(low_, FIRE, x, y, 0.6f, 9, 2, rgb(0xffb03a)).vy = -34;
@@ -187,8 +239,9 @@ public:
 	}
 
 private:
-	enum Type : uint8_t { SPARK, SMOKE, FIRE, GLOW, DEBRIS, RING, DUST, SHARD, EMBER, BEAM, FLASH, BOOM, CASING };
+	enum Type : uint8_t { SPARK, SMOKE, FIRE, GLOW, DEBRIS, RING, DUST, SHARD, EMBER, BEAM, FLASH, BOOM, CASING, LEAF };
 	struct Particle { Type type; float x, y, vx, vy, life, max, size, size2; Rgb c; float a, rot, vr, drag, x2, y2, z, vz, w; };
+	struct Burn { float x, y, life, all, s, seed; };
 	struct Wreck { float x, y, life, smoke; };
 	struct PerTank { float track = 0, timer = 0, lx = 0, ly = 0, la = 0; };
 	struct Casing { float x, y, t; };
@@ -199,6 +252,8 @@ private:
 	Rgb power_[G_END], dust_, wall_lo_, crate_, crate_light_, brick_top_, brick_side_;
 	bool dusty_ = true, rain_ = false, night_ = false;
 	std::vector<Particle> low_, high_;
+	std::vector<Burn> burns_;
+	Rgb leaf_, leaf_light_;
 	std::vector<Wreck> wrecks_;
 	std::vector<PerTank> per_tank_;
 	std::vector<Casing> casings_;
@@ -219,6 +274,8 @@ private:
 	void surv_machines(const Survival &s, const View &v, const std::vector<Point> &where);
 	void surv_air(const Survival &s, const View &v, double ahead, const std::vector<Point> &where);
 	void surv_lights(const Survival &s, const View &v);
+	void surv_kit(const Survival &s, const View &v, float px, float py, float pr);
+	void surv_boss(const Survival &s, const View &v, const Unit &u, const Mind &m, float x, float y, const std::vector<Point> &where);
 	void zigzag(float x0, float y0, float x1, float y1, int pieces, float spread, float width, const Rgb &c, float a);
 	void strip(float x, float y, float angle, float len, float half, const Rgb &c, float a, float arrow);
 
@@ -242,6 +299,10 @@ private:
 			if (p.type == DEBRIS || p.type == CASING || p.type == SHARD) {
 				p.vz -= 900 * dt; p.z += p.vz * dt;
 				if (p.z < 0) { p.z = 0; p.vz = -p.vz * 0.35f; p.vx *= 0.6f; p.vy *= 0.6f; p.vr *= 0.5f; }
+			}
+			if (p.type == LEAF) {
+				if (p.z > 0) { p.z -= 24 * dt; p.vz = std::max(0.f, p.vz - 90 * dt); p.z += p.vz * dt; p.vx += std::sin(p.life * 4 + p.x) * 40 * dt; }
+				else { p.vx *= 0.9f; p.vy *= 0.9f; p.vr *= 0.9f; }
 			}
 			if (p.type == EMBER) p.vx += std::sin((p.life + p.x) * 3) * 12 * dt;
 			i++;
@@ -310,6 +371,11 @@ private:
 			fly(p, a, sp, 1.4f); p.vy -= 14;
 		}
 		debris(x, y, 0, 3.14f, n(9 * s), 120 * s, 400 * s, 150, 460, 0.8f, 1.6f, 2, 5, chunks, 1.5f);
+		for (int i = 0; i < int(s * 3); i++) { // a few big burning pieces, thrown high
+			const float a = rnd(0, 6.28f), life = rnd(1.0f, 1.7f);
+			Particle &p = add(high_, DEBRIS, x, y, life, rnd(5, 8), 0, chunks);
+			fly(p, a, rnd(110, 260) * s, 0.7f); p.vz = rnd(330, 560); p.vr = rnd(-12, 12); p.w = 3;
+		}
 		for (int i = 0; i < n(6 * s); i++) { const float a = rnd(0, 6.28f), sp = rnd(20, 90) * s, life = rnd(0.9f, 1.9f); Particle &p = add(high_, EMBER, x, y, life, rnd(2, 3.6f), 0.6f, rgb(0xff9a3a)); fly(p, a, sp, 1.2f); p.vy -= 24; }
 		mark(b, M_SCORCH, x, y, rnd(0, 6.28f), 105 * s, 105 * s, rnd(0, 1));
 	}
@@ -487,22 +553,31 @@ private:
 		put(low, bx, by, ca > 0.5f ? w * k / 2 : w / 2, ca > 0.5f ? h / 2 : h * k / 2, 0, c, 0.24f, Q_RECT);
 		for (int i = 0; i < 2; i++) { put(low, cx, i ? y : y + h, w / 2, 2, 0, c, 0.9f * beat, Q_RECT); put(low, i ? x : x + w, cy, 2, h / 2, 0, c, 0.9f * beat, Q_RECT); }
 	}
+	// a thick cloud that nobody can see through
+	void cloud(const Smoke &s, bool inside) {
+		const float t = float(clock);
+		const float age = float(s.max - s.t), a = std::min(1.f, std::min(age * 2.2f, float(s.t) * 0.8f)), r = float(s.r);
+		const int count = quality > 0.6f ? 15 : 9;
+		const Rgb c1 = s.team < 0 ? rgb(0xe0cb8a) : rgb(0xd6d2c6), c2 = s.team < 0 ? rgb(0xc4a860) : rgb(0xb7b3a8);
+		for (int i = 0; i < count; i++) {
+			const float q = i ? std::sqrt(float(i) / float(count)) : 0, g = float(i) * 2.4f + float(s.seed);
+			const float x = float(s.x) + std::cos(g) * r * 0.72f * q + std::sin(t * 0.5f + float(i)) * 8, y = float(s.y) + std::sin(g) * r * 0.72f * q + std::cos(t * 0.4f + float(i) * 2) * 7;
+			const float size = (86 + float((i * 37) % 34)) * r / 185 * (0.55f + 0.45f * std::min(1.f, age * 1.4f));
+			put(high, x, y, size, size, g + t * 0.06f * (i & 1 ? 1.f : -1.f), i % 3 ? c1 : c2, a * 0.8f * (inside ? 0.5f : 0.93f), Q_SMOKE, float(i % 3));
+		}
+	}
+	void charging(const Battle &b, const Unit &u, float x, float y, double all) {
+		const float k = 1 - float(u.lance_t / all), tx = std::cos(float(u.turret)), ty = std::sin(float(u.turret)), bl = float(u.def->barrel);
+		const float mx = x + tx * bl, my = y + ty * bl;
+		const Hit h = b.world.raycast(mx, my, mx + tx * 1300, my + ty * 1300);
+		const Rgb c = u.team ? rgb(0xff7a4a) : rgb(0x5fe0ff);
+		line(high, mx, my, mx + tx * 1300 * float(h.t), my + ty * 1300 * float(h.t), (1.5f + 2.5f * k) * 2, c, 0.25f + 0.6f * k, Q_BEAM);
+		put(high, mx, my, 8 + 20 * k, 8 + 20 * k, 0, c, 0.9f, Q_GLOW);
+	}
 	void front_air(const Frontline &f, const View &v, double ahead, const std::vector<Point> &where, const LobAim &lob) {
 		const float t = float(clock);
 		const Unit *me = f.player >= 0 ? &f.tanks[size_t(f.player)] : nullptr;
-		for (const Smoke &s : f.smokes) {
-			if (!v.has(s.x, s.y, s.r + 90)) continue;
-			const float age = float(s.max - s.t), a = std::min(1.f, std::min(age * 2.2f, float(s.t) * 0.8f)), r = float(s.r);
-			const bool inside = me && me->alive && dist(me->x, me->y, s.x, s.y) < s.r + 30;
-			const int count = quality > 0.6f ? 15 : 9;
-			const Rgb c1 = s.team < 0 ? rgb(0xe0cb8a) : rgb(0xd6d2c6), c2 = s.team < 0 ? rgb(0xc4a860) : rgb(0xb7b3a8);
-			for (int i = 0; i < count; i++) {
-				const float q = i ? std::sqrt(float(i) / float(count)) : 0, g = float(i) * 2.4f + float(s.seed);
-				const float x = float(s.x) + std::cos(g) * r * 0.72f * q + std::sin(t * 0.5f + float(i)) * 8, y = float(s.y) + std::sin(g) * r * 0.72f * q + std::cos(t * 0.4f + float(i) * 2) * 7;
-				const float size = (86 + float((i * 37) % 34)) * r / 185 * (0.55f + 0.45f * std::min(1.f, age * 1.4f));
-				put(high, x, y, size, size, g + t * 0.06f * (i & 1 ? 1.f : -1.f), i % 3 ? c1 : c2, a * 0.8f * (inside ? 0.5f : 0.93f), Q_SMOKE, float(i % 3));
-			}
-		}
+		for (const Smoke &s : f.smokes) if (v.has(s.x, s.y, s.r + 90)) cloud(s, me && me->alive && dist(me->x, me->y, s.x, s.y) < s.r + 30);
 		for (const Unit &u : f.tanks) {
 			if (!u.alive) continue;
 			const float x = float(where[size_t(u.id)].x), y = float(where[size_t(u.id)].y);
@@ -511,14 +586,7 @@ private:
 				const float ox = float(where[size_t(o.id)].x), oy = float(where[size_t(o.id)].y);
 				if (v.has(x, y, 60) || v.has(ox, oy, 60)) beam(x, y, ox, oy, float(o.r()), float(u.id));
 			}
-			if (u.lance_t > 0) {
-				const float k = 1 - float(u.lance_t / f.data.front.lance_charge), tx = std::cos(float(u.turret)), ty = std::sin(float(u.turret)), bl = float(u.def->barrel);
-				const float mx = x + tx * bl, my = y + ty * bl;
-				const Hit h = f.world.raycast(mx, my, mx + tx * 1300, my + ty * 1300);
-				const Rgb c = u.team ? rgb(0xff7a4a) : rgb(0x5fe0ff);
-				line(high, mx, my, mx + tx * 1300 * float(h.t), my + ty * 1300 * float(h.t), (1.5f + 2.5f * k) * 2, c, 0.25f + 0.6f * k, Q_BEAM);
-				put(high, mx, my, 8 + 20 * k, 8 + 20 * k, 0, c, 0.9f, Q_GLOW);
-			}
+			if (u.lance_t > 0) charging(f, u, x, y, f.data.front.lance_charge);
 			if (u.mark_t > 0 && v.has(x, y, 60) && (!me || u.team != me->team || u.id == me->id) && f.alpha(u) > 0.2 && (!me || u.id == me->id || f.visible[size_t(u.id)])) {
 				const float r = float(u.r()) + 13, a = (0.6f + 0.25f * std::sin(t * 6)) * std::min(1.f, float(u.mark_t) * 2);
 				for (int i = 0; i < 4; i++) put(high, x, y, r + 3, r + 3, float(i) * 1.571f + 0.49f + t * 0.5f, u.player ? rgb(0xff6b5e) : rgb(0xffd23a), a, Q_ARC, r / (r + 3), 2.6f / (r + 3), 0.6f);
@@ -573,6 +641,7 @@ private:
 			case SMOKE: case DUST: { const float s = p.size + (p.size2 - p.size) * ease_out(t); put(to, p.x, p.y, s, s, 0, p.c, p.a * u * (t < 0.1f ? t * 10 : 1), Q_SMOKE, float(int(p.max * 997) % 3)); break; }
 			case DEBRIS: put(to, p.x, p.y - p.z * 0.5f, p.size / 2, p.size / 3, p.rot, p.c, p.a * std::min(1.f, p.life / 0.4f), Q_RECT); break;
 			case SHARD: put(to, p.x, p.y - p.z * 0.5f, p.size, p.size * 0.5f, p.rot, p.c, p.a * std::min(1.f, p.life / 0.4f), Q_SHARD); break;
+			case LEAF: put(to, p.x, p.y - std::max(0.f, p.z) * 0.5f, p.size, p.size * (0.35f + 0.25f * std::fabs(std::sin(p.life * 5))), p.rot, p.c, p.a * std::min(1.f, p.life / 0.5f), Q_SHARD); break;
 			case CASING: put(to, p.x, p.y - p.z * 0.5f, 2.8f, 1.2f, p.rot, p.c, std::min(1.f, p.life / 0.2f), Q_CASING); break;
 			case BOOM: { const float s = p.size * (1 + t * 0.18f); put(to, p.x, p.y - t * p.size * 0.16f, s, s, p.rot, p.c, p.a, Q_FIREBALL, p.w, float(std::min(15, int(t * 16)))); break; }
 			case RING: { const float r = p.size + (p.size2 - p.size) * ease_out(t), w = std::max(0.5f, p.w * u), o = r + w / 2 + 1; put(to, p.x, p.y, o, o, 0, p.c, p.a * u, Q_RING, r / o, w / o); break; }
@@ -609,6 +678,7 @@ private:
 			if (!m.alive || !shows(b, m) || !v.has(m.x, m.y, 30)) continue;
 			if (std::sin(m.t * (m.arm <= 0 ? 10 : 25)) > 0) put(mid, float(m.x), float(m.y), 10, 10, 0, m.arm <= 0 ? rgb(0xff3b2e) : rgb(0xffd23a), 1, Q_GLOW);
 		}
+		for (const Burn &q : burns_) if (v.has(q.x, q.y, 80)) put(low, q.x, q.y, 58 * q.s, 48 * q.s, 0, rgb(0xff6a1e), std::min(1.f, q.life / q.all * 1.6f) * (0.42f + 0.12f * std::sin(t * 14 + q.seed)), Q_GLOW);
 		for (const Scrap &s : b.scraps) if (v.has(s.x, s.y, 30)) put(low, float(s.x), float(s.y), 18, 18, 0, rgb(0x3ddc84), 0.5f, Q_GLOW);
 		for (const Wreck &w : wrecks_) if (w.life > 7 && v.has(w.x, w.y, 40)) put(mid, w.x, w.y, 24, 24, 0, rgb(0xff7a1e), std::min(1.f, (w.life - 7) / 4) * (0.5f + 0.2f * std::sin(t * 13 + w.x)), Q_GLOW);
 		for (const Prop &p : b.world.props) if (p.alive && p.type == BARREL && p.fuse > 0) put(high, float(p.x), float(p.y) - 6, 34, 34, 0, rgb(0xff6a1a), 0.6f + 0.4f * std::sin(t * 40), Q_GLOW);
@@ -653,6 +723,10 @@ private:
 		}
 		std::sort(flashes.begin(), flashes.end(), [](const Flash &a, const Flash &b) { return a.energy * a.radius > b.energy * b.radius; });
 		if (flashes.size() > 5) flashes.resize(5);
+		// what is left of the five real lights goes to fires, so they light up what stands around them
+		const float t = float(clock);
+		for (const Burn &q : burns_) if (flashes.size() < 5 && v.has(q.x, q.y, 120)) flashes.push_back({ q.x, q.y - 6, 1, 0.52f, 0.2f, std::min(1.f, q.life / q.all * 1.6f) * (0.62f + 0.16f * std::sin(t * 17 + q.seed) + 0.1f * std::sin(t * 31 + q.seed * 3)), 150 * q.s });
+		for (const Wreck &w : wrecks_) if (w.life > 7 && flashes.size() < 5 && v.has(w.x, w.y, 120)) flashes.push_back({ w.x, w.y, 1, 0.5f, 0.18f, std::min(1.f, (w.life - 7) / 4) * (0.55f + 0.16f * std::sin(t * 15 + w.x)), 150 });
 	}
 	void lights(const Battle &b, const View &v, double ahead, const std::vector<Point> &where) {
 		auto spot = [&](double x, double y, double r, double a) { if (v.has(x, y, r) && a > 0.01) put(light, float(x), float(y), float(r), float(r), 0, Rgb(), float(std::min(1.0, a)), L_ROUND); };
@@ -683,6 +757,7 @@ private:
 			else if (p.type == FIRE) { spot(p.x, p.y, p.size * 3, k * 0.5); left--; }
 			else if (p.type == BEAM) for (int i = 0; i <= 8; i++) spot(p.x + (p.x2 - p.x) * i / 8, p.y + (p.y2 - p.y) * i / 8, 80, k * 0.85);
 		}
+		for (const Burn &q : burns_) spot(q.x, q.y, (120 + 10 * std::sin(clock * 13 + q.seed)) * q.s, std::min(1.f, q.life / q.all * 1.6f) * 0.75);
 		for (const Wreck &w : wrecks_) if (w.life > 7) spot(w.x, w.y, 90 + std::sin(clock * 11 + w.x) * 8, std::min(1.f, (w.life - 7) / 4) * 0.7);
 	}
 };

@@ -112,6 +112,13 @@ enum EventType {
 	EV_BURST,         // a Burrower comes out: a radius
 	EV_THROW, EV_PLATE, // a Stowaway throws its plate, picks it up: id
 	EV_ROOF,          // the tornado took a roof: a which
+	EV_ABILITY,       // an ability that only Survival has, or its own version of one: a which (Ability), b radius, c seconds, id tank
+	EV_LEARNED,       // a which ability, b slot, c level
+	EV_BOSS_ARMOR,    // the armor of a boss closed (a 1) or broke (a 0): b parts left, id boss
+	EV_GAZE,          // a gaze hits a mirror: a, b where the mirror stood, id boss
+	EV_MIRROR,        // a mirror rises (a 1) or is trampled (a 0): id
+	EV_SPLIT,         // a boss splits into mirages: id
+	EV_LOOSE,         // a boss throws off its armor: id
 	EV_TOTAL
 };
 enum Note { NOTE_FULL, NOTE_EARLY, NOTE_CHAIN, NOTE_ARMOR_FULL, NOTE_WITHDRAWN };
@@ -168,6 +175,7 @@ struct Unit : Tank {
 	double regen_delay = 5, stun_t = 0, contact_t = 0, burn_d = 0, burn_t = 0, veil = 0; // veil: 0 = seen, 1 = nearly invisible
 	bool ghost = false, decor = false, minion = false; // ghost = cannot be touched or hit; decor = solid, but nobody aims at it
 	int elite = 0;                              // 1 swift, 2 armored, 3 volatile
+	bool revenge = false, fake = false, loose = false; // a boss that came back; a mirage of one; a boss without its front armor
 	double think_t = 0, lock_t = 0;
 
 	bool enemy_of(const Unit &o) const { return o.id != id && (team < 0 || o.team != team); }
@@ -283,6 +291,7 @@ private:
 struct PlayerInput {
 	double mx = 0, my = 0, aim = 0;
 	bool aiming = false, fire = false, ability = false, tap = false, assist = true, mouse = false;
+	int extra = 0;                              // Survival: the buttons of the second (1) and third (2) ability
 	double cone = 0.2, reach = 0;               // reach = how far away the mouse points, for the Howitzer
 };
 
@@ -376,7 +385,7 @@ public:
 		for (Unit &t : tanks) if (t.bot && t.alive) bots[t.id].update(*this, dt);
 		think_extra(dt);
 		for (Unit &t : tanks) {
-			if (t.alive) update_tank(t, dt);
+			if (t.alive) update_tank(t, dt * pace(t));
 			else if (state != ENDED && (t.respawn_t -= dt) <= 0) ready_to_respawn(t);
 		}
 		collide_tanks();
@@ -402,6 +411,7 @@ public:
 	}
 	// 0 to 1: how visible a tank is for the player
 	double alpha(const Unit &t) const {
+		if (t.fake) return 0.86;
 		if (t.veil > 0) return 1 - 0.94 * t.veil;
 		const bool friendly = player < 0 || t.id == player || !tanks[player].enemy_of(t);
 		if (t.cloaked()) return friendly ? 0.35 : visible[t.id] ? 0.3 : 0;
@@ -539,6 +549,7 @@ protected:
 	virtual bool special_fire(Unit &) { return false; } // true = this tank does not shoot straight
 	virtual void role_ability(Unit &) {}
 	virtual void ability_used(Unit &) {}
+	virtual double pace(const Unit &) const { return 1; } // how fast time runs for this tank and its shells
 	virtual void on_absorb(Unit &, double) {}
 	virtual bool before_kill(Unit &, int &) { return false; } // true = it was not a real tank
 	virtual void after_kill(Unit &) {}
@@ -555,6 +566,7 @@ protected:
 public:
 	// ---------- questions of the bots, answered by the big modes ----------
 	virtual double target_bias(const Unit &, const Unit &) const { return 1; }
+	virtual double shoot_bias(const Unit &) const { return 0; } // points for or against shooting at this one
 	virtual void mode_goals(Bot &, std::vector<Goal> &, int) {}
 	virtual Point support_move(Bot &, double) { return { 0, 0 }; }
 	virtual bool bot_ability(Bot &, int) { return false; }
@@ -773,14 +785,17 @@ protected:
 		}
 		shot_heard(t);
 	}
-	void use_ability(Unit &t) {
+	virtual void use_ability(Unit &t) {
 		t.ability_t = t.ability_max = t.def->ability_cd * t.mods.abil;
 		ability_used(t);
-		if (t.def->ability == A_DASH) {
+		perform(t, t.def->ability);
+	}
+	void perform(Unit &t, int what) {
+		if (what == A_DASH) {
 			t.dash_dir = std::hypot(t.input.mx, t.input.my) > 0.2 ? std::atan2(t.input.my, t.input.mx) : t.angle;
 			t.dash_t = 0.28;
 			emit(EV_DASH, t.x, t.y, t.dash_dir, 0, 0, t.id);
-		} else if (t.def->ability == A_BARRAGE) {
+		} else if (what == A_BARRAGE) {
 			t.spawn_prot = 0; t.reveal_t = 1.2;
 			const double k = (t.p_damage > 0 ? 1.75 : 1) * t.mods.dmg, a = t.turret;
 			const Point m = safe_muzzle(t);
@@ -788,7 +803,7 @@ protected:
 			t.stats.shots += 5; t.recoil = 8; t.vx -= std::cos(a) * 60; t.vy -= std::sin(a) * 60;
 			emit(EV_BARRAGE, m.x, m.y, a, 0, 0, t.id);
 			shot_heard(t);
-		} else if (t.def->ability == A_MINE) add_mine(t, t.x - std::cos(t.angle) * (t.r() + 10), t.y - std::sin(t.angle) * (t.r() + 10));
+		} else if (what == A_MINE) add_mine(t, t.x - std::cos(t.angle) * (t.r() + 10), t.y - std::sin(t.angle) * (t.r() + 10));
 		else role_ability(t);
 	}
 	void shot_heard(const Unit &s) { for (Unit &t : tanks) if (t.bot && t.alive && t.id != s.id && t.enemy_of(s) && dist2(t.x, t.y, s.x, s.y) < 750 * 750) bots[t.id].hear(*this, s); }
@@ -833,11 +848,12 @@ protected:
 		}
 		return best;
 	}
-	void update_bullets(double dt) {
+	void update_bullets(double step) {
 		bullets.erase(std::remove_if(bullets.begin(), bullets.end(), [](const Bullet &b) { return !b.alive; }), bullets.end());
 		for (size_t i = 0; i < bullets.size(); i++) {
 			Bullet &b = bullets[i];
 			const Unit &own = tanks[b.owner];
+			const double dt = step * pace(own);
 			b.life -= dt; b.age += dt;
 			if (b.life <= 0) { b.alive = false; emit(EV_FADE, b.x, b.y); if (b.splash > 0) splash(b, b.x, b.y, -1); continue; }
 			if (b.homing) {

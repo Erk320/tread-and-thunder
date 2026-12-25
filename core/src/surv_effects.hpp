@@ -75,6 +75,38 @@ inline void Effects::surv_event(const Survival &s, const Event &e, const Unit *t
 		case EV_RUN_GO:
 			if (int(e.a) == RE_SINKHOLE) for (size_t i = 1; i < s.ev_line.size(); i++) for (int k = 0; k < n(9); k++) { const float q = rnd(0, 1), px = float(s.ev_line[i - 1].x + (s.ev_line[i].x - s.ev_line[i - 1].x) * q), py = float(s.ev_line[i - 1].y + (s.ev_line[i].y - s.ev_line[i - 1].y) * q); puffs(px + rnd(-30, 30), py + rnd(-30, 30), 1, 26, 90, 90, dust_, 0.8f); debris(px, py, 0, 3.14f, 1, 60, 260, 200, 480, 0.9f, 1.6f, 4, 9, wall_lo_, 1.8f); }
 			break;
+		case EV_ABILITY: {
+			const int a = int(e.a);
+			if (a == A_SHOCK) { ring(x, y, 20, e.b, rgb(0xffe2a0), 0.45f, 16); ring(x, y, 10, e.b * 0.7f, Rgb(), 0.35f, 6); puffs(x, y, n(12), 20, 70, 420, dust_, 0.6f); add(high_, FLASH, x, y, 0.25f, 60, 220, rgb(0xffd88a)).w = 1.2f; }
+			else if (a == A_REPAIR) { ring(x, y, 60, 16, rgb(0x5df0a0), 0.6f, 5); glows(x, y, n(14), 30, 120, 0.5f, 1.1f, 3, 6, rgb(0x5df0a0), 2); }
+			else if (a == A_OVERDRIVE) { ring(x, y, 14, 90, rgb(0xff8a2a), 0.5f, 7); glows(x, y, n(12), 60, 220, 0.3f, 0.7f, 3, 6, rgb(0xffb03a), 2); }
+			else if (a == A_WELL) { ring(x, y, e.b, 20, rgb(0xb98aff), 0.7f, 6); add(high_, FLASH, x, y, 0.3f, 40, 150, rgb(0xb98aff)).w = 0.9f; }
+			else if (a == A_BEAM) ring(x, y, 80, 16, rgb(0xfff0a0), 0.35f, 5);
+			else if (a == A_BRAKE) { ring(x, y, 20, 620, rgb(0x8ad8ff), 0.9f, 10); ring(x, y, 20, 420, Rgb(), 0.9f, 4); }
+			else if (a == A_IRONCLAD) { ring(x, y, 70, 18, rgb(0xffd23a), 0.5f, 8); sparks(x, y, 0, 3.14f, n(14), 120, 380, 0.15f, 0.35f, 1.4f, 2, rgb(0xffe9a8), 4); }
+			break;
+		}
+		case EV_LEARNED: ring(x, y, 80, 14, rgb(0xff8a5a), 0.6f, 6); glows(x, y, n(16), 40, 170, 0.5f, 1, 3, 6, rgb(0xffb08a), 2.2f); break;
+		case EV_BOSS_ARMOR: {
+			const Rgb c = t && s.machine(*t) == M_BASILISK ? rgb(0xffb84a) : rgb(0x5fc8ff);
+			const float r = t ? float(t->r()) : 46;
+			if (e.a > 0) { ring(x, y, r + 130, r + 12, c, 0.6f, 8); glows(x, y, n(14), 40, 120, 0.5f, 0.9f, 3, 6, c, 2); }
+			else { ring(x, y, r, r + 190, c, 0.6f, 14); add(high_, FLASH, x, y, 0.4f, 80, 280, c).w = 1.6f; debris(x, y, 0, 3.14f, n(22), 120, 420, 160, 460, 0.7f, 1.4f, 4, 9, c, 1.6f, SHARD); sparks(x, y, 0, 3.14f, n(20), 200, 600, 0.15f, 0.4f, 1.5f, 2.6f, Rgb(), 4); }
+			break;
+		}
+		case EV_GAZE:
+			add(high_, FLASH, e.a, e.b, 0.45f, 60, 240, rgb(0xfff1c0)).w = 1.8f; ring(e.a, e.b, 10, 120, rgb(0xffe08a), 0.45f, 7);
+			debris(e.a, e.b, 0, 3.14f, n(20), 120, 420, 140, 420, 0.7f, 1.5f, 3, 8, rgb(0xcfefff), 1.5f, SHARD); rail(e.a, e.b, x, y);
+			break;
+		case EV_MIRROR:
+			if (e.a > 0) { ring(x, y, 60, 18, rgb(0xcfefff), 0.6f, 4); puffs(x, y, n(6), 12, 36, 80, dust_, dust); add(high_, FLASH, x, y, 0.4f, 20, 80, rgb(0xcfefff)).w = 0.7f; }
+			else debris(x, y, 0, 3.14f, n(12), 80, 300, 120, 360, 0.7f, 1.3f, 3, 7, rgb(0xcfefff), 1.8f, SHARD);
+			break;
+		case EV_SPLIT: for (int i = 0; i < 3; i++) ring(x, y, 20 + i * 14.f, 190, rgb(0xff5a8a), 0.4f + i * 0.15f, 5); add(high_, FLASH, x, y, 0.4f, 80, 260, rgb(0xff6a9a)).w = 1.4f; break;
+		case EV_LOOSE:
+			ring(x, y, 30, 230, rgb(0xff6a2a), 0.7f, 12); debris(x, y, 0, 3.14f, n(26), 160, 520, 220, 600, 1, 2, 6, 15, rgb(0x5d5a4c), 1.2f, SHARD); puffs(x, y, n(10), 24, 80, 220, dust_, 0.7f);
+			add(high_, FLASH, x, y, 0.3f, 60, 220, rgb(0xff8a2a)).w = 1.3f;
+			break;
 		case EV_FITTED: ring(x, y, 60, 14, gold, 0.5f, 4); glows(x, y, n(12), 40, 150, 0.4f, 0.9f, 3, 6, gold, 2.4f); break;
 		default: break;
 	}
@@ -180,6 +212,7 @@ inline void Effects::surv_machines(const Survival &s, const View &v, const std::
 		const Mind &m = s.minds[size_t(u.id)];
 		const int k = s.machine(u);
 		const bool seen = s.visible[size_t(u.id)] && u.veil < 0.6;
+		if (u.def->boss || k == M_GENERATOR) surv_boss(s, v, u, m, x, y, where);
 		if (u.elite && seen) put(low, x, y, r * 2.4f, r * 2.4f, 0, u.elite == EL_SWIFT ? rgb(0x4fd8ff) : u.elite == EL_ARMORED ? rgb(0xffd23a) : rgb(0xff5a1e), 0.42f + 0.14f * std::sin(t * 5 + float(u.id)), Q_GLOW);
 		if (u.slow_t > 0 && seen) put(low, x, y, r * 1.9f, r * 1.9f, 0, rgb(0x9fe4ff), 0.45f, Q_GLOW);
 		if (k == M_BURROWER && u.ghost) { // a hump of earth on the move, or about to burst
@@ -189,23 +222,31 @@ inline void Effects::surv_machines(const Survival &s, const View &v, const std::
 			continue;
 		}
 		if (m.tell >= 0 && m.tell_len > 0) strip(x, y, float(m.aim), float(m.tell_len), r, rgb(0xff4a32), 0.3f + 0.6f * float(m.tell), 70);
-		for (int i = 0; i < m.n_links; i++) {
+		if (k != M_GENERATOR) for (int i = 0; i < m.n_links; i++) {
 			const Unit &o = s.tanks[size_t(m.links[i])];
 			const float ox = float(where[size_t(o.id)].x), oy = float(where[size_t(o.id)].y);
 			if (k == M_MENDER) { for (int q = 0; q < 2; q++) line(high, x, y, ox, oy, q ? 4.f : 13.f, q ? rgb(0xb9ffce) : rgb(0x38d070), q ? 0.8f : 0.35f + 0.12f * std::sin(t * 12), Q_BEAM); put(low, ox, oy, float(o.r()) * 1.7f, float(o.r()) * 1.7f, 0, rgb(0x38d070), 0.4f, Q_GLOW); }
 			else { zigzag(x, y, ox, oy, 6, 9, 7, rgb(0x3f8fff), 0.5f); zigzag(x, y, ox, oy, 6, 7, 2.6f, rgb(0xdff2ff), 0.9f); put(low, ox, oy, float(o.r()) * 1.8f, float(o.r()) * 1.8f, 0, rgb(0x5fb8ff), 0.5f, Q_GLOW); }
 		}
 		if (m.laser >= 0) {
-			const Rgb c = k == M_LANCER ? rgb(0xff5ad0) : rgb(0xff4a32);
+			const Rgb c = k == M_LANCER ? rgb(0xff5ad0) : k == M_BASILISK ? rgb(0xffb02e) : rgb(0xff4a32);
 			for (int o = m.fan > 0 ? -1 : 0; o <= (m.fan > 0 ? 1 : 0); o++) {
 				const float a = float(m.aim + o * m.fan), x0 = x + std::cos(a) * r, y0 = y + std::sin(a) * r;
 				const Hit h = s.world.raycast(x0, y0, x0 + std::cos(a) * 1300, y0 + std::sin(a) * 1300);
-				const float x1 = x0 + std::cos(a) * 1300 * float(h.t), y1 = y0 + std::sin(a) * 1300 * float(h.t), l = float(clampd(m.laser, 0, 1));
+				float reach = 1300 * float(h.t);
+				if (k == M_BASILISK) for (const Unit &o : s.tanks) if (o.alive && s.machine(o) == M_MIRROR) { // the mirror it would hit lights up
+					const float along = float((o.x - x0) * std::cos(a) + (o.y - y0) * std::sin(a)), off = std::fabs(float(-(o.x - x0) * std::sin(a) + (o.y - y0) * std::cos(a)));
+					if (along <= 0 || along >= reach || off > float(o.r()) + 9) continue;
+					reach = along;
+					put(high, float(o.x), float(o.y), 44, 44, 0, rgb(0xfff1a0), 0.8f, Q_GLOW); put(high, float(o.x), float(o.y), 38, 38, 0, rgb(0xffe08a), 0.95f, Q_RING, 0.92f, 0.08f);
+				}
+				const float x1 = x0 + std::cos(a) * reach, y1 = y0 + std::sin(a) * reach, l = float(clampd(m.laser, 0, 1));
 				line(high, x0, y0, x1, y1, m.lock ? 9.f : 3 + l * 4, c, m.lock ? (std::sin(t * 60) > 0 ? 1.f : 0.45f) : 0.3f + 0.5f * l, Q_BEAM);
 				put(high, x1, y1, 14, 14, 0, c, 0.8f, Q_GLOW);
 			}
 		}
-		if (m.defl > 0) { const float o = r + 12, a = float(k == M_STOWAWAY ? u.turret : u.angle); put(high, x, y, o, o, a - 0.95f, Rgb(), float(m.defl) * 2, Q_ARC, 0.88f, 0.12f, 1.9f); }
+		if (m.defl > 0 && m.shut) put(high, x, y, r + 14, r + 14, 0, Rgb(), float(m.defl) * 2, Q_RING, 0.9f, 0.1f);
+		else if (m.defl > 0) { const float o = r + 12, a = float(k == M_STOWAWAY ? u.turret : u.angle); put(high, x, y, o, o, a - 0.95f, Rgb(), float(m.defl) * 2, Q_ARC, 0.88f, 0.12f, 1.9f); }
 		if (u.stun_t > 0 && seen) for (int i = 0; i < 2; i++) { const float a = rnd(0, 6.28f), q = a + rnd(0.6f, 1.4f); zigzag(x + std::cos(a) * r, y + std::sin(a) * r, x + std::cos(q) * r * 1.1f, y + std::sin(q) * r * 1.1f, 3, 7, 3, rgb(0xa8f1ff), 0.9f); }
 		if (k == M_LURKER && u.veil > 0.15 && dist(x, y, s.me().x, s.me().y) < 640 && s.world.los(s.me().x, s.me().y, x, y)) { // only the eyes show
 			const float a = float(u.angle), ca = std::cos(a), sa = std::sin(a), blink = std::sin(t * 1.3f + float(u.id) * 2) > 0.97f ? 0.1f : 1;
@@ -287,6 +328,12 @@ inline void Effects::surv_air(const Survival &s, const View &v, double, const st
 		if (k > 0) { put(high, px, py, r * 1.25f, r * 1.25f, 0, rgb(0x4fb3ff), 0.16f + 0.2f * k, Q_GLOW); put(high, px, py, r, r, 0, rgb(0x9fdcff), 0.25f + 0.5f * k, Q_RING, 0.94f, 0.07f); }
 		put(high, px, py, r + 4, r + 4, -1.571f, rgb(0x9fdcff), 0.7f, Q_ARC, 0.96f, 0.05f, 6.2832f * k);
 	}
+	surv_kit(s, v, px, py, pr);
+	for (const Unit &o : s.tanks) if (o.alive && s.machine(o) == M_MIRROR && v.has(o.x, o.y, 90)) { // mirrors glint, so you find them at night
+		const float x = float(o.x), y = float(o.y), k = 0.5f + 0.5f * std::sin(t * 2.6f + x);
+		put(high, x, y, 34, 34, 0, rgb(0xbfeaff), 0.22f + 0.2f * k, Q_GLOW);
+		put(high, x + std::cos(float(o.angle) + 1.571f) * (k * 40 - 20), y + std::sin(float(o.angle) + 1.571f) * (k * 40 - 20), 11, 2, t * 0.6f, Rgb(), 0.9f * k, Q_GLOW);
+	}
 	if (s.proto[PR_THERMAL]) for (int i : s.mobs) { const Unit &m = s.tanks[size_t(i)]; const float x = float(where[size_t(i)].x), y = float(where[size_t(i)].y); if (!m.ghost && v.has(x, y, 40) && dist(x, y, p.x, p.y) < 700) put(high, x, y, float(m.r()) + 7, float(m.r()) + 7, 0, rgb(0xff8a3a), 0.32f + 0.1f * std::sin(t * 4 + float(i)), Q_RING, 0.9f, 0.1f); }
 	if (s.ev == RE_TORNADO && s.ev_stage == ST_GOING && v.has(s.tx, s.ty - 200, 520)) { // the funnel: rings of dust, wider at the top
 		const float in = float(std::min(1.0, s.ev_t * 0.7)), x0 = float(s.tx), y0 = float(s.ty);
@@ -310,10 +357,71 @@ inline void Effects::surv_air(const Survival &s, const View &v, double, const st
 	}
 }
 
+// ---------- bosses and their parts ----------
+inline void Effects::surv_boss(const Survival &s, const View &v, const Unit &u, const Mind &m, float x, float y, const std::vector<Point> &where) {
+	const float t = float(clock), r = float(u.r());
+	const int k = s.machine(u);
+	if (k == M_GENERATOR) {
+		const Rgb blue = rgb(0x5fc8ff);
+		put(low, x, y, r * 3, r * 3, 0, blue, 0.35f + 0.15f * std::sin(t * 5 + x), Q_GLOW);
+		for (int i = 0; i < 3; i++) put(low, x, y, r + 16, r + 16, t * 1.2f + float(i) * 2.09f, blue, 0.8f, Q_ARC, 0.93f, 0.08f, 1.3f);
+		if (m.cd > 0 && m.cd < 0.5 && m.los) put(low, x, y, r + 24 * float(m.cd) * 2, r + 24 * float(m.cd) * 2, 0, rgb(0xff4a32), 0.8f, Q_RING, 0.9f, 0.1f);
+		return;
+	}
+	if (u.fake) { put(high, x, y, r * 1.2f, r * 1.2f, t * 3, rgb(0xff8ab0), 0.25f + 0.15f * std::sin(t * 23 + x), Q_DASHES, 0.95f, 0.06f, 14); return; }
+	if (u.revenge) put(low, x, y, r * 2.7f, r * 2.7f, 0, rgb(0xff2a1a), 0.42f + 0.14f * std::sin(t * 4), Q_GLOW);
+	if (u.loose) for (int i = 0; i < 2; i++) put(low, x, y, r * (1.5f + 0.3f * float(i)), r * (1.5f + 0.3f * float(i)), t * (i ? -5.f : 4.f), rgb(0xff8a2a), 0.7f, Q_ARC, 0.94f, 0.07f, 1.4f);
+	if (k != M_WARDEN && k != M_BASILISK) return;
+	const Rgb c = k == M_WARDEN ? rgb(0x5fc8ff) : rgb(0xffb84a);
+	const float o = r + 15;
+	if (m.shut) {
+		put(high, x, y, o * 1.3f, o * 1.3f, 0, c, 0.28f + 0.08f * std::sin(t * 4), Q_GLOW);
+		put(high, x, y, o, o, 0, c, 0.75f, Q_RING, 0.95f, 0.06f);
+		for (int i = 0; i < 6; i++) put(high, x, y, o - 5, o - 5, t * 0.5f + float(i) * 1.047f, c, 0.7f, Q_ARC, 0.9f, 0.12f, 0.75f); // plates of the armor
+	} else if (k == M_BASILISK) put(high, x, y, o, o, -1.571f, rgb(0x7ee08a), 0.9f, Q_ARC, 0.94f, 0.07f, float(6.2832 * clampd(m.open / s.data.surv.boss[u.revenge ? "gaze_open_revenge" : "gaze_open"].n(9), 0, 1))); // how long it stays open
+	if (k == M_WARDEN && m.shut) for (int i : s.mobs) { // the way to each generator: pulses run along the ground
+		const Unit &g = s.tanks[size_t(i)];
+		if (!g.alive || s.machine(g) != M_GENERATOR) continue;
+		const float gx = float(where[size_t(i)].x), gy = float(where[size_t(i)].y), d = std::max(1.f, std::hypot(gx - x, gy - y)), a = std::atan2(y - gy, x - gx);
+		for (float q = std::fmod(t * 210, 74.f); q < d; q += 74) { const float px = gx + std::cos(a) * q, py = gy + std::sin(a) * q; if (v.has(px, py, 30)) { put(low, px, py, 15, 2.6f, a, c, 0.75f, Q_RECT); put(low, px, py, 26, 12, a, c, 0.35f, Q_GLOW); } }
+	}
+	if (m.ph == 5) dashed(low, float(m.lx), float(m.ly), 70, 4, 24, std::fmod(t * 2, 1.f), c, 0.95f);
+}
+// what the player's abilities look like while they last
+inline void Effects::surv_kit(const Survival &s, const View &v, float px, float py, float pr) {
+	const float t = float(clock);
+	const Unit &p = s.me();
+	for (const Smoke &q : s.screens) if (v.has(q.x, q.y, q.r + 90)) cloud(q, dist(px, py, q.x, q.y) < q.r + 30);
+	for (const Well &w : s.wells) if (v.has(w.x, w.y, w.r)) {
+		const float x = float(w.x), y = float(w.y), in = float(std::min(1.0, (w.max - w.t) * 4)), k = float(w.t / w.max), r = float(w.r);
+		put(low, x, y, r, r, 0, rgb(0x8a5aff), 0.13f * in, Q_DISC); dashed(low, x, y, r, 2.4f, 30, std::fmod(-t * 1.5f + 100, 1.f), rgb(0xb98aff), 0.6f * in);
+		for (int i = 0; i < 5; i++) { const float q = std::fmod(float(i) * 0.2f + t * 0.9f, 1.f), a = r * (1 - q); put(high, x, y, a, a, t * 3 + float(i) * 1.7f, rgb(0xc8a4ff), 0.75f * q * in, Q_ARC, 0.96f, 0.05f, 2.2f); }
+		put(high, x, y, 70, 70, 0, rgb(0x9a6aff), 0.7f * in, Q_GLOW); put(high, x, y, 24 + 10 * (1 - k), 24 + 10 * (1 - k), 0, rgb(0x0d0716), 0.95f, Q_DISC); put(high, x, y, 28 + 10 * (1 - k), 28 + 10 * (1 - k), 0, rgb(0xe8d8ff), 0.9f, Q_RING, 0.9f, 0.1f);
+	}
+	if (!p.alive) return;
+	if (p.lance_t > 0) charging(s, p, px, py, s.data.surv.abil[A_LANCE].q["charge"].n(0.55));
+	if (s.beam_t > 0 && s.beam_len > 0) {
+		const float ca = std::cos(float(p.turret)), sa = std::sin(float(p.turret)), bl = float(p.def->barrel), x0 = px + ca * bl, y0 = py + sa * bl, x1 = x0 + ca * float(s.beam_len), y1 = y0 + sa * float(s.beam_len), w = 1 + 0.12f * std::sin(t * 70), end = float(std::min(1.0, s.beam_t * 4));
+		line(high, x0, y0, x1, y1, 58 * w * end, rgb(0xff8a1e), 0.45f, Q_BEAM); line(high, x0, y0, x1, y1, 30 * w * end, rgb(0xffd23a), 0.9f, Q_BEAM); line(high, x0, y0, x1, y1, 11 * w * end, Rgb(), 1, Q_BEAM);
+		put(high, x1, y1, 60 * w, 60 * w, 0, rgb(0xffb03a), 0.9f, Q_GLOW); put(high, x0, y0, 34 * w, 34 * w, 0, rgb(0xfff0c0), 0.95f, Q_GLOW);
+	}
+	if (s.iron_t > 0) {
+		const float r = pr + 13, a = s.iron_t < 1 && std::sin(t * 26) < 0 ? 0.35f : 1.f;
+		put(high, px, py, r * 1.5f, r * 1.5f, 0, rgb(0xffc23a), 0.35f * a, Q_GLOW);
+		for (int i = 0; i < 6; i++) put(high, px, py, r, r, float(p.angle) + float(i) * 1.047f, rgb(0xffe08a), 0.95f * a, Q_ARC, 0.88f, 0.16f, 0.85f);
+	}
+	if (s.heal_t > 0) { put(high, px, py, pr * 2, pr * 2, 0, rgb(0x3ddc84), 0.4f, Q_GLOW); put(high, px, py, pr + 12, pr + 12, t * 4, rgb(0x7ff0b0), 0.8f, Q_ARC, 0.94f, 0.07f, 4); }
+	if (s.brake_t > 0) for (int i = 0; i < 12; i++) put(low, px, py, pr + 22, pr + 22, float(i) * 0.5236f - t * 0.4f, rgb(0x8ad8ff), 0.7f, Q_ARC, 0.9f, 0.12f, i % 3 ? 0.05f : 0.16f); // a clock face
+}
+
 // ---------- light on the night map ----------
 inline void Effects::surv_lights(const Survival &s, const View &v) {
 	auto spot = [&](double x, double y, double r, double a) { if (v.has(x, y, r) && a > 0.01) put(light, float(x), float(y), float(r), float(r), 0, Rgb(), float(std::min(1.0, a)), L_ROUND); };
 	for (const Bolt &b : bolts_) { spot(b.x, b.y - 100, 900, b.t * 3); }
+	for (const Well &w : s.wells) spot(w.x, w.y, w.r * 1.2, 0.7);
+	for (const Unit &o : s.tanks) if (o.alive && o.id >= Survival::MACHINES) { const int k = s.machine(o); if (k == M_MIRROR) spot(o.x, o.y, 100, 0.6); else if (k == M_GENERATOR) spot(o.x, o.y, 170, 0.8); else if (s.minds[size_t(o.id)].shut) spot(o.x, o.y, 170, 0.6); }
+	if (s.beam_t > 0) { const Unit &p = s.me(); for (double d = 40; d < s.beam_len + 40; d += 110) spot(p.x + std::cos(p.turret) * d, p.y + std::sin(p.turret) * d, 150, 0.8); }
+	if (s.iron_t > 0) spot(s.me().x, s.me().y, 170, 0.7);
 	for (const Fire &f : s.fires) spot(f.x, f.y, 150 + std::sin(clock * 11 + f.seed) * 10, 0.85);
 	for (const Impact &i : s.strikes) spot(i.x, i.y, i.r * 1.4, 0.5);
 	for (const Cache &c : s.caches) if (c.on) spot(c.x, c.y, c.kind == CA_PRIZE ? 150 : 80, 0.7);

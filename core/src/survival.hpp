@@ -7,9 +7,9 @@
 
 namespace tt {
 enum Phase { PH_REST, PH_WAVE };
-enum DialogType { DLG_NONE, DLG_DRAFT, DLG_SHOP, DLG_EVAC };
+enum DialogType { DLG_NONE, DLG_DRAFT, DLG_SHOP, DLG_EVAC, DLG_ABILITY };
 enum DraftTitle { DT_WAVE, DT_WORKSHOP, DT_BOMBER, DT_VAULT, DT_VAULT_2, DT_CARGO };
-enum Act { ACT_CHOOSE, ACT_REROLL, ACT_SKIP, ACT_BUY, ACT_CLOSE, ACT_EVACUATE, ACT_SHOP, ACT_SLOT, ACT_WAVE, ACT_ROD, ACT_LEAVE };
+enum Act { ACT_CHOOSE, ACT_REROLL, ACT_SKIP, ACT_BUY, ACT_CLOSE, ACT_EVACUATE, ACT_SHOP, ACT_SLOT, ACT_WAVE, ACT_ROD, ACT_LEAVE, ACT_LEARN };
 enum Poi { POI_MAST, POI_POWER, POI_BATTERY, POI_REPAIR, POI_BOMBER, POI_VAULT, POI_COUNT };
 inline const char *const POI_IDS[POI_COUNT] = { "mast", "power", "battery", "repair", "bomber", "vault" };
 enum StrikeLook { SL_ROCKET, SL_BOMB, SL_HOWITZER, SL_BLAST, SL_LIGHTNING, SL_ROD, SL_KITE };
@@ -30,12 +30,16 @@ struct Cache { double x, y; int kind = CA_NORMAL, which = 0; bool on = false; do
 struct Cell { double x, y; bool taken = false; };
 struct Slot { int type = -1, n = 0; };
 struct Gate { double x = 0, y = 0; bool closed = false; };
-struct Group { std::vector<int> ids; bool boss = false; int when = WHEN_ANY; };
+struct Group { std::vector<int> ids; bool boss = false; int when = WHEN_ANY; bool revenge = false; };
 struct Warning { double x, y, t, max; Group g; int gate; };
 struct Arc { std::vector<Pt> pts; double t; };
-struct Fire { double x, y, r, seed; int until; };                               // burns until this wave is over
+struct Fire { double x, y, r, seed; int until; double life = 1e9; };             // burns until this wave is over, or for so many seconds
 struct Plate { int owner; double x, y, vx, vy, t = 0; bool landed = false; };
 struct Pool { double x, y, rx, ry; };
+struct Kit { int a = A_NONE; double t = 0, max = 1; int level = 1; };           // one ability the player carries
+struct Well { double x, y, t, max, r, k; };                                     // a gravity well; k = damage when it bursts
+struct BossPick { int m; bool revenge; };
+constexpr int UPGRADE = 100;                                                    // a card that improves an ability you have: UPGRADE + Ability
 
 // what one machine is thinking
 struct Mind {
@@ -43,6 +47,9 @@ struct Mind {
 	double look_t = 0, cd = 1, ph_t = 0, side = 1, side_t = 1, sh_t = 0, move = 0, un = 0, ua = 0, sc = 0.6, lx = 0, ly = 0, aim = 0, spin = 0, near_d = -1, far_t = 0, ux = 1, uy = 0, life = 0, hit_t = 0;
 	double laser = -1, fan = 0, tell = -1, tell_len = 0, defl = 0;              // for drawing: 0 to 1 while it gets ready
 	bool los = false, lock = false, marked = false, post = false;
+	double hx = 0, hy = 0, open = 0;            // where a machine that cannot move stands; seconds until the armor closes again
+	int stage = 0, combo = 0, jump = -1;
+	bool shut = false;                          // the armor of a puzzle boss is closed
 };
 struct Plan { int which, wave; };
 struct RunResult { bool done = false, evac = false; int wave = 0, cleared = 0, kills = 0, scrap = 0, cores = 0, bosses = 0, found = 0, killer = -1, events_seen = 0; };
@@ -52,11 +59,12 @@ struct RunConfig {
 	int deck = (1 << RE_COUNT) - 1;          // run events that can still be drawn; the menu remembers this between runs
 	int event = -1;                          // -1 = draw, -2 = none, otherwise this one
 	int event_wave = 0;                      // tests: when it comes, 0 = the first wave it is made for
+	int practice = -1;                       // boss practice: 0 to 4, or 5 to 9 for its return
 };
 
 class Survival : public Battle {
 public:
-	static constexpr int DRONES = 1, SENTRIES = 3, MACHINES = 11, POOL = MACHINES + 64, CAP = 26;
+	static constexpr int DRONES = 1, SENTRIES = 3, MACHINES = 11, POOL = MACHINES + 64, CAP = 26, KITS = 3;
 	RunConfig run;
 	std::vector<Mind> minds;                 // same index as tanks
 	std::vector<int> mobs;                   // living machines of the wave, renewed every step
@@ -85,6 +93,12 @@ public:
 	Point depot{}, depot_yard{};
 	double gun_aim = -2.3, gun_recoil = 0;
 	RunResult result;
+	// abilities
+	Kit kit[KITS];
+	int kits = 1;
+	std::vector<Well> wells;
+	std::vector<Smoke> screens;              // smoke of the player: hides, but does not blind
+	double beam_t = 0, beam_len = 0, brake_t = 0, iron_t = 0, heal_t = 0;
 	int seen_machines = 0;                   // one bit per machine met in this run
 	// run events
 	std::vector<Plan> plan;
@@ -148,14 +162,15 @@ public:
 		if (state != PLAYING) return false;
 		if (what == ACT_LEAVE) { end_run(false, -1); return true; } // the player stops: the cores are kept
 		if (what == ACT_CHOOSE && dialog.type == DLG_DRAFT && v >= 0 && v < int(dialog.choices.size())) { choose(dialog.choices[size_t(v)]); return true; }
-		if (what == ACT_REROLL && dialog.type == DLG_DRAFT) {
+		if (what == ACT_REROLL && (dialog.type == DLG_DRAFT || dialog.type == DLG_ABILITY)) {
 			const int c = reroll_cost();
 			if (c > scrap) return false;
 			if (c == 0) rerolls--; else { scrap -= c; dialog.rerolled++; }
-			dialog.choices = roll_choices(dialog.rarity);
+			dialog.choices = dialog.type == DLG_ABILITY ? roll_abilities(dialog.rarity) : roll_choices(dialog.rarity);
 			return true;
 		}
-		if (what == ACT_SKIP && dialog.type == DLG_DRAFT) { add_scrap(25); close_dialog(); return true; }
+		if (what == ACT_LEARN && dialog.type == DLG_ABILITY) return learn(v % 10, v / 10);
+		if (what == ACT_SKIP && (dialog.type == DLG_DRAFT || dialog.type == DLG_ABILITY)) { add_scrap(25); close_dialog(); return true; }
 		if (what == ACT_BUY && dialog.type == DLG_SHOP) { const bool ok = buy(v); emit(ok ? EV_BOUGHT : EV_REFUSED, me().x, me().y, v); return ok; }
 		if (what == ACT_CLOSE && (dialog.type == DLG_SHOP || dialog.type == DLG_EVAC)) { if (dialog.wagon && wagon_sold) wagon_shop = false; close_dialog(); return true; }
 		if (what == ACT_EVACUATE && dialog.type == DLG_EVAC) { close_dialog(); end_run(true, -1); return true; }
@@ -188,7 +203,10 @@ public:
 	void set_wave(int w) { wave = w; }
 	void add_scrap(int n) { scrap += n; scrap_earned += std::max(0, n); if (n > 0) scrap_pop = 1; }
 	void fit(int m) { levels[m]++; if (m == MO_WIND) lives++; recalc(false); }
-	int spawn_mob(int m, double x, double y, bool minion = false);
+	int spawn_mob(int m, double x, double y, bool minion = false, bool revenge = false);
+	void give_ability(int a, int slot, int level = 1) { kit[slot] = { a, 0, 1, level }; kits = std::max(kits, slot + 1); if (slot == 0) tanks[size_t(player)].ability_t = 0; }
+	int parts_left() const { int n = 0; for (int i : mobs) n += tanks[size_t(i)].alive && machine(tanks[size_t(i)]) == M_GENERATOR; return n; }
+	bool in_practice() const { return run.practice >= 0; }
 
 protected:
 	const SurvivalData &S;
@@ -253,7 +271,9 @@ protected:
 		if (kit > 2) add_item(G_SENTRY, 1, true);
 		reveal(me.x, me.y, 8);
 		clear_out({}, 0); // a cache under a tree moves next to it
+		start_kit(me);
 		draw_events();
+		if (in_practice()) start_practice();
 	}
 	std::vector<double> died_;
 	Unit make_machine(int m, int id) {
@@ -502,6 +522,21 @@ protected:
 		items.push_back({ next_uid_++, type, x, y, -1, 0, 30 });
 		emit(EV_ITEM, x, y, type);
 	}
+	// ---------- abilities.hpp ----------
+	void start_kit(const Unit &p);
+	std::vector<int> roll_abilities(int round);
+	int ability_round(int w) const { const int f = S.plan["first"].i(3), e = std::max(1, S.plan["every"].i(5)); return w >= f && (w - f) % e == 0 ? (w - f) / e : -1; }
+	bool learn(int card, int slot);
+	void use_ability(Unit &t) override { if (t.player) cast(t, 0); else Battle::use_ability(t); }
+	void cast(Unit &p, int slot);
+	void run_abilities(double dt);
+	void bot_abilities(double dt);
+	bool hidden(const Unit &from) const;
+	double pace(const Unit &t) const override { return brake_t > 0 && t.team == 1 ? S.abil[A_BRAKE].q[t.def->boss ? "boss_pace" : "pace"].n(0.4) : 1; }
+	double power_of(const Unit &p, const Kit &k) const { return p.mods.dmg * (p.p_damage > 0 ? 1.75 : 1) * (1 + S.plan["level_power"].n(0.35) * (k.level - 1)); }
+	Kit casting_;                            // what beam and lance were started with
+	int salvo_n_ = 0; double salvo_t_ = 0, beam_tick_ = 0, abil_check_ = 0, heal_rate_ = 0, smoke_k_ = 1;
+
 	bool may_collect(const Unit &t) const override { return t.player; }
 	void collect(Unit &t, int type) override { if (add_item(type, 1, false)) emit(EV_GEAR, t.x, t.y, type, 0, 0, t.id); }
 	void crate_loot(const Prop &p) override { if (rng.chance(0.28)) drop_item(p.x, p.y); else drop_metal(p.x, p.y, 4, 10); }
@@ -525,6 +560,7 @@ protected:
 	double mod_damage(const Unit &t, double dmg, int src, int kind) override {
 		if (t.decor) return 0;
 		if (t.player || src == player) quiet_t_ = 0;
+		if (t.player && iron_t > 0) { if (dmg > 1) emit(EV_SHIELD_HIT, t.x, t.y, 0, 0, 0, t.id); return 0; }
 		Unit &p = tanks[size_t(player)];
 		if (t.player) {
 			if (src >= 0 && lv(MO_REACT) && react_t_ <= 0) { react_t_ = 5; blast(130, (26 + 22 * lv(MO_REACT)) * p.mods.dmg, 0); }
@@ -542,7 +578,13 @@ protected:
 		const Unit &s = tanks[size_t(src)];
 		Mind &m = minds[size_t(t.id)];
 		const bool plate = machine(t) == M_STOWAWAY;
-		if (t.def->front > 0 && t.stun_t <= 0 && kind != K_BURN && kind != K_EMP && kind != K_ARC && !(src == player && s.mods.drill) && !(plate && m.plate >= 0)) {
+		if (machine(t) == M_GENERATOR && src == player) for (int i : mobs) if (machine(tanks[size_t(i)]) == M_WARDEN) minds[size_t(i)].jump = t.id;
+		if (m.shut) { // the armor of a puzzle boss
+			m.defl = 0.4;
+			if (rng.chance(0.5)) { const double a = std::atan2(s.y - t.y, s.x - t.x); emit(EV_ARMOR, t.x + std::cos(a) * t.r(), t.y + std::sin(a) * t.r(), a, 0, 0, t.id); }
+			return dmg * S.boss["closed"].n(0.04);
+		}
+		if (t.def->front > 0 && !t.loose && t.stun_t <= 0 && kind != K_BURN && kind != K_EMP && kind != K_ARC && !(src == player && s.mods.drill) && !(plate && m.plate >= 0)) {
 			const double a = std::atan2(s.y - t.y, s.x - t.x);
 			if (std::fabs(ang_diff(plate ? t.turret : t.angle, a)) < (plate ? 1.05 : 0.95)) {
 				dmg *= t.def->front; m.defl = 0.4;
@@ -595,6 +637,15 @@ protected:
 		Unit &m = a.team == 1 ? a : b, &o = a.team == 1 ? b : a;
 		if (!m.alive || !o.alive || m.decor || m.id == engine) return; // the train has its own rules
 		if (machine(m) == M_SKITTER) { blow_skitter(m); return; }
+		if (o.player && iron_t > 0) {
+			if (m.contact_t > 0.35 || m.def->move.speed <= 0) return;
+			const Json &q = S.abil[A_IRONCLAD].q;
+			const double dx = m.x - o.x, dy = m.y - o.y, d = std::max(1.0, std::hypot(dx, dy)), k = 520 / std::max(0.7, m.def->mass);
+			m.contact_t = 0.8; m.vx += dx / d * k; m.vy += dy / d * k; m.slide_t = 0.3;
+			hurt_event(m, hurt(m, (q["ram"].n(90) + q["ram_wave"].n(7) * wave) * o.mods.dmg, o.id, K_RAM), o.id, o.x, o.y, K_RAM);
+			emit(EV_HIT, (a.x + b.x) / 2, (a.y + b.y) / 2, -PI / 2, 0, 0, m.id);
+			return;
+		}
 		if (o.player && lv(MO_RAM) && m.contact_t <= 0.35) {
 			const double sp = std::hypot(o.vx - m.vx, o.vy - m.vy);
 			if (sp > 90) { m.contact_t = 0.8; hurt_event(m, hurt(m, sp * 0.11 * lv(MO_RAM) * (syn[SY_WRECKBALL] ? 2 : 1) * o.mods.dmg, o.id, K_RAM), o.id, o.x, o.y, K_RAM); emit(EV_HIT, (a.x + b.x) / 2, (a.y + b.y) / 2, -PI / 2, 0, 0, m.id); return; }
@@ -620,7 +671,9 @@ protected:
 		if (v.id == engine) { stop_train(true); return true; }
 		Unit &p = tanks[size_t(player)];
 		const ClassDef &c = *v.def;
-		kills++; p.stats.kills++; p.stats.score += c.boss ? 200 : int(c.cost * 10); combo++; combo_t = 2.6;
+		const bool chief = c.boss && !v.fake;
+		if (v.fake) { emit(EV_BLAST, v.x, v.y, 90, 3); return true; } // only a mirage
+		kills++; p.stats.kills++; p.stats.score += chief ? 200 : int(c.cost * 10); combo++; combo_t = 2.6;
 		if (combo % 10 == 0) { const int b = int(std::round(4 + combo / 5.0)); add_scrap(b); emit(EV_NOTE, p.x, p.y - 48, NOTE_CHAIN, b, combo); }
 		if (!v.minion || rng.chance(0.3)) drop_metal(v.x, v.y, c.scrap * (v.elite ? 2.2 : 1) * (1 + 0.12 * lv(MO_MAGNET)) * D.scrap, v.r());
 		if (!v.minion && !c.boss) { const double k = v.elite ? 0.3 : c.cost > 3 ? 0.1 : 0.035; if (rng.chance(k)) drop_item(v.x, v.y); }
@@ -641,14 +694,17 @@ protected:
 			for (int i : list) { Unit &o = tanks[size_t(i)]; if (o.alive && !o.ghost && dist(o.x, o.y, v.x, v.y) < 110 + o.r()) hurt_event(o, hurt(o, 24 * p.mods.dmg, player, K_BLAST), player, v.x, v.y, K_BLAST); }
 		}
 		machine_gone(v, m);
-		if (c.boss) {
+		if (chief) {
 			bosses_down++;
-			const int core = 4 + wave / 5 * 2;
+			const int core = 4 + wave / 5 * 2 + (v.revenge ? 4 : 0);
 			cores += core; time_scale = 0.35; slow_mo_ = 0.9;
 			for (int k = 0; k < 3; k++) { const double x = v.x + rng.range(-70, 70), y = v.y + rng.range(-70, 70); drop_item(x, y); }
 			emit(EV_BOSS_DOWN, v.x, v.y, m, core, 0, v.id);
 			const std::vector<int> list = mobs;
-			for (int i : list) { Unit &o = tanks[size_t(i)]; if (o.alive && o.minion) hurt(o, 1e5, player, K_BLAST); }
+			bool other = false; // two bosses: the helpers of the other one stay
+			for (int i : list) other = other || (tanks[size_t(i)].alive && tanks[size_t(i)].def->boss && !tanks[size_t(i)].fake);
+			if (!other) for (int i : list) { Unit &o = tanks[size_t(i)]; if (o.alive && o.minion) { o.ghost = false; hurt(o, 1e6, player, K_BLAST); } }
+			if (m == M_BASILISK) for (Unit &o : tanks) if (o.alive && machine(o) == M_MIRROR) { o.alive = false; died_[size_t(o.id)] = time; emit(EV_MIRROR, o.x, o.y, 0, 0, 0, o.id); }
 		}
 		return true;
 	}
@@ -667,7 +723,7 @@ protected:
 		RunResult &r = result;
 		r.done = true; r.evac = evac; r.wave = wave; r.cleared = phase == PH_WAVE ? wave - 1 : wave; r.kills = kills; r.scrap = scrap_earned; r.bosses = bosses_down; r.events_seen = ev_seen;
 		r.killer = killer >= 0 ? machine(tanks[size_t(killer)]) : -1;
-		r.cores = int(std::round((cores + int(r.cleared * 0.8)) * D.cores * (evac ? 1.5 : 1)));
+		r.cores = in_practice() ? 0 : int(std::round((cores + int(r.cleared * 0.8)) * D.cores * (evac ? 1.5 : 1)));
 		for (const Landmark &l : pois) r.found += l.on;
 		dialogs.clear(); dialog = Dialog();
 		end_match(false);
@@ -700,8 +756,19 @@ protected:
 			if (!there) out.push_back({ id, many });
 			budget -= S.machines[size_t(id)].cost * many;
 		}
-		wave_name = int(S.waves.size()) + (boss ? int(S.themes.size()) + (n / S.boss_every - 1) % 3 : th);
-		if (boss) out.insert(out.begin(), { S.bosses[(n / S.boss_every - 1) % 3], n >= 25 ? 2 : 1 });
+		if (!boss) { wave_name = int(S.waves.size()) + th; return; }
+		const std::vector<BossPick> who = bosses_of(n);
+		int place = 0;
+		for (int k = 0; k < S.BOSSES; k++) if (S.bosses[k] == who[0].m) place = k;
+		wave_name = int(S.waves.size()) + int(S.themes.size()) + place + (who[0].revenge ? S.BOSSES : 0);
+	}
+	// who waits at the end of these five waves
+	std::vector<BossPick> bosses_of(int n) const {
+		const int k = n / S.boss_every - 1;
+		if (k < 0 || n % S.boss_every) return {};
+		if (k < S.BOSSES) return { { S.bosses[k], false } };
+		if (k < 2 * S.BOSSES) return { { S.bosses[k - S.BOSSES], true } };
+		return { { S.bosses[k % S.BOSSES], true }, { k % 2 ? M_OVERSEER : M_JUGG, false } };
 	}
 	void start_wave() {
 		if (phase == PH_WAVE) return;
@@ -714,10 +781,11 @@ protected:
 		add_event_machines(groups);
 		std::vector<Group> bosses, rest;
 		for (const auto &g : groups) {
-			if (S.machines[size_t(g.first)].boss) { for (int i = 0; i < g.second; i++) bosses.push_back({ { g.first }, true }); continue; }
+			if (S.machines[size_t(g.first)].boss) continue;
 			const int size = g.first == M_SKITTER ? 4 : g.first == M_RAIDER ? 2 : 1;
 			for (int left = g.second; left > 0; left -= size) rest.push_back({ std::vector<int>(size_t(std::min(size, left)), g.first) });
 		}
+		for (const BossPick &b : bosses_of(wave)) { Group g; g.ids = { b.m }; g.boss = true; g.revenge = b.revenge; bosses.push_back(g); }
 		queue.clear();
 		for (int i : shuffled(int(rest.size()))) queue.push_back(rest[size_t(i)]);
 		for (const Group &g : event_groups_) queue.insert(queue.begin() + long(std::min<size_t>(2, queue.size())), g);
@@ -769,7 +837,7 @@ protected:
 		for (int i : mobs) {
 			Unit &t = tanks[size_t(i)];
 			Mind &m = minds[size_t(i)];
-			if (!t.alive || t.flying || t.ghost || machine(t) == M_RAILGUARD) continue;
+			if (!t.alive || t.flying || t.ghost || machine(t) == M_RAILGUARD || t.def->move.speed <= 0) continue;
 			const double d = dist(t.x, t.y, p.x, p.y);
 			if (d < 620 || m.near_d < 0 || d < m.near_d - 60) { m.near_d = d; m.far_t = 0; } else m.far_t += dt;
 			if (m.far_t <= 18 && !(quiet_t_ > 28 && d > 430 && !world.los(t.x, t.y, p.x, p.y))) continue;
@@ -803,9 +871,11 @@ protected:
 		const int bonus = 12 + wave * 2;
 		add_scrap(bonus); cores += 1 + (wave > 10); tanks[size_t(player)].stats.score += wave * 50;
 		emit(EV_WAVE_CLEAR, 0, 0, wave, bonus);
+		if (in_practice()) { end_run(false, -1); return; }
 		const bool boss = wave % S.boss_every == 0;
 		if (boss) { Dialog d; d.type = DLG_EVAC; d.delay = 1.6; dialogs.push_back(d); }
 		open_draft(DT_WAVE, boss ? 1 : 0);
+		if (const int round = ability_round(wave); round >= 0) { Dialog d; d.type = DLG_ABILITY; d.rarity = round; d.delay = 0.45; dialogs.push_back(d); }
 		event_wave_over();
 	}
 
@@ -906,8 +976,10 @@ protected:
 		list_mobs(); fill_hazards();
 		for (Unit &t : tanks) { t.bonus_k = 1; t.road_k = 1; t.grip = 1; if (t.alive && !t.flying) ground_effects(t); }
 		for (int i = DRONES; i < MACHINES; i++) if (tanks[size_t(i)].alive) { if (i < SENTRIES) think_drone(tanks[size_t(i)], dt); else think_sentry(tanks[size_t(i)], dt); }
+		run_abilities(dt);
 		const std::vector<int> list = mobs;
-		for (int i : list) if (tanks[size_t(i)].alive) think(tanks[size_t(i)], dt);
+		for (int i : list) if (tanks[size_t(i)].alive) think(tanks[size_t(i)], dt * pace(tanks[size_t(i)]));
+		keep_mirrors(dt);
 	}
 	void mode_update(double dt) override {
 		list_mobs();
@@ -917,7 +989,7 @@ protected:
 		const double want = std::min(0.92, (phase == PH_WAVE ? 0.7 : wave == 0 ? 0.5 + (0.12 - 0.5) * clampd(rest_t / rest_max, 0, 1) : 0.3) + rain * S.ev[RE_STORM]["dark"].n() + fog * S.ev[RE_FOG]["dark"].n());
 		darkness += clampd(want - darkness, -0.09 * dt, 0.09 * dt);
 		for (size_t i = 0; i < strikes.size(); i++) {
-			if ((strikes[i].t -= dt) > 0) continue;
+			if ((strikes[i].t -= dt * (strikes[i].src > 0 ? pace(tanks[size_t(strikes[i].src)]) : 1)) > 0) continue;
 			const Impact s = strikes[i];
 			strikes.erase(strikes.begin() + long(i--));
 			land(s);
@@ -948,7 +1020,7 @@ protected:
 			if ((warnings[i].t -= dt) > 0) continue;
 			const Warning w = warnings[i];
 			warnings.erase(warnings.begin() + long(i--));
-			for (size_t k = 0; k < w.g.ids.size(); k++) { const double a = rng.range(0, TAU), r = k ? 34 : 0; spawn_mob(w.g.ids[k], w.x + std::cos(a) * r, w.y + std::sin(a) * r); }
+			for (size_t k = 0; k < w.g.ids.size(); k++) { const double a = rng.range(0, TAU), r = k ? 34 : 0; spawn_mob(w.g.ids[k], w.x + std::cos(a) * r, w.y + std::sin(a) * r, false, w.g.revenge); }
 		}
 		if (state != PLAYING) return;
 		list_mobs();
@@ -967,6 +1039,7 @@ protected:
 		Dialog d = dialogs[0];
 		dialogs.erase(dialogs.begin());
 		if (d.type == DLG_DRAFT) { d.choices = roll_choices(d.rarity); if (d.choices.empty()) return; }
+		if (d.type == DLG_ABILITY) { d.choices = roll_abilities(d.rarity); if (d.choices.empty()) return; }
 		dialog = d;
 	}
 	void update_metal(double dt) {
@@ -1011,8 +1084,18 @@ public:
 		for (const Landmark &q : pois) if (!q.on && (q.id != POI_VAULT || cells_held >= 3)) offer(G_WORK, q.x, q.y, 64 * calm);
 		if (phase == PH_REST && p.hp < p.max_hp * 0.8 && wave > 0) offer(G_WORK, depot_yard.x, depot_yard.y, 90);
 		if (ev == RE_TRAIN && !train_stopped && lever < 1 && train_x < 34 * TILE) offer(G_WORK, S.ev[RE_TRAIN]["lever"][0].n() * TILE, S.ev[RE_TRAIN]["lever"][1].n() * TILE, 80);
+		for (int i : mobs) {
+			const Unit &t = tanks[size_t(i)];
+			if (machine(t) == M_GENERATOR) offer(G_WORK, t.x, t.y, 125);
+			if (machine(t) != M_BASILISK || !minds[size_t(i)].shut) continue;
+			const Unit *best = nullptr; double bd = 1e9; // get a mirror between you and its gaze
+			for (const Unit &o : tanks) if (o.alive && machine(o) == M_MIRROR) { const double d = dist(o.x, o.y, p.x, p.y) + dist(o.x, o.y, t.x, t.y) * 0.3; if (d < bd) { bd = d; best = &o; } }
+			if (best) { const double a = std::atan2(best->y - t.y, best->x - t.x); offer(G_WORK, best->x + std::cos(a) * 80, best->y + std::sin(a) * 80, 190); }
+		}
 		if (fog > 0.3) for (const Lamp &l : lamps) if (l.off && dist(l.x, l.y, p.x, p.y) < 900) offer(G_WORK, l.x, l.y + 40, 45);
 	}
+	double target_bias(const Unit &, const Unit &o) const override { return o.team == 1 && minds[size_t(o.id)].shut ? 0.2 : machine(o) == M_GENERATOR ? 1.6 : 1; }
+	double shoot_bias(const Unit &o) const override { return o.team == 1 && minds[size_t(o.id)].shut ? -900 : machine(o) == M_GENERATOR ? 260 : 0; }
 protected:
 	void fill_hazards() { // where the bot should not stand
 		hazards.clear();
@@ -1057,6 +1140,19 @@ protected:
 	Pt mind_burrower(Unit &, Mind &, Unit &, double, double);
 	Pt mind_railguard(Unit &, Mind &, Unit &, double, double);
 
+	// ---------- bosses.hpp ----------
+	Pt mind_warden(Unit &, Mind &, Unit &, double, double);
+	Pt mind_basilisk(Unit &, Mind &, Unit &, double, double);
+	void mind_generator(Unit &, Mind &, Unit &, double, double);
+	void raise_generators(Unit &t, Mind &m, int n);
+	void set_armor(Unit &t, Mind &m, bool shut, int parts);
+	bool post_place(double from, double to, double apart, int kind, Pt &out);
+	void keep_mirrors(double dt);
+	bool gaze(Unit &t, Mind &m, double dmg, bool show);
+	void split(Unit &t);
+	void start_practice();
+	double mirror_t_ = 0;
+
 	// ---------- run_events.hpp ----------
 	void draw_events();
 	void begin_event(int which);
@@ -1090,4 +1186,6 @@ public:
 };
 } // namespace tt
 #include "machines.hpp"
+#include "bosses.hpp"
+#include "abilities.hpp"
 #include "run_events.hpp"

@@ -2,6 +2,8 @@ class_name Weather
 extends Node2D
 # Dust, snow, rain or embers in front of the camera, one draw call. Lightning in the rain.
 var flash := 0.0
+var wind := 0.4
+var _again := 0.0 # lightning flickers twice
 var _kind := ""
 var _mm: MultiMesh
 var _p := PackedVector2Array()
@@ -38,6 +40,9 @@ func follow(cam: Vector2, dt: float) -> void:
 	var gone := cam - _last
 	_last = cam
 	_t += dt
+	if _again > 0:
+		_again -= dt
+		if _again <= 0: flash = maxf(flash, 0.34)
 	flash = maxf(0.0, flash - dt * (2.4 if flash > 0.2 else 0.8))
 	var room := get_viewport_rect().size + Vector2(80, 80)
 	if _kind == "rain":
@@ -45,23 +50,25 @@ func follow(cam: Vector2, dt: float) -> void:
 		if _bolt <= 0 and dt > 0:
 			_bolt = randf_range(9, 22)
 			flash = 0.42
-			Sound.play_here("thunder", 0.8)
+			_again = 0.16
+			var wait := randf_range(0.3, 1.5) # the further away, the later and the softer
+			get_tree().create_timer(wait, false).timeout.connect(func(): Sound.play_here("thunder", 1.0 - wait * 0.4))
 	for i in _p.size():
 		var z := _z[i]
 		var v := Vector2.ZERO
 		match _kind:
-			"rain": v = Vector2(-150, 900 * (0.7 + z * 0.5))
-			"snow": v = Vector2(sin(_t * 0.8 + i) * 20 + 30, 58) * z
-			"dust": v = Vector2(90 * z, sin(_t + i) * 12)
+			"rain": v = Vector2(-90 - 150 * wind, 900 * (0.7 + z * 0.5))
+			"snow": v = Vector2(sin(_t * 0.8 + i) * 20 + 12 + 190 * wind * wind, 58 + 30 * wind) * z
+			"dust": v = Vector2((40 + 330 * wind * wind) * z, sin(_t + i) * 12)
 			"embers": v = Vector2(sin(_t * 1.7 + i) * 16, -40 * z)
-			"pollen": v = Vector2(22 + sin(_t * 0.7 + i) * 10, 8 * sin(_t * 0.9 + i * 2)) * z
+			"pollen": v = Vector2(12 + 70 * wind * wind + sin(_t * 0.7 + i) * 10, 8 * sin(_t * 0.9 + i * 2)) * z
 			"fireflies": v = Vector2(sin(_t * 0.6 + i * 1.7), cos(_t * 0.5 + i * 2.3)) * 18 * z
 		var p := _p[i] + v * dt - gone * z
 		p = Vector2(fposmod(p.x, room.x), fposmod(p.y, room.y))
 		_p[i] = p
 		var at := p - Vector2(40, 40)
 		match _kind:
-			"rain": _mm.set_instance_transform_2d(i, Transform2D(Vector2(0.17, -1) * (7.5 * z + 4), Vector2(0.6, 0.1), at))
+			"rain": _mm.set_instance_transform_2d(i, Transform2D(Vector2(0.1 + 0.17 * wind, -1) * (7.5 * z + 4), Vector2(0.6, 0.1), at))
 			"dust": _mm.set_instance_transform_2d(i, Transform2D(Vector2(2 + z * 3.5, 0), Vector2(0, 0.4 + z * 0.3), at))
 			"fireflies": _mm.set_instance_transform_2d(i, Transform2D(Vector2(6.5 * z * maxf(0.0, sin(_t * 1.6 + i * 1.3)), 0), Vector2(0, 6.5 * z * maxf(0.0, sin(_t * 1.6 + i * 1.3))), at))
 			"embers": _mm.set_instance_transform_2d(i, Transform2D(Vector2(3.4 * z * (0.7 + 0.3 * sin(_t * 5 + i)), 0), Vector2(0, 3.4 * z), at))

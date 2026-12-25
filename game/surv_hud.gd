@@ -13,6 +13,10 @@ const FOUND := ["Get it transmitting to spot machines and call supplies", "Start
 const AWAKE := ["Machines now show on the map, and supplies drop every wave", "Road lamps are lit and the depot guns are online", "The howitzer fires on crowds near you", "Park here to repair at any time", "Two airstrikes and a prototype module", "Sealed since before the war"]
 const WORKING := ["Raising the signal", "Starting the windmill", "Loading the howitzer", "Opening the repair bay", "Salvaging the bomber", "Opening the vault"]
 const SPECIAL := ["Swift", "Armored", "Volatile"]
+const TIERS := [{}, { n = "Standard", c = "d8b04a" }, { n = "Strong", c = "5fb8ff" }, { n = "Outstanding", c = "ff7ab8" }] # abilities, by quality
+const POWER := Color("5fc8ff") # generators of the Warden
+const MIRROR := Color("ffe08a")
+const TIP_RETURN := 1000 # a tip about a boss that came back
 const ON_THE_MOVE := [S.CRASH, S.TORNADO, S.SINKHOLE, S.TRAIN] # events with a place to stay away from
 var hud: Hud
 var view: BattleView
@@ -34,6 +38,7 @@ var _open_t := 0.0 # how long a screen has been open: no taps in the first momen
 var _was := 0
 var _focus := 0
 var _slot := 0
+var _swap := -1 # the ability that was chosen while all three places are taken
 var _choices := [] # [Rect2, what to do] of the open screen
 var _boss_hp := 1.0
 var _mouse_free := false
@@ -88,7 +93,20 @@ func wave_title(i: int) -> String:
 	if i < _data.waves.size(): return hud.tr(_data.waves[i].n)
 	i -= _data.waves.size()
 	if i < _data.late_wave_themes.size(): return hud.tr(_data.late_wave_themes[i].n)
-	return hud.tr(_data.machines[_data.boss_order[(i - _data.late_wave_themes.size()) % 3]].name)
+	i -= _data.late_wave_themes.size()
+	var order: Array = _runs.bosses.order
+	return boss_name(order[i % order.size()], i >= order.size())
+
+func _tip_first(tip: int) -> void: # what a boss does cannot wait
+	_tips.erase(tip)
+	_tips.push_front(tip)
+	_tip_t = 0
+
+func boss_name(id: String, revenge: bool) -> String:
+	return hud.tr(_runs.bosses.returns[id].name if revenge else BattleView.about(id).name)
+
+func _ability(i: int) -> Dictionary:
+	return _runs.abilities[S.ABILITIES[i]]
 
 func act(what: int, value := 0) -> void:
 	if not view.core.act(what, value) and what == S.USE_ROD: Sound.play_here("denied")
@@ -104,9 +122,22 @@ func event(e: PackedFloat32Array, i: int) -> void:
 			hud._news.clear()
 			hud.say(hud.tr("Wave %d") % a, wave_title(b), Color("ff9a7a"), 2.0)
 		S.EV_WAVE_CLEAR: hud.say(hud.tr("Wave cleared"), hud.tr("+%d scrap") % b, GREEN, 1.5)
-		S.EV_BOSS: hud.say(_machine(a).name, hud.tr("Boss"), DANGER, 2.2); _boss_hp = 1.0
-		S.EV_BOSS_DOWN: hud.say(hud.tr("%s destroyed") % _machine(a).name, hud.tr("+%d cores") % b, Ui.GOLD, 2.4)
-		S.EV_NEW_MACHINE: _tips.append(a)
+		S.EV_BOSS:
+			hud.say(boss_name(S.MACHINES[a], b > 0), hud.tr("It is back, and it has learned") if b else hud.tr("Boss"), DANGER, 2.6)
+			_boss_hp = 1.0
+			if b: _tip_first(TIP_RETURN + a)
+			elif view.settings.get("practice", -1) >= 0: _tip_first(a)
+		S.EV_LEARNED: toast(hud.tr("%s, level %d") % [hud.tr(_ability(a).name), int(e[i + 5])] if e[i + 5] > 1 else hud.tr("New ability: %s") % hud.tr(_ability(a).name), 2.6, Color(TIERS[int(_ability(a).tier)].c))
+		S.EV_BOSS_ARMOR:
+			if a == 0: hud.say(hud.tr("The armor is open"), hud.tr("Attack!"), GREEN, 1.8, 40)
+			elif b > 0: toast(hud.tr("Its armor is closed. Destroy %d shield generators.") % b, 5.0, POWER)
+			else: toast(hud.tr("Its armor is closed. Lure its gaze into a mirror."), 4.5, MIRROR)
+		S.EV_SPLIT: toast(hud.tr("Two of them are mirages"), 4.0, Color("ff9ab8"))
+		S.EV_LOOSE: hud.say(hud.tr("It throws off its armor"), hud.tr("Open from every side now, but fast"), DANGER, 2.4, 38)
+		S.EV_BOSS_DOWN: hud.say(hud.tr("%s destroyed") % boss_name(S.MACHINES[a], id >= 0 and int(view.state[S.HEAD + id * S.PER_TANK + S.BITS]) & S.REVENGE), hud.tr("+%d cores") % b, Ui.GOLD, 2.4)
+		S.EV_NEW_MACHINE:
+			if a in S.BOSS_MACHINES: _tip_first(a)
+			elif not a in _tips: _tips.append(a)
 		S.EV_NOTE:
 			var text: String = [hud.tr("No free slot: +%d scrap") % b if a == 0 else "", hud.tr("Early start: +%d scrap") % b if a == 1 else "", hud.tr("%d in a row: +%d scrap") % [int(e[i + 5]), b] if a == 2 else "", hud.tr("The armor is full"), hud.tr("It drove off")][a]
 			_float(text, at, Ui.GOLD if a < 3 else Ui.CREAM)
@@ -157,6 +188,7 @@ func open_screens() -> void:
 		_was = now
 		_open_t = 0
 		_focus = 0
+		_swap = -1
 		if now: big = false; controls.release(); Sound.play_here("click", 0.7)
 	if over: big = false
 	controls.sticks = now == 0 and not big
@@ -174,12 +206,14 @@ func open_screens() -> void:
 # closes what can be closed; false = nothing was open, or it needs an answer
 func back() -> bool:
 	if big: big = false; return true
+	if _swap >= 0: _swap = -1; _focus = 0; return true
 	if dialog() in [S.SHOP, S.EVAC]: act(S.CLOSE); return true
 	return false
 
 # keys 1 to 6: a gear slot, or the lightning rod
 func key(i: int) -> void:
-	if dialog() == S.DRAFT and i < 3 and _open_t > 0.35: act(S.CHOOSE, i)
+	if dialog() == S.LEARN_ONE and i < 3 and i < _choices.size() and _open_t > 0.35: _choices[i][1].call()
+	elif dialog() == S.DRAFT and i < 3 and _open_t > 0.35: act(S.CHOOSE, i)
 	elif dialog() == 0: act(S.USE_SLOT, i) if i < int(v(S.V_SLOTS)) else act(S.USE_ROD)
 
 func next() -> void: # key N
@@ -209,6 +243,7 @@ func draw(alive: bool) -> void:
 	_draw_modules()
 	_draw_purse()
 	if _tips and alive: _draw_tip()
+	if v(S.V_BRAKE) > 0: hud.draw_rect(Rect2(Vector2.ZERO, hud.size), Color(0.35, 0.65, 1, 0.09 * minf(1, v(S.V_BRAKE) * 2)))
 	if not _toast.is_empty():
 		hud.write(_toast.text, Vector2(hud.size.x / 2, hud.size.y * 0.66), 19, Color(_toast.colour, clampf(_toast.t * 2, 0, 1)), 1, 6)
 
@@ -219,6 +254,7 @@ func draw_tags(st: PackedFloat32Array) -> void:
 		if st[o + S.ALIVE] <= 0 or st[o + S.SEEN] <= 0 or st[o + S.ALPHA] < 0.6: continue
 		var bits := int(st[o + S.BITS])
 		if bits & (S.GHOST | S.SCENERY | S.BOSS): continue
+		if bits & S.MIRAGE: continue
 		var part := st[o + S.HP] / st[o + S.MAX_HP]
 		var elite := int(st[o + S.ELITE])
 		if part > 0.995 and elite == 0: continue
@@ -240,7 +276,7 @@ func draw_edges(st: PackedFloat32Array) -> void:
 		var o := S.HEAD + i * S.PER_TANK
 		if st[o + S.ALIVE] <= 0: continue
 		var bits := int(st[o + S.BITS])
-		if bits & S.SCENERY or (st[o + S.SEEN] <= 0 and not bits & (S.ON_MAP | S.BOSS) and not radio): continue
+		if bits & (S.SCENERY | S.MIRAGE) or view._tanks[i].id == "generator" or (st[o + S.SEEN] <= 0 and not bits & (S.ON_MAP | S.BOSS) and not radio): continue
 		var at := view.to_screen(Vector2(st[o], st[o + 1]))
 		if hud.get_rect().grow(12).has_point(at): continue
 		var d := at - mid
@@ -281,14 +317,21 @@ func draw_panel(st: PackedFloat32Array) -> void:
 	if boss >= 0:
 		var o := S.HEAD + boss * S.PER_TANK
 		var part := st[o + S.HP] / st[o + S.MAX_HP]
+		var bits := int(st[o + S.BITS])
+		var shut := bits & S.SHUT > 0
+		var what: String = S.MACHINES[int(st[o + S.CLASS]) - S.MACHINE_CLASS]
 		_boss_hp = maxf(part, _boss_hp - 0.004)
 		var b := Rect2(c.x - 200, y, 400, 34)
 		hud.panel(b)
-		hud.write(view.names[boss], b.position + Vector2(10, 17), 17, Color("ffb39f"), 0, 0, Ui.title)
+		hud.write(boss_name(what, bits & S.REVENGE), b.position + Vector2(10, 17), 17, Color("ffb39f"), 0, 0, Ui.title)
 		hud.write("%d%%" % ceili(part * 100), Vector2(b.end.x - 10, y + 17), 16, Ui.CREAM, 2, 0)
 		hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380, 8)), Color(0, 0, 0, 0.6))
 		hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380 * _boss_hp, 8)), Color("fff1c8"))
-		hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380 * part, 8)), Color("e2502e"))
+		hud.draw_rect(Rect2(b.position + Vector2(10, 21), Vector2(380 * part, 8)), Color("7d8b99") if shut else Color("e2502e"))
+		if what in ["warden", "basilisk"]:
+			var left := int(v(S.V_PARTS))
+			var text := hud.tr("Armor closed: %d generators left") % left if shut and what == "warden" else hud.tr("Armor closed: use a mirror") if shut else hud.tr("Open for %d seconds") % ceili(v(S.V_OPEN)) if what == "basilisk" else hud.tr("Armor open")
+			hud.write(text, Vector2(c.x + 60, y + 17), 15, (POWER if what == "warden" else MIRROR) if shut else GREEN, 1, 0)
 		hud.draw_rect(Rect2(c.x - 1, y + 21, 2, 8), Color(0, 0, 0, 0.7))
 		y = b.end.y + 5
 	_draw_event(Vector2(c.x, y))
@@ -441,6 +484,11 @@ func _draw_places(alive: bool) -> void:
 		if st[o + 4] <= 0 or int(st[o + 2]) in [S.CA_NORMAL]: continue
 		var at := Vector2(st[o], st[o + 1])
 		_mark(at, Color("8ff0ff") if int(st[o + 2]) == S.CA_PRIZE else Color("e8c35a"), _far(at))
+	for i in range(11, view.names.size()): # what it takes to open the armor of a boss
+		var o := S.HEAD + i * S.PER_TANK
+		if st[o + S.ALIVE] <= 0: continue
+		if view._tanks[i].id == "generator": _mark(Vector2(st[o], st[o + 1]), POWER, _far(Vector2(st[o], st[o + 1])))
+		elif view._tanks[i].id == "mirror" and me.distance_to(Vector2(st[o], st[o + 1])) < 1100: _mark(Vector2(st[o], st[o + 1]), MIRROR, "")
 	if int(v(S.V_PHASE)) == S.REST:
 		if v(S.V_WAVE) > 0: _mark(Vector2(32.5, 26) * 64, GREEN, hud.tr("Depot"))
 		if v(S.V_WAGON_SHOP) > 0: _mark(Vector2(v(S.V_TRAIN), view.run.places.track.z), Ui.GOLD, hud.tr("Wagon shop"))
@@ -470,12 +518,16 @@ func _triangle(p: Vector2, c: Color) -> void:
 
 # a machine you meet for the first time: what it looks like and what to do
 func _draw_tip() -> void:
-	var id: String = S.MACHINES[_tips[0]]
-	var m := _machine(_tips[0])
+	var id: String = S.MACHINES[_tips[0] % TIP_RETURN]
+	var m := _machine(_tips[0] % TIP_RETURN)
+	if _tips[0] >= TIP_RETURN:
+		m.name = boss_name(id, true)
+		m.tip = _runs.bosses.returns[id].tip
 	var w := 262.0
 	var k := minf(1, _tip_t * 5) * minf(1, (6.5 - _tip_t) * 4)
 	var tall := Ui.medium.get_multiline_string_size(hud.tr(m.tip), HORIZONTAL_ALIGNMENT_LEFT, w - 84, 16).y
-	var r := Rect2(hud.room.end.x - w * k, maxf(hud.room.position.y + 128, _under), w, maxf(66, tall + 36))
+	var h := maxf(66, tall + 36)
+	var r := Rect2(hud.room.end.x - 86 - w, hud.room.position.y - (1 - k) * (h + 30), w, h) # between the wave and the scrap, clear of the ability buttons
 	hud.panel(r, Color(0.08, 0.075, 0.06, 0.85), 8)
 	var info := Art.about(id)
 	var size := minf(1.5, 54.0 / maxf(info.geom.W, info.geom.L))
@@ -540,7 +592,12 @@ func draw_map(r: Rect2, large: bool) -> void:
 		var o := S.HEAD + i * S.PER_TANK
 		if st[o + S.ALIVE] <= 0: continue
 		var bits := int(st[o + S.BITS])
-		if bits & S.SCENERY or (i >= 11 and st[o + S.SEEN] <= 0 and not radio and not bits & (S.ON_MAP | S.BOSS)) or i < 3: continue
+		if view._tanks[i].id in ["generator", "mirror"]:
+			var c := POWER if view._tanks[i].id == "generator" else MIRROR
+			hud.draw_rect(Rect2(from + Vector2(st[o], st[o + 1]) * k - Vector2(3, 3) * q, Vector2(6, 6) * q), Color(0, 0, 0, 0.7))
+			hud.draw_rect(Rect2(from + Vector2(st[o], st[o + 1]) * k - Vector2(2, 2) * q, Vector2(4, 4) * q), c)
+			continue
+		if bits & (S.SCENERY | S.MIRAGE) or (i >= 11 and st[o + S.SEEN] <= 0 and not radio and not bits & (S.ON_MAP | S.BOSS)) or i < 3: continue
 		hud.dot(from + Vector2(st[o], st[o + 1]) * k, (5.0 if bits & S.BOSS else 2.6) * q, Color("ff5146") if i >= 11 else Color("b8d070"))
 	var me := S.HEAD + view.player * S.PER_TANK
 	if st[me + S.ALIVE] > 0:
@@ -573,6 +630,7 @@ func draw_dialog() -> void:
 		S.DRAFT: _draw_draft()
 		S.SHOP: _draw_shop()
 		S.EVAC: _draw_evac()
+		S.LEARN_ONE: _draw_learn()
 	_focus = clampi(_focus, 0, maxi(0, _choices.size() - 1))
 	if controls.device == Controls.PAD and _choices: hud.draw_rect((_choices[_focus][0] as Rect2).grow(3), Ui.GOLD, false, 3)
 	if _open_t > 0.35: controls.taps.append_array(_choices)
@@ -631,6 +689,67 @@ func _draw_draft() -> void:
 		_icon(m, Rect2(left + k * 38, foot + 4, 33, 33))
 		k += 1
 	if k == 0: hud.write(hud.tr("You have %d scrap") % int(v(S.V_SCRAP)), Vector2(left, foot + 32), 19, SCRAP, 0, 0)
+
+# one card with an ability on it
+func _ability_card(r: Rect2, which: int, corner: String, done: Callable) -> void:
+	var better := which >= S.UPGRADE
+	var info := _ability(which % S.UPGRADE)
+	var c := Color(TIERS[int(info.tier)].c)
+	hud.panel(r, Color("2b2922"), 11)
+	hud.draw_rect(Rect2(r.position + Vector2(11, 0), Vector2(r.size.x - 22, 4)), c)
+	hud.write(hud.tr(TIERS[int(info.tier)].n), r.position + Vector2(16, 27), 16, c, 0, 0)
+	hud.write(corner, Vector2(r.end.x - 16, r.position.y + 27), 16, Color(Ui.CREAM, 0.75), 2, 0)
+	var at := Vector2(r.get_center().x, r.position.y + 74)
+	hud.dot(at, 37, c.darkened(0.45))
+	hud.hoop(at, 37, Color(c, 0.9))
+	hud.draw_texture_rect(Art.icon("ability_" + S.ABILITIES[which % S.UPGRADE]), Rect2(at - Vector2(25, 25), Vector2(50, 50)), false, Color("f6ecd2"))
+	hud.write(hud.tr(info.name), at + Vector2(0, 66), 25, Color.WHITE, 1, 0)
+	hud.draw_multiline_string(Ui.medium, Vector2(r.position.x + 18, at.y + 92), hud.tr("Hits a third harder or lasts longer, and is ready sooner") if better else hud.tr(info.text), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 36, 19, 3, Color(Ui.CREAM, 0.92))
+	hud.write(hud.tr("Every %d seconds") % roundi(info.cd), Vector2(r.get_center().x, r.end.y - 14), 17, Color(Ui.CREAM, 0.6), 1, 0)
+	_choices.append([r, done])
+
+func _kit_level(which: int) -> int:
+	for i in int(v(S.V_KITS)): if int(v(S.V_KIT + i * S.PER_KIT)) == which: return int(v(S.V_KIT + i * S.PER_KIT + 3))
+	return 0
+
+# a new ability: take one, and if all three places are full say which one goes
+func _draw_learn() -> void:
+	var w := 268.0
+	var h := 262.0
+	var gap := 18.0
+	var y := hud.room.position.y + 80
+	var kits := int(v(S.V_KITS))
+	var foot := y + h + 20
+	if _swap >= 0:
+		_head(hud.tr("Which one do you give up?"), hud.tr("%s takes its place") % hud.tr(_ability(int(v(S.V_CHOICE + _swap))).name))
+		var from := hud.size.x / 2 - (kits * w + (kits - 1) * gap) / 2
+		for i in kits:
+			var lv := int(v(S.V_KIT + i * S.PER_KIT + 3))
+			_ability_card(Rect2(from + i * (w + gap), y, w, h), int(v(S.V_KIT + i * S.PER_KIT)), hud.tr("Level %d") % lv if lv > 1 else "", func(): act(S.LEARN, _swap + i * 10))
+		_button(Rect2(hud.size.x / 2 - 110, foot, 220, 50), hud.tr("Back"), true, func(): _swap = -1; _focus = 0; _open_t = 0.2, Color("3b3a30"), Ui.CREAM, 20)
+		return
+	_head(hud.tr("Choose an ability"), hud.tr("It gets its own button. Only for this run.") if kits < 3 else hud.tr("You carry three. A new one replaces one of them."))
+	var n := 0
+	for i in 3: n += int(v(S.V_CHOICE + i) >= 0)
+	var x := hud.size.x / 2 - (n * w + (n - 1) * gap) / 2
+	for i in n:
+		var which := int(v(S.V_CHOICE + i))
+		var lv := _kit_level(which - S.UPGRADE)
+		var r := Rect2(x + i * (w + gap), y + 26 * pow(1 - minf(1, maxf(0, _open_t * 4 - i * 0.35)), 2), w, h)
+		_ability_card(r, which, hud.tr("Level %d to %d") % [lv, lv + 1] if which >= S.UPGRADE else hud.tr("New"), func():
+			if which < S.UPGRADE and kits >= 3: _swap = i; _focus = 0; _open_t = 0.2; Sound.play_here("click")
+			else: act(S.LEARN, i))
+	var cost := int(v(S.V_REROLL))
+	var free := int(v(S.V_REROLLS))
+	_button(Rect2(hud.size.x / 2 + 30, foot, 190, 50), hud.tr("Other cards: free (%d)") % free if free > 0 else hud.tr("Other cards: %d scrap") % cost, free > 0 or v(S.V_SCRAP) >= cost, func(): act(S.REROLL); _open_t = 0.0, Color("3b3a30"), Ui.CREAM, 19)
+	_button(Rect2(hud.size.x / 2 + 232, foot, 188, 50), hud.tr("Take 25 scrap instead"), true, func(): act(S.SKIP), Color("3b3a30"), Ui.CREAM, 19)
+	var left := hud.size.x / 2 - 420
+	hud.write(hud.tr("You have"), Vector2(left, foot + 32), 18, Color(Ui.CREAM, 0.7), 0, 0)
+	for i in kits:
+		var info := _ability(int(v(S.V_KIT + i * S.PER_KIT)))
+		var at := Vector2(left + 106 + i * 56, foot + 25)
+		hud.dot(at, 23, Color(TIERS[int(info.tier)].c).darkened(0.35))
+		hud.draw_texture_rect(Art.icon("ability_" + S.ABILITIES[int(v(S.V_KIT + i * S.PER_KIT))]), Rect2(at - Vector2(16, 16), Vector2(32, 32)), false)
 
 # does this module complete a combination, or is it half of one?
 func _pair(m: int) -> Array:
