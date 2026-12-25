@@ -3,21 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1dnre5l6up2i"
-path="res://.godot/imported/monsoon_3_0.webp-9efd12ac2f16df788f1ff7a2e88ed193.ctex"
+path.bptc="res://.godot/imported/monsoon_3_0.webp-9efd12ac2f16df788f1ff7a2e88ed193.bptc.ctex"
+path.astc="res://.godot/imported/monsoon_3_0.webp-9efd12ac2f16df788f1ff7a2e88ed193.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/ground/monsoon_3_0.webp"
-dest_files=["res://.godot/imported/monsoon_3_0.webp-9efd12ac2f16df788f1ff7a2e88ed193.ctex"]
+dest_files=["res://.godot/imported/monsoon_3_0.webp-9efd12ac2f16df788f1ff7a2e88ed193.bptc.ctex", "res://.godot/imported/monsoon_3_0.webp-9efd12ac2f16df788f1ff7a2e88ed193.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
-compress/high_quality_mode=0
+compress/mode=2
+compress/high_quality=true
+compress/high_quality_mode=2
 compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

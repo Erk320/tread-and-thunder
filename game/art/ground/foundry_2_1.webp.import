@@ -3,21 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dupurpnf4l4d5"
-path="res://.godot/imported/foundry_2_1.webp-fde18ed35e8d025f36085a5844291e5f.ctex"
+path.bptc="res://.godot/imported/foundry_2_1.webp-fde18ed35e8d025f36085a5844291e5f.bptc.ctex"
+path.astc="res://.godot/imported/foundry_2_1.webp-fde18ed35e8d025f36085a5844291e5f.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/ground/foundry_2_1.webp"
-dest_files=["res://.godot/imported/foundry_2_1.webp-fde18ed35e8d025f36085a5844291e5f.ctex"]
+dest_files=["res://.godot/imported/foundry_2_1.webp-fde18ed35e8d025f36085a5844291e5f.bptc.ctex", "res://.godot/imported/foundry_2_1.webp-fde18ed35e8d025f36085a5844291e5f.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
-compress/high_quality_mode=0
+compress/mode=2
+compress/high_quality=true
+compress/high_quality_mode=2
 compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,21 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjosnup002u3e"
-path="res://.godot/imported/frontline_5_1.webp-2dd4d724a11f1a60e064a9df27a33a90.ctex"
+path.bptc="res://.godot/imported/frontline_5_1.webp-2dd4d724a11f1a60e064a9df27a33a90.bptc.ctex"
+path.astc="res://.godot/imported/frontline_5_1.webp-2dd4d724a11f1a60e064a9df27a33a90.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/ground/frontline_5_1.webp"
-dest_files=["res://.godot/imported/frontline_5_1.webp-2dd4d724a11f1a60e064a9df27a33a90.ctex"]
+dest_files=["res://.godot/imported/frontline_5_1.webp-2dd4d724a11f1a60e064a9df27a33a90.bptc.ctex", "res://.godot/imported/frontline_5_1.webp-2dd4d724a11f1a60e064a9df27a33a90.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
-compress/high_quality_mode=0
+compress/mode=2
+compress/high_quality=true
+compress/high_quality_mode=2
 compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

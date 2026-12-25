@@ -47,6 +47,9 @@ enum EventType {
 	EV_NEWS,          // a which (News), b number, id tank
 	EV_SAY,           // a line group, b line, id tank
 	EV_END,           // a 1 when the time ran out
+	EV_BRICK_HURT,    // brick damaged: a, b tile, c health left 0 to 1
+	EV_PROP_HURT,     // crate damaged, or a barrel about to blow (a = 0): a health left 0 to 1, id prop
+	EV_TOTAL
 };
 enum News { N_MINUTE, N_FIRST_BLOOD, N_DOMINATING, N_MULTI, N_STREAK, N_REVENGE, N_SHUTDOWN, N_DESTROYED, N_LEAD, N_LOST_LEAD };
 enum LineGroup { L_KILL, L_REVENGE, L_STREAK, L_PICKUP };
@@ -224,7 +227,7 @@ public:
 		world.terrain_changed();
 		const char *side[3] = { "blue", "red", "ffa" };
 		for (int s = 0; s < 3; s++) { spawns_[s].clear(); for (const Json &p : map["spawns"][side[s]].arr) spawns_[s].push_back({ p["x"].n(), p["y"].n() }); }
-		if (spawns_[2].empty() || spawns_[0].empty() || spawns_[1].empty()) return "the map has no starting places";
+		if (cfg.mode == FFA ? spawns_[2].empty() : spawns_[0].empty() || spawns_[1].empty()) return "the map has no starting places for this mode";
 		lamps.clear();
 		tanks.clear(); bots.clear(); bullets.clear(); mines.clear(); items.clear(); scraps.clear(); spots.clear(); events.clear();
 		for (const Json &p : map["item_spots"].arr) spots.push_back({ p["x"].n(), p["y"].n(), rng.range(1, 4) });
@@ -797,13 +800,17 @@ private:
 		}
 	}
 	void detonate(Mine &m) { if (!m.alive) return; m.alive = false; explode(m.x, m.y, 95, 58, m.owner, K_MINE); }
-	void hit_brick(int tx, int ty, double dmg) { if (world.damage_brick(tx, ty, dmg)) emit(EV_BRICK, tx * TILE + TILE / 2, ty * TILE + TILE / 2, tx, ty); }
+	void hit_brick(int tx, int ty, double dmg) {
+		const double x = tx * TILE + TILE / 2, y = ty * TILE + TILE / 2;
+		if (world.damage_brick(tx, ty, dmg)) emit(EV_BRICK, x, y, tx, ty);
+		else emit(EV_BRICK_HURT, x, y, tx, ty, world.brick_hp[size_t(ty * world.w + tx)] / world.full_brick_hp);
+	}
 	void damage_prop(int i, double dmg, int by) {
 		Prop &p = world.props[size_t(i)];
 		if (!p.alive || p.type == TREE) return;
 		if (by >= 0) p.last_hit_by = by;
 		if (p.type == BARREL) { if (p.fuse <= 0) p.fuse = 0.06; return; }
-		if ((p.hp -= dmg) > 0) return;
+		if ((p.hp -= dmg) > 0) { emit(EV_PROP_HURT, p.x, p.y, p.hp / World::prop_hp(p.type), 0, 0, i); return; }
 		world.set_prop_alive(i, false);
 		p.respawn_t = 40;
 		emit(EV_PROP_GONE, p.x, p.y, p.type, 0, 0, i);

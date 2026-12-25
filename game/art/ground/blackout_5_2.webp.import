@@ -3,21 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cn7y85klpv6iv"
-path="res://.godot/imported/blackout_5_2.webp-84b22cc015fb95ef03c823ea96f0e9c3.ctex"
+path.bptc="res://.godot/imported/blackout_5_2.webp-84b22cc015fb95ef03c823ea96f0e9c3.bptc.ctex"
+path.astc="res://.godot/imported/blackout_5_2.webp-84b22cc015fb95ef03c823ea96f0e9c3.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/ground/blackout_5_2.webp"
-dest_files=["res://.godot/imported/blackout_5_2.webp-84b22cc015fb95ef03c823ea96f0e9c3.ctex"]
+dest_files=["res://.godot/imported/blackout_5_2.webp-84b22cc015fb95ef03c823ea96f0e9c3.bptc.ctex", "res://.godot/imported/blackout_5_2.webp-84b22cc015fb95ef03c823ea96f0e9c3.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
-compress/high_quality_mode=0
+compress/mode=2
+compress/high_quality=true
+compress/high_quality_mode=2
 compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

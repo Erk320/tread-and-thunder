@@ -68,9 +68,24 @@ Each build takes well under a minute after the first. For a release app, build a
 cd core && g++ -std=c++17 -O2 -Isrc tests/world_test.cpp -o world_test && ./world_test tests/drive_key.txt
 # Visual Studio: cl /std:c++17 /O2 /EHsc /Isrc tests\world_test.cpp
 
-# the Godot project: first import (about 40 s), then drive on every map and save pictures
-godot --headless --path game --import
-godot --path game -s res://tests/smoke.gd -- <folder for pictures>
+# battle rules, every bridge both ways, 16 bot matches, same seed = same battle (about 10 s)
+core/tests/build.bat                          # Windows; builds all three programs into core/tests/out
+core/tests/out/battle_test.exe game/data
+core/tests/out/sim.exe game/data 100          # balance: bot matches per line, sides swapped every match
+
+# the game itself: every screen, pretend fingers, a whole short battle; saves pictures to look at (about 40 s)
+godot --headless --path game --import         # after new files; the first time takes a few minutes
+godot --windowed --resolution 1344x605 --path game -s res://tests/smoke.gd -- <folder for pictures> [map] [ffa or tdm]
+godot --windowed --path game -s res://tests/look.gd -- <folder> <map> <seconds>      # bots only, with timing
+```
+
+Made by scripts, run them again after a change:
+
+```
+python tools/make_effects.py                  # effect sheet, light on water, clouds
+python tools/make_sounds.py                   # every sound and both music loops
+python tools/collect_text.py                  # new texts into game/text/strings.csv; --check only looks
+godot --path game -s res://tests/previews.gd  # small map pictures for the menu
 ```
 
 ## 5. App on the phone
@@ -86,7 +101,7 @@ adb install -r builds/tread-and-thunder.apk
 adb logcat -s godot
 ```
 
-Known good result: arm64 only, target API 36, 16 KB page alignment (`zipalign -c -P 16 4 app.apk`), no permissions requested. Vibration needs the Vibrate permission switched on in the export settings.
+Known good result: arm64 only, target API 36, 16 KB page alignment (`zipalign -c -P 16 4 app.apk`), the only permission is vibration, about 99 MB.
 
 ## 6. GitHub
 

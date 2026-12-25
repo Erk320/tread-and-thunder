@@ -1,0 +1,63 @@
+"""Collects every text of the game in game/text/strings.csv, so it can be translated in one place.
+The English text itself is the key. Existing translations are kept. Run from the project folder:  python tools/collect_text.py [--check]"""
+import csv
+import glob
+import json
+import re
+import sys
+
+FILE = "game/text/strings.csv"
+found = {}
+
+
+def add(t):
+    if t and re.search("[A-Za-z]{2}", t):
+        found[t] = True
+
+
+for f in sorted(glob.glob("game/*.gd")):
+    s = open(f, encoding="utf8").read()
+    for m in re.finditer(r'\btr\("((?:[^"\\]|\\.)*)"', s):
+        add(m[1])
+    if f.endswith(("menu.gd", "hud.gd")):  # lists whose entries go through tr() later
+        for m in re.finditer(r"^const (?:MULTI|STREAK|LEVEL_NAMES|LEVEL_TEXT)\b.*$|^\s+for l in \[\[[\s\S]*?\]\]:", s, re.M):
+            for t in re.findall(r'"((?:[^"\\]|\\.)*)"', m[0]):
+                add(t)
+        for t in re.findall(r'"(%d(?:th|st|nd|rd))"', s):
+            found[t] = True
+data = lambda n: json.load(open(f"game/data/{n}.json", encoding="utf8"))
+tanks = data("tanks")
+for t in tanks["tanks"].values():
+    for k in ("name", "desc", "abilityName"):
+        add(t.get(k))
+for t in tanks["ability_text"].values():
+    add(t)
+for t in tanks["skins"]:
+    add(t["name"])
+for t in data("items")["powerups"].values():
+    add(t["name"]); add(t["desc"])
+lines = data("bots")["lines"]
+for k, v in lines.items():
+    for t in (v.values() if isinstance(v, dict) else v):
+        add(t)
+for f in sorted(glob.glob("game/data/maps/*.json")):
+    m = json.load(open(f, encoding="utf8"))
+    add(m["name"]); add(m["blurb"])
+
+old, head = {}, ["keys", "en"]
+try:
+    rows = list(csv.reader(open(FILE, encoding="utf8", newline="")))
+    head = rows[0]
+    old = {r[0]: r for r in rows[1:]}
+except FileNotFoundError:
+    pass
+missing = [t for t in found if t not in old]
+if "--check" in sys.argv:
+    print("texts missing in strings.csv:", missing or "none")
+    sys.exit(bool(missing))
+with open(FILE, "w", encoding="utf8", newline="") as f:
+    w = csv.writer(f, lineterminator="\n")
+    w.writerow(head)
+    for t in found:
+        w.writerow(old.get(t) or [t, t] + [""] * (len(head) - 2))
+print(len(found), "texts,", len(missing), "new")

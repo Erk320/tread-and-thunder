@@ -27,17 +27,33 @@ Setup, then six steps. Every step ends with an app on the phone. Tick the boxes 
 ## Step 1: A battle that feels right
 Goal: FFA and TDM on the four existing maps, at least as good to play as the web version.
 
-- [ ] Core: shells, splash, ricochet, homing, rail, mines, crates, barrels, bricks, power-ups, tank-to-tank bumps, damage, respawn (`06_entities.js`, `08_game.js`)
-- [ ] Core: bots. Port `07_ai.js` whole: seeing and hearing, choosing goals, A* paths, dodging, cover, bank shots, 4 difficulties, 4 personalities
-- [ ] Core: random seed per match, event list for drawing and sound
-- [ ] Controls: two thumb sticks with aim help, ability and gear buttons, adjustable size and position, left-handed layout, game controller, vibration
-- [ ] Drawing: bullets, muzzle light, explosions, smoke, tread marks, wrecks, shadows under tanks and props, animated water and lava, trees that fade over tanks, camera shake
-- [ ] HUD: health, ammo and ability timers, minimap, kill feed, damage direction, scores
-- [ ] Menu: mode, map, tank, difficulty, settings, results
-- [ ] Basic sounds for shooting, hits, explosions, engine
-- [ ] Ground and wall pictures switched to compressed textures (Godot unpacks them in memory now: about 160 MB for Frontline)
+- [x] Core: shells, splash, ricochet, homing, rail, mines, crates, barrels, bricks, power-ups, tank-to-tank bumps, damage, respawn (`06_entities.js`, `08_game.js`)
+- [x] Core: bots. Port `07_ai.js` whole: seeing and hearing, choosing goals, A* paths, dodging, cover, bank shots, 4 difficulties, 4 personalities
+- [x] Core: random seed per match, event list for drawing and sound
+- [x] Controls: two thumb sticks with aim help, ability button (gear buttons come with Survival, FFA and TDM have no gear), adjustable size and position, left-handed layout, game controller, vibration
+- [x] Drawing: bullets, muzzle light, explosions, smoke, tread marks, wrecks, shadows under tanks and props, animated water and lava, trees that fade over tanks, camera shake
+- [x] HUD: health, ammo and ability timers, minimap, kill feed, damage direction, scores
+- [x] Menu: mode, map, tank, difficulty, settings, results
+- [x] Basic sounds for shooting, hits, explosions, engine
+- [x] Ground pictures switched to compressed textures (Frontline: 160 MB in memory became 18 MB). Wall pictures stay as they were: compressing them made the app 60 MB bigger and saved only 35 MB of memory
+- [ ] Played by the owner on the phone: frame time, touch feel, sound, vibration
 
 **Tests:** drive every bridge both ways; 16 bot-only matches (4 maps x 2 modes x 2 difficulties) finish normally with no tank stuck for more than 5 seconds; win rate per difficulty close to the web version; frame time on the phone.
+**Results on the computer (2026-12-25):** bridges 224/224, 126/126 and 196/196; all 16 bot matches end, longest stuck 2.5 s. Web version (240 matches per line) against C++ (400 per line), the simulated player tank with the same skill in both:
+
+| | wins web | wins C++ | K/D web | K/D C++ | kills/min web | C++ |
+|---|---|---|---|---|---|---|
+| FFA recruit | 85% | 84% | 2.55 | 2.50 | 22.6 | 22.6 |
+| FFA veteran | 17% | 13% | 1.12 | 1.08 | 24.3 | 24.5 |
+| FFA elite | 3% | 1% | .69 | .69 | 25.7 | 25.8 |
+| FFA legend | 0% | 1% | .53 | .55 | 25.2 | 25.2 |
+| TDM recruit | 88% | 90% | 2.54 | 2.70 | 20.4 | 20.4 |
+| TDM veteran | 57% | 64% | 1.13 | 1.20 | 21.0 | 21.2 |
+| TDM elite | 38% | 36% | .73 | .72 | 21.2 | 21.2 |
+| TDM legend | 28% | 26% | .58 | .56 | 20.3 | 20.4 |
+
+**Changed from the web version:** in a corner the camera shows a little of the wall outside the map, so the tank is never under a thumb; a tank behind a wall shines through; moving particles are calculated in C++ (`core/src/effects.hpp`) for speed, script and shaders still draw them; all finishes are open until step 5 brings levels.
+
 **Done when** the owner plays FFA and TDM on the phone at 60 fps and says it feels as good as the web version.
 
 ## Step 2: Frontline

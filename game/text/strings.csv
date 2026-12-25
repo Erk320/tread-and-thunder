@@ -1,0 +1,217 @@
+keys,en
+You,You
+Assist +50,Assist +50
+Fight!,Fight!
+1 minute left,1 minute left
+First blood,First blood
+%s is dominating,%s is dominating
+%d kills in a row,%d kills in a row
+Revenge,Revenge
+on %s,on %s
+Shutdown,Shutdown
+ended the streak of %s,ended the streak of %s
+Destroyed,Destroyed
+You took the lead,You took the lead
+Lost the lead,Lost the lead
+Drive,Drive
+Aim and fire,Aim and fire
+first to %d,first to %d
+%dth,%dth
+Protected,Protected
+Destroyed by,Destroyed by
+Get ready,Get ready
+Tank,Tank
+Kills,Kills
+Lost,Lost
+Assists,Assists
+Score,Score
+Double kill,Double kill
+Triple kill,Triple kill
+Quad kill,Quad kill
+Rampage,Rampage
+Killing spree,Killing spree
+Dominating,Dominating
+Unstoppable,Unstoppable
+Godlike,Godlike
+Legendary,Legendary
+%dst,%dst
+%dnd,%dnd
+%drd,%drd
+Victory,Victory
+Draw,Draw
+Defeat,Defeat
+Loading,Loading
+Back,Back
+Free-for-all,Free-for-all
+Team deathmatch,Team deathmatch
+%d bots,%d bots
+1 bot,1 bot
+"Tank battles against bots that see, hear and plan","Tank battles against bots that see, hear and plan"
+Play,Play
+Battle setup,Battle setup
+How to play,How to play
+Settings,Settings
+Start,Start
+Bots,Bots
+Skill,Skill
+Kills to win,Kills to win
+Time,Time
+%d min,%d min
+In a team battle you wear blue.,In a team battle you wear blue.
+Power-ups,Power-ups
+Sounds,Sounds
+Music,Music
+All sound off,All sound off
+Vibration,Vibration
+Shaking picture,Shaking picture
+Help with aiming,Help with aiming
+Left-handed: swap the sticks,Left-handed: swap the sticks
+Size of the sticks,Size of the sticks
+Sticks higher up,Sticks higher up
+Sticks further in,Sticks further in
+Effects,Effects
+Few,Few
+Medium,Medium
+Many,Many
+120 pictures a second (uses more battery),120 pictures a second (uses more battery)
+Show pictures per second,Show pictures per second
+On,On
+Off,Off
+Paused,Paused
+Continue,Continue
+Start again,Start again
+Leave the battle,Leave the battle
+Place %d of %d,Place %d of %d
+Main menu,Main menu
+Change setup,Change setup
+Play again,Play again
+"Blue %d, Red %d","Blue %d, Red %d"
+Hits,Hits
+Damage,Damage
+Best streak,Best streak
+Recruit,Recruit
+Veteran,Veteran
+Elite,Elite
+Legend,Legend
+Adaptive,Adaptive
+Slow to react and easy to hit.,Slow to react and easy to hit.
+A fair fight.,A fair fight.
+Leads its shots and uses cover.,Leads its shots and uses cover.
+Hardly ever misses.,Hardly ever misses.
+Gets better or worse with you.,Gets better or worse with you.
+Put your left thumb anywhere on the left half and push.,Put your left thumb anywhere on the left half and push.
+Put your right thumb on the right half and push. Past the small ring the tank fires.,Put your right thumb on the right half and push. Past the small ring the tank fires.
+Quick shot,Quick shot
+Tap the right half to fire once at the nearest enemy you can see.,Tap the right half to fire once at the nearest enemy you can see.
+Special,Special
+The round button next to the aim stick. Every tank has its own.,The round button next to the aim stick. Every tank has its own.
+Hide,Hide
+Bots cannot see you in bushes unless they are close or you fire.,Bots cannot see you in bushes unless they are close or you fire.
+Scores,Scores
+Tap the clock to see everybody's score.,Tap the clock to see everybody's score.
+Scout,Scout
+Fast and fragile. Dashes out of trouble.,Fast and fragile. Dashes out of trouble.
+Nitro dash,Nitro dash
+Striker,Striker
+The all-rounder. Unleashes a five-shell fan.,The all-rounder. Unleashes a five-shell fan.
+Barrage,Barrage
+Titan,Titan
+Heavy armor and splash shells. Drops proximity mines.,Heavy armor and splash shells. Drops proximity mines.
+Mine layer,Mine layer
+Guardian,Guardian
+Repairs the most damaged ally nearby while you drive and shoot. It cannot repair itself.,Repairs the most damaged ally nearby while you drive and shoot. It cannot repair itself.
+Shield wave,Shield wave
+Sapper,Sapper
+Builds a gun turret that guards ground after you move on.,Builds a gun turret that guards ground after you move on.
+Gun turret,Gun turret
+Longbow,Longbow
+"Hits hard from far beyond normal range. Slow to turn its gun, so keep enemies at a distance.","Hits hard from far beyond normal range. Slow to turn its gun, so keep enemies at a distance."
+Lance shot,Lance shot
+Howitzer,Howitzer
+Lobs shells over walls at any enemy your side can see. Helpless up close.,Lobs shells over walls at any enemy your side can see. Helpless up close.
+Smoke screen,Smoke screen
+A burst of speed.,A burst of speed.
+Five shells in a fan.,Five shells in a fan.
+A mine behind you.,A mine behind you.
+Shields every ally around you for 7 seconds.,Shields every ally around you for 7 seconds.
+Guards the ground for 45 seconds.,Guards the ground for 45 seconds.
+"Charges, then shoots through everything in line.","Charges, then shoots through everything in line."
+Nobody can see through it for 8 seconds.,Nobody can see through it for 8 seconds.
+Factory,Factory
+Camo,Camo
+Tiger,Tiger
+Digital,Digital
+Carbon,Carbon
+Gold,Gold
+Repair kit,Repair kit
+Restores 55 armor instantly.,Restores 55 armor instantly.
+Shield,Shield
+Absorbs 60 damage.,Absorbs 60 damage.
+Nitro,Nitro
++40% speed and faster turning.,+40% speed and faster turning.
+Triple shot,Triple shot
+Fires a spread of three shells.,Fires a spread of three shells.
+Rapid fire,Rapid fire
+Doubles your rate of fire.,Doubles your rate of fire.
+Homing,Homing
+Missiles that hunt the nearest enemy.,Missiles that hunt the nearest enemy.
+Ricochet,Ricochet
+Shells bounce off walls three times.,Shells bounce off walls three times.
+Overcharge,Overcharge
++75% damage on every shot.,+75% damage on every shot.
+Cloak,Cloak
+Invisible unless close or firing.,Invisible unless close or firing.
+Railgun,Railgun
+Instant piercing beam.,Instant piercing beam.
+Airstrike,Airstrike
+A bombing run on the thickest crowd near you.,A bombing run on the thickest crowd near you.
+Sentry gun,Sentry gun
+Drops an automatic turret for 45 seconds.,Drops an automatic turret for 45 seconds.
+EMP burst,EMP burst
+Stuns every machine nearby for 3.5 seconds.,Stuns every machine nearby for 3.5 seconds.
+Mine cluster,Mine cluster
+Scatters six proximity mines around you.,Scatters six proximity mines around you.
+Gotcha!,Gotcha!
+Boom!,Boom!
+Too slow!,Too slow!
+Scrap metal!,Scrap metal!
+Next!,Next!
+Ka-blam!,Ka-blam!
+Outplayed.,Outplayed.
+Nice try,Nice try
+Who's next?,Who's next?
+Clean hit,Clean hit
+Argh!,Argh!
+Lucky shot!,Lucky shot!
+I'll be back,I'll be back
+Not again...,Not again...
+Ouch!,Ouch!
+Medic!,Medic!
+Rematch!,Rematch!
+Payback!,Payback!
+Remember me?,Remember me?
+Revenge!,Revenge!
+On fire!,On fire!
+Unstoppable!,Unstoppable!
+Who can stop me?,Who can stop me?
+Shields up!,Shields up!
+Nitro!,Nitro!
+Charging rail...,Charging rail...
+Locking on!,Locking on!
+Overcharged!,Overcharged!
+Triple trouble,Triple trouble
+Now you see me...,Now you see me...
+Bullet hose!,Bullet hose!
+Bank shots!,Bank shots!
+Blackout Valley,Blackout Valley
+"The machines come at dusk. Explore the valley, bring its old war gear back to life, and hold the depot.","The machines come at dusk. Explore the valley, bring its old war gear back to life, and hold the depot."
+Dune Outpost,Dune Outpost
+Sandstone ruins around a desert oasis. Shoot the red barrels for chain explosions.,Sandstone ruins around a desert oasis. Shoot the red barrels for chain explosions.
+Ember Foundry,Ember Foundry
+"A night shift in a burning foundry. Cross the lava by bridge, boost pad or teleporter.","A night shift in a burning foundry. Cross the lava by bridge, boost pad or teleporter."
+Kestrel Crossing,Kestrel Crossing
+"Five sectors, one river, two armies. Forest to the north, open wheat to the south, a shattered town between.","Five sectors, one river, two armies. Forest to the north, open wheat to the south, a shattered town between."
+Frostbite Pass,Frostbite Pass
+A frozen lake splits the pass. Treads slide on ice and pine forests hide ambushes.,A frozen lake splits the pass. Treads slide on ice and pine forests hide ambushes.
+Monsoon Ruins,Monsoon Ruins
+A drowned temple in the rain. Hold the island bridges or flank through the ferns.,A drowned temple in the rain. Hold the island bridges or flank through the ferns.

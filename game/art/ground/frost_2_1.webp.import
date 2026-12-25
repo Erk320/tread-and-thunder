@@ -3,21 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwmnddn3ntw1c"
-path="res://.godot/imported/frost_2_1.webp-689e1ef4704326d98ea083b3e5d68b0d.ctex"
+path.bptc="res://.godot/imported/frost_2_1.webp-689e1ef4704326d98ea083b3e5d68b0d.bptc.ctex"
+path.astc="res://.godot/imported/frost_2_1.webp-689e1ef4704326d98ea083b3e5d68b0d.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/ground/frost_2_1.webp"
-dest_files=["res://.godot/imported/frost_2_1.webp-689e1ef4704326d98ea083b3e5d68b0d.ctex"]
+dest_files=["res://.godot/imported/frost_2_1.webp-689e1ef4704326d98ea083b3e5d68b0d.bptc.ctex", "res://.godot/imported/frost_2_1.webp-689e1ef4704326d98ea083b3e5d68b0d.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
-compress/high_quality_mode=0
+compress/mode=2
+compress/high_quality=true
+compress/high_quality_mode=2
 compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

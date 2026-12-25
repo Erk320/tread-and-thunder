@@ -1,0 +1,136 @@
+class_name Controls
+extends Node
+# Turns fingers, keyboard and mouse, or a game controller into one drive direction, one aim direction and a few flags.
+# Fingers: the first touch on the left half drives, on the right half aims; past a third of the way it also fires. A quick tap fires once at the nearest enemy.
+signal pause_pressed
+signal score_pressed
+const TAP_TIME := 0.23
+const TAP_MOVE := 16.0
+const FIRE_AT := 0.35
+const DEAD := 0.18 # of a game controller's sticks
+enum { TOUCH, KEYS, PAD }
+var device := TOUCH if DisplayServer.is_touchscreen_available() else KEYS
+var active := false
+var radius := 70.0
+var drive := { finger = -1, base = Vector2.ZERO, now = Vector2.ZERO, home = Vector2.ZERO, v = Vector2.ZERO }
+var aim := { finger = -1, base = Vector2.ZERO, now = Vector2.ZERO, home = Vector2.ZERO, v = Vector2.ZERO }
+var ability_at := Vector2.ZERO
+var ability_r := 38.0
+var ability_down := false
+var pause_box := Rect2()
+var score_box := Rect2()
+var mouse := Vector2.ZERO
+var angle := 0.0
+var flags := 0
+var move := Vector2.ZERO
+var _tap := false
+var _ability := false
+var _down_at := 0.0
+
+func layout(room: Rect2) -> void: # room = the screen without the camera hole and the rounded corners
+	radius = 66.0 * Settings.stick_size
+	var side := Vector2(radius + 40 + Settings.stick_in * 120, -radius - 44 - Settings.stick_up * 110)
+	var left := room.position + Vector2(0, room.size.y) + side
+	var right := room.end + Vector2(-side.x, side.y)
+	drive.home = right if Settings.left_handed else left
+	aim.home = left if Settings.left_handed else right
+	ability_r = 36.0 * Settings.stick_size
+	ability_at = aim.home + Vector2((1 if Settings.left_handed else -1) * (radius + ability_r + 18), 34)
+
+func release() -> void:
+	for st in [drive, aim]: st.finger = -1; st.v = Vector2.ZERO
+	_tap = false
+	_ability = false
+	ability_down = false
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not active: return
+	if e is InputEventScreenTouch:
+		device = TOUCH
+		if e.pressed: _finger_down(e.index, e.position)
+		else: _finger_up(e.index)
+	elif e is InputEventScreenDrag:
+		for st in [drive, aim]:
+			if st.finger != e.index: continue
+			st.now = e.position
+			var d: Vector2 = st.now - st.base
+			if d.length() > radius * 1.3: st.base = st.now - d.limit_length(radius * 1.3) # the stick follows a thumb that wanders
+			st.v = (d / radius).limit_length()
+	elif e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION:
+		mouse = e.position
+		if e is InputEventMouseButton and e.pressed:
+			device = KEYS
+			if pause_box.has_point(mouse): pause_pressed.emit()
+			elif score_box.has_point(mouse): score_pressed.emit()
+			elif e.button_index == MOUSE_BUTTON_RIGHT: _ability = true
+		elif device == TOUCH and e is InputEventMouseMotion and e.relative.length() > 3: device = KEYS
+	elif e is InputEventKey:
+		device = KEYS
+		if e.pressed and not e.echo:
+			if e.keycode == KEY_ESCAPE or e.keycode == KEY_P: pause_pressed.emit()
+			elif e.keycode == KEY_TAB: score_pressed.emit()
+			elif e.physical_keycode in [KEY_SHIFT, KEY_E, KEY_Q]: _ability = true
+	elif e is InputEventJoypadButton and e.pressed:
+		device = PAD
+		if e.button_index == JOY_BUTTON_START: pause_pressed.emit()
+		elif e.button_index == JOY_BUTTON_BACK: score_pressed.emit()
+		elif e.button_index in [JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]: _ability = true
+	elif e is InputEventJoypadMotion and absf(e.axis_value) > 0.4: device = PAD
+
+func _finger_down(index: int, at: Vector2) -> void:
+	if pause_box.has_point(at): pause_pressed.emit(); return
+	if score_box.has_point(at): score_pressed.emit(); return
+	if at.distance_to(ability_at) < ability_r + 10:
+		_ability = true
+		ability_down = true
+		return
+	var left := at.x < get_viewport().get_visible_rect().size.x / 2
+	var st := drive if left != Settings.left_handed else aim
+	if st.finger >= 0: return
+	st.finger = index
+	st.base = at
+	st.now = at
+	st.v = Vector2.ZERO
+	if st == aim: _down_at = Time.get_ticks_msec() / 1000.0
+
+func _finger_up(index: int) -> void:
+	ability_down = false
+	for st in [drive, aim]:
+		if st.finger != index: continue
+		if st == aim and Time.get_ticks_msec() / 1000.0 - _down_at < TAP_TIME and st.now.distance_to(st.base) < TAP_MOVE: _tap = true
+		st.finger = -1
+		st.v = Vector2.ZERO
+
+static func _stick(x: JoyAxis, y: JoyAxis) -> Vector2:
+	var v := Vector2(Input.get_joy_axis(0, x), Input.get_joy_axis(0, y))
+	return v.normalized() * clampf((v.length() - DEAD) / (1 - DEAD), 0, 1) if v.length() > DEAD else Vector2.ZERO
+
+# works out move, angle and flags for this frame; tank_at = where the player's tank is on the screen
+func read(tank_at: Vector2) -> void:
+	flags = S.ASSIST if Settings.aim_help else 0
+	match device:
+		TOUCH:
+			move = drive.v if drive.v.length() > 0.12 else Vector2.ZERO
+			if aim.finger >= 0 and aim.v.length() > 0.2:
+				angle = aim.v.angle()
+				flags |= S.AIMING_FLAG
+				if aim.v.length() > FIRE_AT: flags |= S.FIRE
+		KEYS:
+			move = Vector2(int(Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
+				int(Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - int(Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))).limit_length()
+			angle = (mouse - tank_at).angle()
+			flags = S.AIMING_FLAG | S.MOUSE
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE): flags |= S.FIRE
+		PAD:
+			move = _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
+			var v := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
+			flags |= S.PAD
+			if v.length() > 0.2:
+				angle = v.angle()
+				flags |= S.AIMING_FLAG
+				if v.length() > 0.6: flags |= S.FIRE
+			if Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4: flags |= S.FIRE
+	if _tap: flags |= S.TAP
+	if _ability: flags |= S.ABILITY
+	_tap = false
+	_ability = false

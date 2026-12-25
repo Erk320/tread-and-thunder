@@ -1,15 +1,31 @@
 class_name Art
 # Turns the exported pictures into Godot sprites. All sizes come from data/art.json, in world units (64 = 1 tile).
-static var _info := {}
+static var _json := {}
 static var _lit := {}
-static var _shader := preload("res://recolour.gdshader")
+static var _pics := {} # drawing commands do not keep a picture alive, so we do
+static var _square: ArrayMesh
+static var _shadow: ShaderMaterial
+static var _recolour := preload("res://shaders/recolour.gdshader")
 
 static func json(path: String) -> Variant:
-	return JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % path))
+	if not _json.has(path): _json[path] = JSON.parse_string(text(path))
+	return _json[path]
+
+static func text(path: String) -> String:
+	return FileAccess.get_file_as_string("res://data/%s.json" % path)
 
 static func info() -> Dictionary:
-	if _info.is_empty(): _info = json("art")
-	return _info
+	return json("art")
+
+static func fx(name: String) -> Texture2D:
+	return pic("fx/" + name)
+
+static func icon(name: String) -> Texture2D:
+	return pic("icons/" + name)
+
+static func pic(path: String) -> Texture2D:
+	if not _pics.has(path): _pics[path] = load("res://art/%s.png" % path)
+	return _pics[path]
 
 # picture + normal map in one texture, so every light in the scene shapes it
 static func lit(path: String, normal := "") -> CanvasTexture:
@@ -32,11 +48,46 @@ static func sprite(tex: Texture2D, size: Dictionary) -> Sprite2D:
 
 static func team_material(mask: String, colour: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = _shader
+	m.shader = _recolour
 	m.set_shader_parameter("mask", load("res://art/%s.png" % mask))
 	# the web version greys team colours slightly so tanks sit in the scene
 	m.set_shader_parameter("team", colour.lerp(Color("6f6a5a"), 0.13))
 	return m
+
+static func shader(name: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/%s.gdshader" % name)
+	return m
+
+# the outline of a picture as a soft shadow. path is without res://art/ and .png
+static func shadow(path: String, size: Dictionary) -> Sprite2D:
+	if not _shadow: _shadow = shader("shadow")
+	var s := sprite(load("res://art/%s.png" % path), size)
+	s.material = _shadow
+	return s
+
+# Many quads in one draw call; core/src/effects.hpp fills them. The quad goes from -1 to 1.
+static func quads(count: int, mat: Material) -> MultiMeshInstance2D:
+	if not _square:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = PackedVector2Array([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)])
+		a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+		a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+		_square = ArrayMesh.new()
+		_square.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_2D
+	m.use_colors = true
+	m.use_custom_data = true
+	m.mesh = _square
+	m.instance_count = count
+	m.visible_instance_count = 0
+	m.custom_aabb = AABB(Vector3(-1e5, -1e5, -1), Vector3(2e5, 2e5, 2)) # no need to measure hundreds of quads every frame
+	var n := MultiMeshInstance2D.new()
+	n.multimesh = m
+	n.material = mat
+	return n
 
 # Hull, treads, barrel and turret. The turret is the child called "Turret"; treads are "TreadL" and "TreadR".
 static func tank(id: String, skin: String, colour: Color) -> Node2D:
@@ -50,20 +101,19 @@ static func tank(id: String, skin: String, colour: Color) -> Node2D:
 		t.position.y = side * (g.W - g.tw) / 2.0
 		root.add_child(t)
 	var hull := sprite(lit(dir + "hull_" + skin, dir + "hull"), m.hull)
+	hull.name = "Hull"
 	hull.material = team_material(dir + "hull_%s_mask" % skin, colour)
 	root.add_child(hull)
 	var turret := Node2D.new()
 	turret.name = "Turret"
 	root.add_child(turret)
 	var barrel := sprite(lit(dir + "barrel"), m.barrel)
+	barrel.name = "Barrel"
 	barrel.position.x = m.barrel_x
 	barrel.material = team_material(dir + "barrel_mask", colour)
 	turret.add_child(barrel)
 	var top := sprite(lit(dir + "turret_" + skin, dir + "turret"), m.turret)
+	top.name = "Top"
 	top.material = team_material(dir + "turret_%s_mask" % skin, colour)
 	turret.add_child(top)
 	return root
-
-static func roll_treads(tank_node: Node2D, id: String, left: float, right: float) -> void:
-	for p in [["TreadL", left], ["TreadR", right]]:
-		(tank_node.get_node(p[0]) as Sprite2D).texture = lit("tanks/%s/tread_%d" % [id, posmod(int(floor(p[1] / 1.05)), 4)])

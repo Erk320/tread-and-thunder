@@ -1,0 +1,352 @@
+class_name Menu
+extends CanvasLayer
+# All screens outside the battle: start, battle setup, how to play, settings, pause and result.
+signal play
+signal resume
+signal restart
+signal leave # back to the start screen
+signal changed # a setting that something else has to react to
+const MAPS := ["dunes", "frost", "foundry", "monsoon"]
+const TANKS := ["scout", "striker", "titan"]
+const LEVELS := ["easy", "normal", "hard", "insane", "adaptive"]
+const LEVEL_NAMES := ["Recruit", "Veteran", "Elite", "Legend", "Adaptive"]
+const LEVEL_TEXT := ["Slow to react and easy to hit.", "A fair fight.", "Leads its shots and uses cover.", "Hardly ever misses.", "Gets better or worse with you."]
+const GOALS := { ffa = [10, 15, 20, 25, 30], tdm = [20, 30, 40, 50, 75] }
+const TIMES := [180, 300, 420, 600]
+var page := ""
+var _back_to := "main"
+var _root := Control.new()
+
+func _ready() -> void:
+	layer = 5
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_root)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.theme = Ui.theme()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_viewport().size_changed.connect(func(): if page and page != "result": show_page(page))
+
+func hide_all() -> void:
+	page = ""
+	for c in _root.get_children(): c.queue_free()
+
+func show_page(id: String) -> void:
+	hide_all()
+	page = id
+	match id:
+		"main": _main()
+		"setup": _setup()
+		"help": _help()
+		"settings": _settings()
+		"pause": _pause()
+		"wait":
+			_shade(0.8)
+			var l := Ui.label(tr("Loading"), 34, Ui.CREAM, Ui.title)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_root.add_child(l)
+			l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if Input.get_connected_joypads(): _focus.call_deferred()
+
+func _focus() -> void:
+	for b in _root.find_children("*", "Button", true, false):
+		if not b.is_queued_for_deletion() and b.visible: b.grab_focus(); return
+
+# false = there was nothing to go back from
+func back() -> bool:
+	match page:
+		"setup", "help": Settings.save(); show_page("main")
+		"settings": Settings.save(); show_page(_back_to)
+		"pause": resume.emit()
+		"result": leave.emit()
+		_: return false
+	return true
+
+func _shade(a: float) -> void:
+	var r := ColorRect.new()
+	r.color = Color(0.05, 0.045, 0.03, a)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(r)
+
+func _place(c: Control, r: Rect2) -> void:
+	_root.add_child(c)
+	c.position = r.position
+	c.size = r.size
+
+# a sheet of paper with a heading; returns the box to fill
+func _sheet(heading: String, width: float, height: float, extra: Control = null, closes := true) -> BoxContainer:
+	var room := Ui.room(get_viewport()).grow(-10)
+	var sz := Vector2(minf(width, room.size.x), minf(height, room.size.y))
+	var p := PanelContainer.new()
+	var top := Ui.row([], 12)
+	if closes: top.add_child(Ui.button("‹  " + tr("Back"), back, "Button", Vector2(104, 48)))
+	var h := Ui.label(heading, 30, Ui.INK, Ui.title)
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(h)
+	if extra: top.add_child(extra)
+	var body := Ui.row([], 8, true)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p.add_child(Ui.row([top, body], 10, true))
+	_place(p, Rect2(room.get_center() - sz / 2, sz))
+	return body
+
+func summary() -> String:
+	return "%s, %s, %s, %s" % [tr("Free-for-all") if Settings.mode == "ffa" else tr("Team deathmatch"), tr(Art.json("maps/" + Settings.map).name), tr("%d bots") % Settings.bots if Settings.bots > 1 else tr("1 bot"), tr(LEVEL_NAMES[LEVELS.find(Settings.difficulty)])]
+
+# ---------- start ----------
+func _main() -> void:
+	var room := Ui.room(get_viewport()).grow(-24)
+	var g := TextureRect.new() # darker on the left, where the buttons are
+	var fade := GradientTexture2D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.colors = PackedColorArray([Color(0.05, 0.045, 0.03, 0.88), Color(0.05, 0.045, 0.03, 0)])
+	g.texture = fade
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.set_anchors_preset(Control.PRESET_FULL_RECT)
+	g.anchor_right = 0.75
+	_root.add_child(g)
+	var logo := Ui.row([Ui.label("TREAD", 70, Ui.CREAM, Ui.title), Ui.label("&", 50, Ui.RED, Ui.title), Ui.label("THUNDER", 70, Ui.CREAM, Ui.title)], 14)
+	_place(logo, Rect2(room.position, Vector2(640, 80)))
+	_place(Ui.label(tr("Tank battles against bots that see, hear and plan"), 21, Color(Ui.CREAM, 0.85), Ui.medium), Rect2(room.position + Vector2(3, 78), Vector2(600, 30)))
+	var go := Ui.button(tr("Play"), func(): play.emit(), "Primary", Vector2(330, 84))
+	go.add_theme_font_override("font", Ui.title)
+	go.add_theme_font_size_override("font_size", 40)
+	var info := Ui.label(summary(), 18, Color(Ui.CREAM, 0.9))
+	var list := Ui.row([go, info, Ui.button(tr("Battle setup"), show_page.bind("setup"), "", Vector2(330, 56)),
+		Ui.row([Ui.wide(Ui.button(tr("How to play"), show_page.bind("help"))), Ui.wide(Ui.button(tr("Settings"), func(): _back_to = "main"; show_page("settings")))])], 10, true)
+	list.size = list.get_combined_minimum_size()
+	_place(list, Rect2(Vector2(room.position.x, room.end.y - 266), Vector2(330, 266)))
+
+# ---------- setup ----------
+func _setup() -> void:
+	_shade(0.45)
+	var body := _sheet(tr("Battle setup"), 1090, 500, Ui.button(tr("Start"), func(): Settings.save(); play.emit(), "Primary", Vector2(190, 50)))
+	var left := Ui.row([], 8, true)
+	var right := Ui.row([], 8, true)
+	var both := Ui.row([Ui.wide(left, 1.32), Ui.wide(right)], 18)
+	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(both)
+	left.add_child(_choice([["ffa", tr("Free-for-all")], ["tdm", tr("Team deathmatch")]], "mode", 50))
+	var maps := Ui.row([], 8)
+	for m in MAPS:
+		var c := _card(tr(Art.json("maps/" + m).name), m == Settings.map, _pick.bind("map", m), 138)
+		var pic := TextureRect.new()
+		pic.texture = load("res://art/previews/%s.webp" % m)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_inside(c, pic, 27)
+		maps.add_child(Ui.wide(c))
+	left.add_child(maps)
+	left.add_child(Ui.label(tr(Art.json("maps/" + Settings.map).blurb), 17, Ui.INK2, Ui.medium))
+	var goals: Array = GOALS[Settings.mode]
+	var key := "score_" + Settings.mode
+	left.add_child(Ui.row([Ui.wide(_stepper(tr("Bots"), range(1, 12), "bots", str)), Ui.wide(_stepper(tr("Skill"), LEVELS, "difficulty", func(v): return tr(LEVEL_NAMES[LEVELS.find(v)])))], 16))
+	left.add_child(Ui.row([Ui.wide(_stepper(tr("Kills to win"), goals, key, str)), Ui.wide(_stepper(tr("Time"), TIMES, "time_limit", func(v): return tr("%d min") % (v / 60)))], 16))
+	left.add_child(Ui.label(tr(LEVEL_TEXT[LEVELS.find(Settings.difficulty)]), 17, Ui.INK2, Ui.medium))
+	var data: Dictionary = Art.json("tanks")
+	var colour := Color(data.team_colors[0]) if Settings.mode == "tdm" else Color(data.ffa_colors[Settings.color])
+	var tanks := Ui.row([], 8)
+	for t in TANKS:
+		var c := _card(tr(data.tanks[t].name), t == Settings.tank, _pick.bind("tank", t), 128)
+		var n := Art.tank(t, Settings.skin, colour)
+		n.scale = Vector2.ONE * 1.35
+		var hold := Control.new()
+		hold.resized.connect(func(): n.position = hold.size / 2 - Vector2(6, 0))
+		hold.add_child(n)
+		_inside(c, hold, 27)
+		tanks.add_child(Ui.wide(c))
+	right.add_child(tanks)
+	var d: Dictionary = data.tanks[Settings.tank]
+	right.add_child(Ui.label(tr(d.desc), 17, Ui.INK2, Ui.medium))
+	right.add_child(Ui.label("%s: %s" % [tr(d.abilityName), tr(data.ability_text[d.ability])], 17, Ui.INK))
+	var paints := GridContainer.new()
+	paints.columns = 6
+	for i in data.ffa_colors.size():
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_pressed = i == Settings.color
+		b.disabled = Settings.mode == "tdm"
+		b.custom_minimum_size = Vector2(0, 40)
+		var c := Color(data.ffa_colors[i])
+		for s in ["normal", "hover"]: b.add_theme_stylebox_override(s, Ui.box(c, 6, c.darkened(0.4), 2))
+		for s in ["pressed", "hover_pressed"]: b.add_theme_stylebox_override(s, Ui.box(c, 6, Ui.INK, 4))
+		b.add_theme_stylebox_override("disabled", Ui.box(Color(c, 0.3), 6))
+		b.pressed.connect(_pick.bind("color", i))
+		paints.add_child(Ui.wide(b))
+	right.add_child(paints)
+	if Settings.mode == "tdm": right.add_child(Ui.label(tr("In a team battle you wear blue."), 16, Ui.INK2, Ui.medium))
+	var skins := []
+	for s in data.skins: skins.append([s.id, tr(s.name)])
+	right.add_child(_choice(skins, "skin", 44, 17))
+
+func _pick(key: String, value: Variant) -> void:
+	Sound.play_here("click", 0.8)
+	Settings.write(key, value)
+	changed.emit()
+	show_page.call_deferred(page)
+
+func _card(text: String, on: bool, done: Callable, height: float) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = "Card"
+	b.toggle_mode = true
+	b.button_pressed = on
+	b.custom_minimum_size.y = height
+	b.pressed.connect(done)
+	var l := Ui.label(text, 18) # the name stands at the bottom, the picture above it
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_child(l)
+	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	l.offset_top = -29
+	l.offset_bottom = -5
+	return b
+
+func _inside(card: Button, c: Control, foot: float) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.clip_contents = true
+	card.add_child(c)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	c.offset_bottom = -foot - 3
+
+# a row of buttons of which one is on
+func _choice(list: Array, key: String, height := 48.0, font := 20) -> Control:
+	var r := Ui.row([], 6)
+	for v in list:
+		var b := Button.new()
+		b.text = v[1]
+		b.theme_type_variation = "Card"
+		b.toggle_mode = true
+		b.button_pressed = Settings.read(key) == v[0]
+		b.custom_minimum_size.y = height
+		b.add_theme_font_size_override("font_size", font)
+		b.pressed.connect(_pick.bind(key, v[0]))
+		r.add_child(Ui.wide(b))
+	return r
+
+func _stepper(text: String, list: Array, key: String, name_of: Callable) -> Control:
+	var at := maxi(0, list.find(Settings.read(key)))
+	var value := Ui.label(name_of.call(list[at]), 21)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.custom_minimum_size.x = 74
+	var less := Ui.button("‹", func(): _pick(key, list[at - 1]), "", Vector2(48, 48))
+	var more := Ui.button("›", func(): _pick(key, list[at + 1]), "", Vector2(48, 48))
+	less.disabled = at == 0
+	more.disabled = at == list.size() - 1
+	return Ui.row([Ui.wide(Ui.label(text, 19)), less, value, more], 4)
+
+# ---------- how to play ----------
+func _help() -> void:
+	_shade(0.45)
+	var body := _sheet(tr("How to play"), 1000, 490)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	var list := Ui.wide(Ui.row([], 8, true))
+	scroll.add_child(list)
+	for l in [["Drive", "Put your left thumb anywhere on the left half and push."], ["Aim and fire", "Put your right thumb on the right half and push. Past the small ring the tank fires."],
+			["Quick shot", "Tap the right half to fire once at the nearest enemy you can see."], ["Special", "The round button next to the aim stick. Every tank has its own."],
+			["Hide", "Bots cannot see you in bushes unless they are close or you fire."], ["Scores", "Tap the clock to see everybody's score."]]:
+		var a := Ui.label(tr(l[0]), 21)
+		a.custom_minimum_size.x = 150
+		var b := Ui.label(tr(l[1]), 20, Ui.INK2, Ui.medium)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(Ui.row([a, Ui.wide(b)], 12))
+	list.add_child(Ui.label(tr("Power-ups"), 24, Ui.INK, Ui.title))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	var items: Dictionary = Art.json("items").powerups
+	for id in S.POWERS:
+		var pic := TextureRect.new()
+		pic.texture = Art.icon("item_" + id)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.custom_minimum_size = Vector2(44, 44)
+		var about := Ui.label(tr(items[id].desc), 18, Ui.INK2, Ui.medium)
+		var name_ := Ui.label(tr(items[id].name), 20)
+		name_.custom_minimum_size.x = 100
+		grid.add_child(Ui.wide(Ui.row([pic, name_, about], 10)))
+	list.add_child(grid)
+
+# ---------- settings ----------
+func _settings() -> void:
+	_shade(0.45)
+	var body := _sheet(tr("Settings"), 1000, 490)
+	var a := Ui.row([], 9, true)
+	var b := Ui.row([], 9, true)
+	body.add_child(Ui.row([Ui.wide(a), Ui.wide(b)], 30))
+	a.add_child(_slider(tr("Sounds"), "sound", 0, 1))
+	a.add_child(_slider(tr("Music"), "music", 0, 1))
+	a.add_child(_switch(tr("All sound off"), "mute"))
+	a.add_child(_switch(tr("Vibration"), "vibrate"))
+	b.add_child(_slider(tr("Shaking picture"), "shake", 0, 1))
+	b.add_child(_switch(tr("Help with aiming"), "aim_help"))
+	b.add_child(_switch(tr("Left-handed: swap the sticks"), "left_handed"))
+	b.add_child(_slider(tr("Size of the sticks"), "stick_size", 0.75, 1.35))
+	b.add_child(_slider(tr("Sticks higher up"), "stick_up", 0, 1))
+	b.add_child(_slider(tr("Sticks further in"), "stick_in", 0, 1))
+	a.add_child(Ui.row([Ui.wide(Ui.label(tr("Effects"), 20), 0.6), Ui.wide(_choice([[0, tr("Few")], [1, tr("Medium")], [2, tr("Many")]], "effects", 46))]))
+	a.add_child(_switch(tr("120 pictures a second (uses more battery)"), "smooth"))
+	b.add_child(_switch(tr("Show pictures per second"), "show_fps"))
+
+func _slider(text: String, key: String, from: float, to: float) -> Control:
+	var s := HSlider.new()
+	s.min_value = from
+	s.max_value = to
+	s.step = 0.05
+	s.value = Settings.read(key)
+	s.custom_minimum_size = Vector2(190, 46)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.value_changed.connect(func(v): Settings.write(key, v); changed.emit())
+	s.drag_ended.connect(func(_c): Sound.play_here("click"))
+	return Ui.row([Ui.wide(Ui.label(text)), s], 10)
+
+func _switch(text: String, key: String) -> Control:
+	var on: bool = Settings.read(key)
+	return Ui.row([Ui.wide(Ui.label(text)), Ui.button(tr("On") if on else tr("Off"), func(): _pick(key, not on), "Primary" if on else "", Vector2(84, 46))], 10)
+
+# ---------- pause and result ----------
+func _pause() -> void:
+	_shade(0.55)
+	var body := _sheet(tr("Paused"), 400, 360, null, false)
+	body.add_child(Ui.button(tr("Continue"), func(): resume.emit(), "Primary", Vector2(0, 62)))
+	body.add_child(Ui.button(tr("Settings"), func(): _back_to = "pause"; show_page("settings")))
+	body.add_child(Ui.button(tr("Start again"), func(): restart.emit()))
+	body.add_child(Ui.button(tr("Leave the battle"), func(): leave.emit()))
+
+func show_result(view: BattleView) -> void:
+	hide_all()
+	page = "result"
+	_shade(0.5)
+	var order: PackedInt32Array = view.core.standings()
+	var res: PackedFloat32Array = view.core.results()
+	var me := view.player
+	var team: bool = view.roster[1] >= 0
+	var blue := int(view.state[S.SCORE_BLUE])
+	var red := int(view.state[S.SCORE_RED])
+	var place := order.find(me) + 1
+	var text := (tr("Victory") if blue > red else tr("Draw") if blue == red else tr("Defeat")) if team else (tr("Victory") if place == 1 else tr("Place %d of %d") % [place, order.size()])
+	var foot := Ui.row([Ui.button(tr("Main menu"), func(): leave.emit(), "", Vector2(130, 50)), Ui.button(tr("Change setup"), func(): leave.emit(); show_page("setup"), "", Vector2(150, 50)), Ui.button(tr("Play again"), func(): restart.emit(), "Primary", Vector2(170, 50))])
+	var body := _sheet(text, 1040, 490, foot, false)
+	if team: body.add_child(Ui.label(tr("Blue %d, Red %d") % [blue, red], 22))
+	var mine := func(k: int) -> int: return int(res[me * 9 + k])
+	var table := GridContainer.new()
+	table.columns = 5
+	table.add_theme_constant_override("h_separation", 22)
+	table.add_theme_constant_override("v_separation", 1)
+	for h in [tr("Tank"), tr("Kills"), tr("Lost"), tr("Assists"), tr("Score")]: table.add_child(Ui.label(h, 16, Ui.INK2))
+	for i in order:
+		var c := Ui.INK if i != me else Color("a92c1a")
+		var n := Ui.wide(Ui.label(view.names[i], 19, c))
+		var dot := ColorRect.new()
+		dot.color = view.colours[i]
+		dot.custom_minimum_size = Vector2(12, 12)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		table.add_child(Ui.wide(Ui.row([dot, n], 8)))
+		for k in 4: table.add_child(Ui.label(str(maxi(0, int(res[i * 9 + k]))), 19, c))
+	var facts := Ui.row([], 6, true)
+	for f in [[tr("Hits"), "%d%%" % (100 * mine.call(6) / maxi(1, mine.call(5)))], [tr("Damage"), str(mine.call(4))], [tr("Best streak"), str(mine.call(7))], [tr("Time"), Hud.clock(view.settings.time_limit - view.state[S.TIME_LEFT])]]:
+		facts.add_child(Ui.row([Ui.wide(Ui.label(f[0], 20, Ui.INK2, Ui.medium)), Ui.label(f[1], 24)]))
+	facts.custom_minimum_size.x = 250
+	var all := Ui.row([Ui.wide(table), facts], 40)
+	body.add_child(all)
+	if Input.get_connected_joypads(): _focus.call_deferred()

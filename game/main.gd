@@ -1,127 +1,131 @@
 extends Node2D
-# Starter: drive any tank on any map, lit live, moved by the C++ core.
-# Touch: left half of the screen drives, right half aims. Keyboard: WASD or arrows. Tap the top bar to change map, tank or skin.
-const MAPS := ["dunes", "frost", "foundry", "monsoon", "blackout", "frontline"]
-const RATE := 1.0 / 60.0
-var core: Object
-var map: MapView
-var tank: Node2D
-var cam := Camera2D.new()
-var sun := DirectionalLight2D.new()
-var tint := CanvasModulate.new()
-var lamp := PointLight2D.new()
-var info := Label.new()
-var tanks_data: Dictionary
-var map_i := 5
-var tank_i := 1
-var skin_i := 0
-var acc := 0.0
-var aim := 0.0
-var touches := {} # finger -> [start, now]
-var state := PackedFloat32Array()
+# Puts the pieces together: a bot battle behind the menu, the player's battle, pause and result.
+const LANGUAGE := "en"
+var view := BattleView.new()
+var controls := Controls.new()
+var hud := Hud.new()
+var menu := Menu.new()
+var sound := Sound.new()
+var playing := false
+var _ended := 0.0
+var _last_map := ""
 
 func _ready() -> void:
-	tanks_data = Art.json("tanks")
-	if not ClassDB.class_exists("BattleCore"):
-		info.text = "The C++ core is not built yet. See docs/SETUP.md, step 3."
-		add_child(info)
-		push_error(info.text)
+	Settings.open()
+	TranslationServer.set_locale(LANGUAGE)
+	add_child(sound)
+	if not view.core:
+		var l := Ui.label("The C++ core is not built yet. See docs/SETUP.md, step 3.", 24, Color.WHITE)
+		add_child(l)
+		push_error(l.text)
 		return
-	core = ClassDB.instantiate("BattleCore")
-	sun.rotation = 0.74 # light from the upper left, same as the baked ground shadows
-	sun.height = 0.55
-	add_child(sun)
-	add_child(tint)
-	add_child(cam)
-	var ui := CanvasLayer.new()
-	add_child(ui)
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(48, 12)
-	ui.add_child(bar)
-	for b in [["Map", func(): map_i = (map_i + 1) % MAPS.size()], ["Tank", func(): tank_i = (tank_i + 1) % 7], ["Skin", func(): skin_i = (skin_i + 1) % 6]]:
-		var n := Button.new()
-		n.text = b[0]
-		n.custom_minimum_size = Vector2(84, 44)
-		n.focus_mode = Control.FOCUS_NONE
-		n.pressed.connect(func(): b[1].call(); start())
-		bar.add_child(n)
-	bar.add_child(info)
-	info.add_theme_constant_override("outline_size", 6)
-	info.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	var glow := GradientTexture2D.new()
-	glow.fill = GradientTexture2D.FILL_RADIAL
-	glow.fill_from = Vector2(0.5, 0.5)
-	glow.fill_to = Vector2(1, 0.5)
-	glow.width = 256
-	glow.height = 256
-	glow.gradient = Gradient.new()
-	glow.gradient.set_color(0, Color.WHITE)
-	glow.gradient.set_color(1, Color(1, 1, 1, 0))
-	lamp.texture = glow
-	lamp.color = Color(1, 0.78, 0.5)
-	lamp.height = 40
-	lamp.texture_scale = 2.6
-	start()
+	add_child(view)
+	hud.view = view
+	hud.controls = controls
+	var top := CanvasLayer.new()
+	top.layer = 2
+	add_child(top)
+	top.add_child(hud)
+	add_child(controls)
+	add_child(menu)
+	controls.pause_pressed.connect(pause)
+	controls.score_pressed.connect(func(): hud.show_scores = not hud.show_scores)
+	menu.play.connect(play)
+	menu.restart.connect(play)
+	menu.resume.connect(resume)
+	menu.leave.connect(attract)
+	menu.changed.connect(apply)
+	apply()
+	attract()
 
-func start() -> void:
-	if map: map.queue_free()
-	map = MapView.new()
-	add_child(map)
-	map.build(MAPS[map_i])
-	map.load_into(core)
-	var id: String = tanks_data.order[tank_i]
-	var c: Dictionary = tanks_data.tanks[id]
-	var spawns: Array = map.data.spawns.ffa if map.data.spawns.ffa else map.data.spawns.red
-	core.add_tank(Vector2(spawns[0].x, spawns[0].y), 0.0, c.speed, c.accel, c.turn, c.radius, Art.info().tanks[id].geom.W / 2.0)
-	tank = Art.tank(id, tanks_data.skins[skin_i].id, Color(tanks_data.team_colors[0]))
-	map.tanks.add_child(tank)
-	if lamp.get_parent(): lamp.get_parent().remove_child(lamp)
-	tank.get_node("Turret").add_child(lamp)
-	lamp.position = Vector2(90, 0)
-	var night: bool = map.data.theme == "valley"
-	tint.color = { "valley": Color(0.34, 0.38, 0.6), "snow": Color(0.47, 0.49, 0.56) }.get(map.data.theme, Color(0.62, 0.62, 0.68))
-	sun.energy = 0.25 if night else 0.62
-	lamp.energy = 1.5 if night else 0.0
-	cam.limit_right = int(map.data.w) * 64
-	cam.limit_bottom = int(map.data.h) * 64
-	cam.limit_left = 0
-	cam.limit_top = 0
-	state = core.get_state()
+func apply() -> void:
+	sound.volumes()
+	Engine.max_fps = 120 if Settings.smooth else 60
+	if view.map: view.core.set_quality([0.45, 0.75, 1.0][Settings.effects])
 
-func _input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch:
-		if e.pressed and e.position.y > 64: touches[e.index] = [e.position, e.position]
-		else: touches.erase(e.index)
-	elif e is InputEventScreenDrag and touches.has(e.index): touches[e.index][1] = e.position
+# bots fight behind the start screen
+func attract() -> void:
+	get_tree().paused = false
+	playing = false
+	hud.visible = false
+	controls.active = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var maps := Menu.MAPS.filter(func(m): return m != _last_map)
+	_last_map = maps.pick_random()
+	view.start({ map = _last_map, mode = ["ffa", "tdm"].pick_random(), bots = 7, difficulty = "hard", attract = true, tank = "striker", skin = "standard", color = 0, score_limit = 999, time_limit = 3600 })
+	Sound.engine(-1)
+	Sound.music("menu")
+	menu.show_page("main")
 
-func read_move() -> Vector2:
-	var half := get_viewport_rect().size.x / 2
-	var move := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	move += Vector2(int(Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_A)), int(Input.is_key_pressed(KEY_S)) - int(Input.is_key_pressed(KEY_W)))
-	var aiming := false
-	for t in touches.values():
-		var d: Vector2 = t[1] - t[0]
-		if t[0].x < half: move = d / 60.0
-		elif d.length() > 12: aim = d.angle(); aiming = true
-	if not aiming and move.length() > 0.1: aim = move.angle()
-	return move.limit_length()
+func play() -> void:
+	get_tree().paused = false
+	menu.show_page("wait") # loading a map takes a moment on the phone
+	for i in 2: await get_tree().process_frame
+	menu.hide_all()
+	var problem := view.start({ map = Settings.map, mode = Settings.mode, bots = Settings.bots, difficulty = Settings.difficulty, attract = false, tank = Settings.tank, skin = Settings.skin, color = Settings.color,
+		score_limit = Settings.score_ffa if Settings.mode == "ffa" else Settings.score_tdm, time_limit = Settings.time_limit })
+	if problem: attract(); return
+	Settings.save()
+	playing = true
+	_ended = 0
+	controls.release()
+	controls.active = true
+	hud.start()
+	hud.visible = true
+	Sound.music("battle")
+	if controls.device == Controls.KEYS: Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+func pause() -> void:
+	if not playing or _ended > 0 or get_tree().paused: return
+	get_tree().paused = true
+	controls.release()
+	controls.active = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sound.engine(-1)
+	menu.show_page("pause")
+
+func resume() -> void:
+	menu.hide_all()
+	get_tree().paused = false
+	controls.active = true
+	if controls.device == Controls.KEYS: Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _process(dt: float) -> void:
-	if not core or not map: return
-	core.set_input(0, read_move(), aim)
-	acc = minf(acc + dt, 0.1)
-	var before := state
-	while acc >= RATE: # the rules always run at 60 steps a second, whatever the screen does
-		acc -= RATE
-		before = core.get_state()
-		core.step(RATE)
-	state = core.get_state()
-	var k := acc / RATE # smooth between two steps, for 90 and 120 Hz screens
-	tank.position = Vector2(lerpf(before[0], state[0], k), lerpf(before[1], state[1], k)) if k < 1.0 else Vector2(state[0], state[1])
-	tank.rotation = state[2]
-	(tank.get_node("Turret") as Node2D).rotation = state[3] - state[2]
-	Art.roll_treads(tank, tanks_data.order[tank_i], state[4], state[5])
-	cam.position = tank.position
-	var sz := get_viewport_rect().size
-	cam.zoom = Vector2.ONE * sz.y / 620.0
-	info.text = "  %s, %s, %s    %d fps" % [map.data.name, tanks_data.tanks[tanks_data.order[tank_i]].name, tanks_data.skins[skin_i].name, Engine.get_frames_per_second()]
+	if not view.map: return
+	dt = minf(dt, 0.1)
+	if not playing:
+		view.advance(dt, Vector2.ZERO, 0.0, 0)
+		return
+	var me := S.HEAD + view.player * S.PER_TANK
+	controls.read(view.to_screen(view.tank_at(view.player)))
+	view.advance(dt, controls.move, controls.angle, controls.flags)
+	var alive := view.state[me + S.ALIVE] > 0
+	Sound.engine(clampf(absf(view.state[me + S.SPEED]) / 230.0, 0, 1) if alive and _ended == 0 else -1.0)
+	if int(view.state[S.STATE]) == S.ENDED:
+		if _ended == 0:
+			var won := _won()
+			hud.show_scores = false
+			hud.say(tr("Victory") if won > 0 else tr("Draw") if won == 0 else tr("Defeat"), "", Ui.GOLD if won > 0 else Color("ff5a4e") if won < 0 else Color.WHITE, 3.0)
+			Sound.music("")
+			Sound.play_here("victory" if won > 0 else "defeat")
+		_ended += dt
+		if _ended > 3.2:
+			playing = false
+			hud.visible = false
+			controls.release()
+			controls.active = false
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			menu.show_result(view)
+
+# 1 won, 0 draw, -1 lost
+func _won() -> int:
+	if view.roster[1] >= 0: return signi(int(view.state[S.SCORE_BLUE]) - int(view.state[S.SCORE_RED]))
+	return 1 if view.core.standings()[0] == view.player else -1
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST: # the back gesture of the phone
+			if playing and not get_tree().paused: pause()
+			elif not menu.back(): get_tree().quit()
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT: # a call, another app, the screen turned off
+			if is_inside_tree(): pause()
