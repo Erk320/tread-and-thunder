@@ -9,7 +9,7 @@
 
 namespace tt {
 constexpr double TILE = 64.0, PI = 3.14159265358979323846, TAU = PI * 2;
-enum Tile : uint8_t { FLOOR, WALL, BRICK, WATER, LAVA, ICE, BUSH, BOOST, TELE };
+enum Tile : uint8_t { FLOOR, WALL, BRICK, WATER, LAVA, ICE, BUSH, BOOST, TELE, OBJECT }; // OBJECT = part of a battlefield event, solid like a wall
 
 inline double clampd(double v, double a, double b) { return v < a ? a : v > b ? b : v; }
 inline double ang_norm(double a) { a = std::fmod(a + PI, TAU); if (a < 0) a += TAU; return a - PI; }
@@ -99,13 +99,15 @@ public:
 		terrain_changed();
 		return true;
 	}
+	// several tiles at once, so bots only plan again once
+	void set_tiles(const std::vector<int> &list, uint8_t t) { for (int i : list) tiles[size_t(i)] = t; terrain_changed(); }
 	void set_prop_alive(int idx, bool alive) {
 		Prop &p = props[idx];
 		p.alive = alive;
 		prop_at[index_at(p.x, p.y)] = alive ? idx : -1;
 		terrain_changed();
 	}
-	bool walkable(int i) const { const uint8_t t = tiles[i]; return t != WALL && t != BRICK && t != WATER && prop_at[i] < 0; }
+	bool walkable(int i) const { const uint8_t t = tiles[i]; return t != WALL && t != BRICK && t != WATER && t != OBJECT && prop_at[i] < 0; }
 	uint8_t tile(int tx, int ty) const { return tx < 0 || ty < 0 || tx >= w || ty >= h ? uint8_t(WALL) : tiles[ty * w + tx]; }
 	int index_at(double x, double y) const {
 		return int(clampd(std::floor(y / TILE), 0, h - 1)) * w + int(clampd(std::floor(x / TILE), 0, w - 1));
@@ -139,7 +141,7 @@ public:
 			const int y0 = int(std::floor((e.y - r) / TILE)), y1 = int(std::floor((e.y + r) / TILE));
 			for (int ty = y0; ty <= y1; ty++) for (int tx = x0; tx <= x1; tx++) {
 				const uint8_t t = tile(tx, ty);
-				if (t == WALL || t == BRICK || t == WATER) hit |= push_out_box(e, r, tx * TILE, ty * TILE, tx * TILE + TILE, ty * TILE + TILE);
+				if (t == WALL || t == BRICK || t == WATER || t == OBJECT) hit |= push_out_box(e, r, tx * TILE, ty * TILE, tx * TILE + TILE, ty * TILE + TILE);
 				else if (tx >= 0 && ty >= 0 && tx < w && ty < h && prop_at[ty * w + tx] >= 0) {
 					const Prop &p = props[prop_at[ty * w + tx]];
 					hit |= p.box ? push_out_box(e, r, p.x - p.size, p.y - p.size, p.x + p.size, p.y + p.size) : push_out_circle(e, r, p.x, p.y, p.size);
@@ -164,7 +166,7 @@ public:
 		for (int guard = 0; guard < 300; guard++) {
 			r.tx = tx; r.ty = ty;
 			const uint8_t t = tile(tx, ty);
-			if (t == WALL || t == BRICK || (walk && (t == WATER || t == TELE || (avoid_lava && t == LAVA)))) { r.hit = true; r.tile = t; if (!guard) r.t = 0; return r; }
+			if (t == WALL || t == BRICK || t == OBJECT || (walk && (t == WATER || t == TELE || (avoid_lava && t == LAVA)))) { r.hit = true; r.tile = t; if (!guard) r.t = 0; return r; }
 			if (tx >= 0 && ty >= 0 && tx < w && ty < h && prop_at[ty * w + tx] >= 0) {
 				const Prop &p = props[prop_at[ty * w + tx]];
 				double at, nx = 0, ny = 0;

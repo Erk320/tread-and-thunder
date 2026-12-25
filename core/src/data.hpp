@@ -41,10 +41,18 @@ struct FrontData {
 	double front_arc = 0, front_damage = 1, side_damage = 1, road_speed = 1, turret_life = 0;
 };
 
+// Battlefield events, from events.json. Boxes are in tiles.
+enum FieldEvent : int { FE_TRUCK, FE_TOWER, FE_LOGS, FE_SILO, FE_BRIDGE, FE_WEATHER, FE_COUNT };
+inline const char *const EVENT_IDS[FE_COUNT] = { "truck", "tower", "logs", "silo", "bridge", "weather" };
+struct Box { int x = 0, y = 0, w = 0, h = 0; };
+struct EventDef { double hp = 0, warn = 0, r = 0, dmg = 0, reach = 0, speed = 0, time = 0, hold = 0, sight = 1; Box after; std::vector<Box> spots; std::vector<std::pair<int, int>> tiles; };
+struct EventData { EventDef kind[FE_COUNT]; int draw_min = 0, draw_max = 0; double auto_warn = 0, auto_gap = 0, quiet = 0; };
+
 struct Data {
 	std::vector<ClassDef> classes;   // in the order of "order" in tanks.json
 	ClassDef turret;                 // the Sapper's gun turret
 	FrontData front;
+	EventData events;
 	std::vector<Skill> skills;       // easy, normal, hard, insane
 	std::vector<Personality> personalities;
 	double power_time[P_COUNT] = {}, power_weight[P_COUNT] = {};
@@ -111,6 +119,25 @@ struct Data {
 		f.front_arc = j["titan_front_arc"].n(); f.front_damage = j["titan_front_damage"].n(1); f.side_damage = j["titan_side_damage"].n(1); f.road_speed = j["titan_road_speed"].n(1); f.turret_life = j["turret_life"].n();
 		front = f;
 		return f.heal_range > 0 && f.wave_r > 0 && f.mark_r > 0 && f.lance_charge > 0 && f.smoke_r > 0 && f.front_arc > 0 && f.turret_life > 0 ? "" : "frontline.json misses numbers";
+	}
+	std::string load_events(const std::string &text) {
+		const Json j = Json::parse(text);
+		auto box = [](const Json &b) { return Box{ b[0].i(), b[1].i(), b[2].i(), b[3].i() }; };
+		EventData e;
+		e.draw_min = j["draw_min"].i(); e.draw_max = j["draw_max"].i(); e.auto_warn = j["auto_warn"].n(); e.auto_gap = j["auto_gap"].n(); e.quiet = j["quiet"].n();
+		for (int k = 0; k < FE_COUNT; k++) {
+			const Json &q = j[EVENT_IDS[k]];
+			if (q.kind != Json::OBJ) return std::string("events.json misses ") + EVENT_IDS[k];
+			EventDef &d = e.kind[k];
+			d.hp = q["hp"].n(); d.warn = q["warn"].n(); d.r = q["r"].n(); d.dmg = q["dmg"].n(); d.reach = q["reach"].n(); d.speed = q["speed"].n(); d.time = q["time"].n(); d.hold = q["hold"].n(); d.sight = q["sight"].n(1);
+			if (q.has("box")) d.spots.push_back(box(q["box"]));
+			for (const Json &b : q["spots"].arr) d.spots.push_back(box(b));
+			if (q.has("after")) d.after = box(q["after"]);
+			for (const Json &t : q["tiles"].arr) d.tiles.push_back({ t[0].i(), t[1].i() });
+			if (k != FE_WEATHER && d.spots.empty() && d.tiles.empty()) return std::string("events.json has no place for ") + EVENT_IDS[k];
+		}
+		events = e;
+		return e.draw_max > 0 && e.auto_warn >= 5 ? "" : "events.json misses numbers";
 	}
 	int class_index(const std::string &id) const { for (size_t i = 0; i < classes.size(); i++) if (classes[i].id == id) return int(i); return 1; }
 	// 0 to 1 slides through the four presets

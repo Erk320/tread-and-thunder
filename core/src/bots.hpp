@@ -30,7 +30,7 @@ inline void Bot::update(Battle &g, double dt) {
 // ---------- seeing and hearing ----------
 inline void Bot::perceive(Battle &g) {
 	const Unit &t = g.tanks[me];
-	const double sight = 860 * skill.vision * t.def->sight, now = g.time;
+	const double sight = 860 * skill.vision * t.def->sight * g.sight, now = g.time;
 	for (const Unit &o : g.tanks) {
 		if (o.id == me || !t.enemy_of(o)) continue;
 		Memory &m = mem[o.id];
@@ -305,6 +305,7 @@ inline void Bot::act(Battle &g, double dt) {
 		case G_REGROUP: mv = move_to(g, goal.x, goal.y, dt, 140); break;
 		case G_ZONE: mv = goal.hold ? move_to(g, goal.x, goal.y, dt, 70) : zone_move(g, dt); break;
 		case G_SUPPORT: mv = g.support_move(*this, dt); break;
+		case G_WORK: mv = move_to(g, goal.x, goal.y, dt, 45); break;
 		case G_RETREAT:
 			if (!has_retreat) { retreat_pt = pick_retreat(g); has_retreat = true; }
 			mv = move_to(g, retreat_pt.x, retreat_pt.y, dt, 40);
@@ -324,6 +325,13 @@ inline void Bot::act(Battle &g, double dt) {
 		if (l.team == t.team || l.smoke || (me * 31 + l.id * 17) % 100 > skill.dodge * 100) continue;
 		const double dx = t.x - l.x1, dy = t.y - l.y1, len = std::hypot(dx, dy), d = len > 0 ? len : 1;
 		if (d < l.r + t.r()) { mv.x += dx / d * 1.6; mv.y += dy / d * 1.6; }
+	}
+	for (const Hazard &h : g.hazards) { // leave the place where a tower falls or a truck blows up
+		const double lx = h.x1 - h.x0, ly = h.y1 - h.y0, l2 = lx * lx + ly * ly, k = clampd(l2 > 0 ? ((t.x - h.x0) * lx + (t.y - h.y0) * ly) / l2 : 0, 0, 1);
+		double dx = t.x - (h.x0 + lx * k), dy = t.y - (h.y0 + ly * k), d = std::hypot(dx, dy);
+		if (d > h.r + t.r() + 25) continue;
+		if (d < 1) { dx = -ly; dy = lx; d = std::max(1.0, std::hypot(dx, dy)); }
+		mv.x = mv.x * 0.3 + dx / d * 1.8; mv.y = mv.y * 0.3 + dy / d * 1.8;
 	}
 	for (const Mine &m : g.mines) {
 		if (!m.alive || m.owner == me || !g.tanks[m.owner].enemy_of(t)) continue;
@@ -468,6 +476,8 @@ inline void Bot::aim_and_fire(Battle &g, int foe, double dt) {
 		in.fire = std::fabs(ang_diff(t.turret, in.aim)) < 0.06;
 		return;
 	}
+	Point object;
+	if (skill.bank > 0 && g.object_shot(*this, object)) { in.aim = std::atan2(object.y - t.y, object.x - t.x); in.fire = std::fabs(ang_diff(t.turret, in.aim)) < 0.06; return; }
 	if (foe < 0) {
 		in.fire = false;
 		if (t.weapon == W_RICOCHET && skill.bank > 0 && target >= 0) {

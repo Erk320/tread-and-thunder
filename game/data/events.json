@@ -1,0 +1,14 @@
+{
+ "note": "Battlefield events of Frontline. Boxes are x, y, width, height in tiles for the west side; the east side gets the same thing turned by 180 degrees. hp = how much shooting sets it off, warn = seconds between that and the event, auto_warn = the same when it goes off by itself.",
+ "draw_min": 2,
+ "draw_max": 3,
+ "auto_warn": 10,
+ "auto_gap": 14,
+ "quiet": 30,
+ "truck": { "hp": 150, "warn": 3, "r": 170, "dmg": 60, "spots": [[17, 29, 1, 3], [23, 17, 3, 1], [10, 12, 3, 1], [14, 16, 1, 3], [33, 47, 3, 1], [39, 48, 1, 3]], "names": ["Farm lane", "Sawmill gap", "Rail yard", "West road", "Container yard", "River path"] },
+ "tower": { "hp": 420, "warn": 5, "dmg": 60, "box": [36, 32, 2, 3], "after": [36, 35, 2, 3] },
+ "logs": { "hp": 260, "warn": 5, "dmg": 45, "box": [27, 8, 1, 5], "reach": 330, "speed": 250 },
+ "silo": { "hp": 240, "warn": 5, "r": 240, "time": 8, "tiles": [[21, 32], [22, 33]] },
+ "bridge": { "hold": 12, "r": 105, "box": [34, 17, 4, 3] },
+ "weather": { "warn": 10, "sight": 0.75, "time": 8 }
+}

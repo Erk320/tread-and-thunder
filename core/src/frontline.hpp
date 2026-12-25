@@ -3,7 +3,7 @@
 // The list of tanks never grows during a match, so references stay valid: first the 2 x size tanks, then one place per tank
 // for the gun turret it may build (turret of tank i = i + 2 x size), then one "Artillery" per side that only owns support shells.
 #pragma once
-#include "battle.hpp"
+#include "field_events.hpp"
 
 namespace tt {
 struct Zone {
@@ -17,7 +17,7 @@ struct Drop { double x, y, fall; };
 struct Plane { double x, y, a, t, v; };
 struct Deploy { bool open = false, go = false; int zone = -1, cls = 0; double t = 0; };
 
-class Frontline : public Battle {
+class Frontline : public FieldEvents {
 public:
 	static constexpr int TOWN = 2, NAME_ARTILLERY = -2, NAME_TURRET = -3;
 	static constexpr double ZONE_R = 190, STRIKE_SHOWN = 1.7;
@@ -32,7 +32,7 @@ public:
 	int flips = 0;                                                             // how often a sector was captured, for the simulations
 	int player_objective = 0, player_help = 0;                                 // points of the player from sectors and from helping
 
-	using Battle::Battle;
+	using FieldEvents::FieldEvents;
 
 	int count() const { return cfg.size * 2; }
 	bool holding() const { return !cfg.kills_rule; }
@@ -52,7 +52,7 @@ public:
 			zones.push_back({ i, z["x"].n() * TILE, z["y"].n() * TILE, ZONE_R, owner, owner == 0 ? 1.0 : owner == 1 ? -1.0 : 0.0 });
 		}
 		if (zones.size() != 5) return "the map has no five sectors";
-		if (data.front.heal_range <= 0) return "frontline.json is not loaded";
+		if (data.front.heal_range <= 0 || data.events.draw_max <= 0) return "frontline.json or events.json is not loaded";
 		tickets[0] = tickets[1] = f.tickets; own[0] = own[1] = 2; kills[0] = kills[1] = 0; bleed = -1; radar_ping = 0; flips = player_objective = player_help = 0;
 		bleed_t_ = command_t_ = 0; drop_t_ = 26; artillery_t_ = 60; radar_t_[0] = radar_t_[1] = 3; mark_tick_ = 0; lob_id_ = 0; hold_version_ = -1; hot_ = -1; hot_until_ = 0;
 		strikes.clear(); drops.clear(); planes.clear(); deploy = Deploy();
@@ -171,6 +171,8 @@ public:
 protected:
 	// ---------- setup ----------
 	void start_tanks() override {
+		draw_events();
+		rest_planned_ = false; worker_t_ = 0; for (auto &w : worker_) w[0] = w[1] = -1;
 		const int n = cfg.size;
 		const std::vector<int> names = shuffled(data.bot_names);
 		player = -1;
@@ -392,7 +394,8 @@ protected:
 		planes.erase(std::remove_if(planes.begin(), planes.end(), [](const Plane &p) { return p.t > 4; }), planes.end());
 		for (size_t i = drops.size(); i-- > 0;) {
 			if ((drops[i].fall -= dt) > 0) continue;
-			const Drop c = drops[i];
+			Drop c = drops[i];
+			if (!world.walkable(world.index_at(c.x, c.y))) { const int o = world.nearest_walkable(world.index_at(c.x, c.y)); if (o >= 0) { c.x = (o % world.w + 0.5) * TILE; c.y = (o / world.w + 0.5) * TILE; } }
 			drops.erase(drops.begin() + std::ptrdiff_t(i));
 			emit(EV_CRATE, c.x, c.y);
 			static const int LOOT[] = { P_DAMAGE, P_RAPID, P_RAILGUN, P_HOMING, P_TRIPLE, P_SPEED };
@@ -410,8 +413,29 @@ protected:
 		if ((command_t_ -= dt) <= 0) { command_t_ = 2.6; command(); }
 		for (auto &side : squads) for (Squad &s : side) if (s.order_t > 0) s.order_t -= dt;
 		if ((drop_t_ -= dt) <= 0) call_supplies();
+		if (!rest_planned_ && (holding() ? std::min(tickets[0], tickets[1]) <= cfg.tickets / 2 : std::max(score[0], score[1]) >= cfg.score_limit / 2)) { rest_planned_ = true; plan_rest(); }
+		update_events(dt);
+		if (state != PLAYING) return;
+		send_workers(dt);
 		if (holding()) update_zones(dt);
 	}
+	// one bot of each side goes and finishes the bridge now and then
+	void send_workers(double dt) {
+		if ((worker_t_ -= dt) > 0) return;
+		worker_t_ = 2;
+		for (const Site &s : sites) {
+			if (s.kind != FE_BRIDGE) continue;
+			for (int team = 0; team < 2; team++) {
+				int &w = worker_[s.side][team];
+				if (s.state != SITE_READY || (w >= 0 && !tanks[w].alive)) w = -1;
+				if (s.state != SITE_READY || w >= 0 || time < 40 || !rng.chance(0.05)) continue;
+				const Point h = bridge_head(s, team);
+				double bd = 1300;
+				for (const Unit &t : tanks) if (t.alive && t.bot && t.team == team && t.cls_i != GUARDIAN && t.def->reach <= 0) { const double d = dist(t.x, t.y, h.x, h.y); if (d < bd) { bd = d; w = t.id; } }
+			}
+		}
+	}
+	void bridge_built(int id) override { award(id, 80, AW_BRIDGE); }
 	void call_supplies() {
 		drop_t_ = 46;
 		for (int k = 0; k < 40; k++) {
@@ -696,6 +720,12 @@ public:
 		} else if (t.cls_i == SAPPER && z.owner == t.team && d < z.r) go.score = std::max(go.score, 80.0);
 		opts.push_back(go);
 		if (t.cls_i == GUARDIAN) guard(b, opts);
+		for (const Site &s : sites) if (s.kind == FE_BRIDGE && s.state == SITE_READY && worker_[s.side][t.team] == t.id) {
+			const Point h = bridge_head(s, t.team);
+			Goal w;
+			w.type = G_WORK; w.score = 90; w.x = h.x; w.y = h.y;
+			opts.push_back(w);
+		}
 	}
 	Point support_move(Bot &b, double dt) override {
 		const Unit &t = tanks[b.me], &o = tanks[b.goal.target];
@@ -753,7 +783,9 @@ public:
 private:
 	double bleed_t_ = 0, command_t_ = 0, drop_t_ = 0, artillery_t_ = 0, radar_t_[2] = {}, mark_tick_ = 0;
 	int lob_id_ = 0, hold_version_ = -1, hot_ = -1;
-	double hot_until_ = 0;
+	double hot_until_ = 0, worker_t_ = 0;
+	bool rest_planned_ = false;
+	int worker_[2][2] = { { -1, -1 }, { -1, -1 } };   // bridge in the west or east, side
 	bool warned_side_[2][3] = {}, tip_seen_[CLASS_COUNT + 1] = {};
 	struct Hold { bool known = false; Point p{}; };
 	Hold holds_[5][2][2];

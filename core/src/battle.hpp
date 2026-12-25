@@ -8,7 +8,7 @@
 namespace tt {
 constexpr int MAX_TANKS = 256;
 constexpr double FOREVER = 1e9, WALL_HEIGHT = 24;
-enum HurtKind { K_SHELL, K_MISSILE, K_RAIL, K_MINE, K_BARREL, K_LAVA, K_STRIKE };
+enum HurtKind { K_SHELL, K_MISSILE, K_RAIL, K_MINE, K_BARREL, K_LAVA, K_STRIKE, K_EVENT };
 enum MatchState { COUNTDOWN, PLAYING, ENDED };
 enum Mode { FFA, TDM, FRONT };
 
@@ -68,9 +68,14 @@ enum EventType {
 	EV_HEALED,        // number above a tank: a amount, b 1 = shield, id tank, id2 who helped
 	EV_ORDER,         // the player gave the squad an order: a 1 = go there, 0 = free to roam, id sector
 	EV_TIP,           // first time in this tank: a class
+	// battlefield events
+	EV_SITE_HIT,      // somebody shot at it: a health left 0 to 1, b which event (FieldEvent), id site
+	EV_SITE_ALARM,    // about to happen: a which event, b seconds left, c 1 = by itself, id site, id2 who set it off or -1
+	EV_SITE_GO,       // it happens: a which event, id site, id2 who set it off or -1
+	EV_SITE_WORK,     // a side started to finish the bridge: id site, id2 side
 	EV_TOTAL
 };
-enum Award { AW_KILL, AW_NEUTRAL, AW_CAPTURE, AW_DEFEND, AW_ASSAULT, AW_REPAIR, AW_REPAIR_ASSIST, AW_WAVE, AW_SHIELD, AW_SPOT, AW_SUPPRESS, AW_TURRET };
+enum Award { AW_KILL, AW_NEUTRAL, AW_CAPTURE, AW_DEFEND, AW_ASSAULT, AW_REPAIR, AW_REPAIR_ASSIST, AW_WAVE, AW_SHIELD, AW_SPOT, AW_SUPPRESS, AW_TURRET, AW_BRIDGE };
 enum News { N_MINUTE, N_FIRST_BLOOD, N_DOMINATING, N_MULTI, N_STREAK, N_REVENGE, N_SHUTDOWN, N_DESTROYED, N_LEAD, N_LOST_LEAD };
 enum LineGroup { L_KILL, L_REVENGE, L_STREAK, L_PICKUP, L_GO, L_FREE };
 struct Event { float type, x, y, a, b, c, id, id2; };
@@ -87,6 +92,8 @@ struct Config {
 	int size = 8;                               // tanks per side: 8 or 12
 	bool kills_rule = false;                    // deathmatch instead of holding sectors
 	int tickets = 250;
+	int events = -1;                            // battlefield events: -1 = draw some, otherwise one bit per FieldEvent
+	int truck_spot = -1;                        // -1 = draw one
 	bool fixed_classes = false;                 // simulations: bots keep the tank they were given
 };
 struct Stats { int kills = 0, deaths = 0, assists = 0, suicides = 0, streak = 0, best = 0, shots = 0, hits = 0, score = 0, spots = 0, captures = 0; double damage = 0, heal = 0, shielded = 0; };
@@ -129,6 +136,8 @@ struct Point { double x, y; };
 // A shell in a high arc, or a smoke canister. Flies over everything and only matters where it lands.
 struct Lob { int id; double x0, y0, x1, y1, t, total; int src, team; bool smoke; double r, dmg, height; };
 struct Smoke { double x, y, r, t, max; int team; double seed; };
+// an area that is about to be hit: a line with a radius around it
+struct Hazard { double x0, y0, x1, y1, r; };
 struct Mine { int owner; double x, y, arm = 0.9, t = 0; bool alive = true, spotted = false, beeped = false; };
 struct Item { int uid, type; double x, y; int spot; double t, life; bool active = true; };
 struct Scrap { int uid; double x, y, t = 0, life = 14; };
@@ -161,7 +170,7 @@ inline double intercept_time(double dx, double dy, double vx, double vy, double 
 }
 
 class Battle;
-enum GoalType { G_NONE, G_ATTACK, G_ITEM, G_RETREAT, G_INVESTIGATE, G_REGROUP, G_ROAM, G_ZONE, G_SUPPORT };
+enum GoalType { G_NONE, G_ATTACK, G_ITEM, G_RETREAT, G_INVESTIGATE, G_REGROUP, G_ROAM, G_ZONE, G_SUPPORT, G_WORK };
 struct Goal { GoalType type = G_NONE; double score = 0; int target = -1, item = -1; double x = 0, y = 0; int zone = -1; bool hold = false; };
 struct Memory { bool known = false, visible = false; double first_seen = 0, seen = 0, x = 0, y = 0, vx = 0, vy = 0; };
 
@@ -244,6 +253,8 @@ public:
 	std::vector<Spot> spots;
 	std::vector<Lob> lobs;
 	std::vector<Smoke> smokes;
+	std::vector<Hazard> hazards;
+	double sight = 1;                  // bad weather makes everybody see less far
 	std::vector<Event> events;
 	std::vector<Lamp> lamps;
 	std::vector<char> visible;         // enemies the player can see right now
@@ -276,7 +287,7 @@ public:
 		if (cfg.mode == FRONT) std::swap(spawns_[0], spawns_[1]); // on this map the blue side starts in the west
 		if (cfg.mode == FFA ? spawns_[2].empty() : spawns_[0].empty() || spawns_[1].empty()) return "the map has no starting places for this mode";
 		lamps.clear();
-		tanks.clear(); bots.clear(); bullets.clear(); mines.clear(); items.clear(); scraps.clear(); spots.clear(); events.clear(); lobs.clear(); smokes.clear();
+		tanks.clear(); bots.clear(); bullets.clear(); mines.clear(); items.clear(); scraps.clear(); spots.clear(); events.clear(); lobs.clear(); smokes.clear(); hazards.clear(); sight = 1;
 		for (const Json &p : map["item_spots"].arr) spots.push_back({ p["x"].n(), p["y"].n(), rng.range(1, 4) });
 		time = 0; countdown = 3.6; time_left = cfg.time_limit; end_t = 0; time_scale = 1; score[0] = score[1] = 0;
 		state = cfg.attract ? PLAYING : COUNTDOWN;
@@ -399,6 +410,7 @@ public:
 		if (!t.alive || amount <= 0 || (t.spawn_prot > 0 && kind != K_LAVA)) return 0;
 		if (src >= 0 && src != t.id && !tanks[src].enemy_of(t)) return 0;
 		double dmg = mod_damage(t, amount, src, kind);
+		if (kind == K_EVENT) dmg = std::min(dmg, t.max_hp * 0.8); // an event never destroys a tank with full health
 		if (dmg <= 0) return 0;
 		if (t.shield > 0) {
 			const double ab = std::min(t.shield, dmg);
@@ -457,6 +469,7 @@ public:
 		const int tr = int(std::ceil(radius / TILE)), cx = int(std::floor(x / TILE)), cy = int(std::floor(y / TILE));
 		for (int ty = cy - tr; ty <= cy + tr; ty++) for (int tx = cx - tr; tx <= cx + tr; tx++)
 			if (world.tile(tx, ty) == BRICK && dist(x, y, tx * TILE + TILE / 2, ty * TILE + TILE / 2) < radius + 24) hit_brick(tx, ty, dmg);
+		blast_object(x, y, radius, dmg, src);
 		for (Mine &m : mines) if (m.alive && dist(x, y, m.x, m.y) < radius * 0.8) { m.alive = false; explode(m.x, m.y, 95, 58, m.owner, K_MINE); }
 	}
 	virtual void end_match(bool by_time) {
@@ -471,6 +484,8 @@ protected:
 	virtual void ready_to_respawn(Unit &t) { spawn(t, false); }
 	virtual double mod_damage(const Unit &, double dmg, int, int) { return dmg; }
 	virtual void think_extra(double) {}                // gun turrets decide here
+	virtual void hit_object(int, int, double, int) {}  // a shell hits a tile of a battlefield event
+	virtual void blast_object(double, double, double, double, int) {}
 	virtual bool special_fire(Unit &) { return false; } // true = this tank does not shoot straight
 	virtual void role_ability(Unit &) {}
 	virtual void on_absorb(Unit &, double) {}
@@ -489,6 +504,7 @@ public:
 	virtual bool bot_ability(Bot &, int) { return false; }
 	virtual bool bot_lob(const Unit &, const Skill &, Point &) { return false; }
 	virtual bool zone_circle(int, double &, double &, double &) const { return false; }
+	virtual bool object_shot(const Bot &, Point &) const { return false; } // something worth shooting at next to an enemy
 
 protected:
 	std::vector<Point> spawns_[3];                     // blue, red, free for all
@@ -798,7 +814,7 @@ protected:
 				}
 				b.alive = false;
 				if (wall.prop >= 0) { damage_prop(wall.prop, b.dmg, b.owner); emit(EV_PROP_HIT, hx, hy, wall.nx, wall.ny, 0, wall.prop); }
-				else { emit(EV_WALL_HIT, hx, hy, wall.nx, wall.ny); if (wall.tile == BRICK) hit_brick(wall.tx, wall.ty, b.dmg); }
+				else { emit(EV_WALL_HIT, hx, hy, wall.nx, wall.ny); if (wall.tile == BRICK) hit_brick(wall.tx, wall.ty, b.dmg); else if (wall.tile == OBJECT) hit_object(wall.tx, wall.ty, b.dmg, b.owner); }
 				if (b.splash > 0) splash(b, hx, hy, -1);
 			}
 		}
@@ -852,7 +868,7 @@ protected:
 		if (any) own.stats.hits++;
 		if (hit.hit) {
 			if (hit.prop >= 0) damage_prop(hit.prop, dmg, own.id);
-			else { emit(EV_WALL_HIT, hx, hy, hit.nx, hit.ny); if (hit.tile == BRICK) hit_brick(hit.tx, hit.ty, dmg); }
+			else { emit(EV_WALL_HIT, hx, hy, hit.nx, hit.ny); if (hit.tile == BRICK) hit_brick(hit.tx, hit.ty, dmg); else if (hit.tile == OBJECT) hit_object(hit.tx, hit.ty, dmg, own.id); }
 		}
 		emit(EV_RAIL, x, y, hx, hy, lance, own.id);
 	}
@@ -996,7 +1012,7 @@ protected:
 				else if (k.stats.streak >= 3 && rng.chance(0.5)) say(k, L_STREAK, rng.below(data.lines_streak));
 				else say(k, L_KILL, rng.below(data.lines_kill));
 			}
-		} else { v.stats.suicides++; v.stats.score -= 50; score_kill(v, -1); }
+		} else { if (kind != K_EVENT) { v.stats.suicides++; v.stats.score -= 50; } score_kill(v, -1); }
 		emit(EV_KILL, v.x, v.y, kind, killer >= 0 ? tanks[killer].weapon : 0, helped ? 1 : 0, v.id, killer);
 		after_kill(v);
 		check_lead();
@@ -1027,7 +1043,7 @@ protected:
 		for (const Unit &o : tanks) {
 			if (!o.alive || !p.enemy_of(o)) continue;
 			const double d = dist(p.x, p.y, o.x, o.y);
-			if (d < 1150 && can_see(p, o, d) && world.los(p.x, p.y, o.x, o.y)) { visible[o.id] = 1; if (team_mode()) radio(p.team, o); }
+			if (d < 1150 * sight && can_see(p, o, d) && world.los(p.x, p.y, o.x, o.y)) { visible[o.id] = 1; if (team_mode()) radio(p.team, o); }
 		}
 	}
 	void update_adaptive(double dt) {
